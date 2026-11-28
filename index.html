@@ -88,6 +88,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <script>
 let horses=[];
 let raceType="JRA";
+let racePayback=null;
 
 function setType(type){
 raceType=type;
@@ -208,6 +209,12 @@ async function importNARCSV(){
     }
     const selectedRace=matchingRaces[0];
     const selectedDate=digits(field(selectedRace,"競走年月日",2));
+    const matchingPaybacks=data.paybacks.filter(p=>
+      clean(field(p,"競馬場",1))===placeKey &&
+      digits(field(p,"レース番号",3))===raceKey &&
+      digits(field(p,"競走年月日",2))===selectedDate
+    );
+    racePayback=matchingPaybacks[0]||null;
     const selectedHorses=data.horses.filter(h=>
       clean(field(h,"競馬場",1))===placeKey &&
       digits(field(h,"レース番号",3))===raceKey &&
@@ -317,9 +324,15 @@ style:h.pace
 );
 const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
 const actualRows=predictionRows.filter(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0);
+const paybackTop3 = racePayback ? [
+  Number(racePayback["３連単組番馬番1"]),
+  Number(racePayback["３連単組番馬番2"]),
+  Number(racePayback["３連単組番馬番3"])
+] : [];
+const hasPaybackTop3 = paybackTop3.length===3 && paybackTop3.every(n=>Number.isInteger(n)&&n>0);
 const comparison=actualRows.length>=2
   ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
-    "<p>実際の結果がCSVに含まれる"+actualRows.length+"頭で比較しています。</p>"+
+    "<p>結果入りhorselistの"+actualRows.length+"頭で比較しています。</p>"+
     "<table><tr><th>実着順</th><th>馬名</th><th>AI予想</th><th>順位差</th></tr>"+
     actualRows.slice().sort((a,b)=>a.finish-b.finish).map(h=>
       "<tr><td>"+h.finish+"着</td><td>"+h.name+"</td><td>"+h.predictedRank+"位</td><td>"+(h.predictedRank-h.finish>0?"+":"")+(h.predictedRank-h.finish)+"</td></tr>"
@@ -327,7 +340,13 @@ const comparison=actualRows.length>=2
     "<p class='result'>実際の1着馬："+(actualRows.find(h=>h.finish===1)?.name||"不明")+
     " ／ AI予想順位："+(actualRows.find(h=>h.finish===1)?.predictedRank||"不明")+"位</p>"+
     "<p>AI予想上位3頭のうち実際に3着以内に入った頭数："+actualRows.filter(h=>h.predictedRank<=3&&h.finish<=3).length+"頭</p>"
-  : "<h3>⑥ 予想と実際の着順の照合</h3><p>このCSVには照合できる実際の着順がありません。結果入りのhorselist CSVを選んでください。</p>";
+  : hasPaybackTop3
+    ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
+      "<p>払戻CSVの3連単確定順から、1～3着を照合しています。</p>"+
+      "<table><tr><th>実着順</th><th>馬番・馬名</th><th>AI予想順位</th></tr>"+
+      paybackTop3.map((num,i)=>{const h=predictionRows.find(x=>Number(x.number)===num);return "<tr><td>"+(i+1)+"着</td><td>"+num+"番："+(h?h.name:"馬情報なし")+"</td><td>"+(h?h.predictedRank+"位":"—")+"</td></tr>";}).join("")+
+      "</table><p class='small'>払戻CSVに記録された3連単の着順を利用しています。全頭の着順評価には結果入りhorselistが必要です。</p>"
+    : "<h3>⑥ 予想と実際の着順の照合</h3><p>選択したCSVには確定着順がありません。結果入りhorselist、または3連単結果が記録された払戻CSVを読み込んでください。</p>";
 document.getElementById("result").innerHTML=
 "<p>"+raceType+" "+document.getElementById("place").value+
 " "+document.getElementById("race").value+"R</p>"+
