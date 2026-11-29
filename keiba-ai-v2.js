@@ -33,46 +33,45 @@
   function getFactors(horse) {
     const performance = horse.performance || {};
     const factors = [];
-    const add = (key, label, weight, stats, fallback, available) => {
+    const add = (key, label, weight, stats, fallback) => {
       if (stats && stats.starts > 0) {
         const score = adjustedScore(stats);
-        if (score !== null) factors.push({ key, label, weight, value: score, starts: stats.starts });
-        return;
+        if (score !== null) {
+          factors.push({ key, label, weight, value: score, starts: stats.starts, available: true });
+          return;
+        }
       }
-      if (available === false) return;
       const value = Number(fallback);
-      if (Number.isFinite(value) && value >= 1 && value <= 10) {
-        factors.push({ key, label, weight, value, starts: null });
-      }
+      // 欠損項目を除外して残りの重みを増やすと、データの少ない馬が
+      // 1項目の好成績だけで過大評価されるため、中立値5.5で固定補完する。
+      factors.push({
+        key, label, weight,
+        value: Number.isFinite(value) && value >= 1 && value <= 10 ? value : 5.5,
+        starts: null,
+        available: false
+      });
     };
 
-    add("overall", "全成績", 0.40, performance.overall, horse.ability, horse.abilityDataAvailable);
-    add("venue", "競馬場成績", 0.20, performance.venue, null, horse.courseDataAvailable);
-    add("distance", "距離成績", 0.20, performance.distance, null, horse.distanceDataAvailable);
-    add("jockey", "騎手成績", 0.20, performance.jockey, horse.jockey, horse.jockeyDataAvailable);
+    add("overall", "全成績", 0.40, performance.overall, horse.ability);
+    add("venue", "競馬場成績", 0.20, performance.venue, null);
+    add("distance", "距離成績", 0.20, performance.distance, null);
+    add("jockey", "騎手成績", 0.20, performance.jockey, horse.jockey);
 
-    // Older app records may only have one combined course score.
-    if (!performance.venue && !performance.distance && horse.courseDataAvailable !== false) {
-      const course = Number(horse.course);
-      if (Number.isFinite(course) && course >= 1 && course <= 10) {
-        factors.push({ key: "course", label: "距離・コース適性", weight: 0.40, value: course, starts: null });
-      }
-    }
     return factors;
   }
 
   window.KeibaAI = {
-    version: "2.4",
+    version: "2.5",
     predict: function (horses) {
       if (!Array.isArray(horses) || horses.length < 2) return [];
       const results = horses.map((horse, index) => {
         const factors = getFactors(horse);
-        const totalWeight = factors.reduce((sum, factor) => sum + factor.weight, 0);
+        const totalWeight = 1;
         const score = totalWeight
           ? factors.reduce((sum, factor) => sum + factor.value * factor.weight, 0) / totalWeight
           : 5.5;
         const startsUsed = factors.reduce((sum, factor) => sum + (factor.starts || 0), 0);
-        const actualFactors = factors.filter(factor => factor.starts !== null).length;
+        const actualFactors = factors.filter(factor => factor.available).length;
         const breakdown = {};
         factors.forEach(factor => {
           breakdown[factor.label] = {
@@ -88,7 +87,7 @@
           dataCoverage: actualFactors,
           startsUsed,
           evaluation: actualFactors
-            ? "実績データを出走回数で補正した評価"
+            ? "実績データを出走回数で補正し、未取得項目は中立値で補完"
             : factors.length
               ? "入力評価による暫定評価"
               : "評価データ不足"
