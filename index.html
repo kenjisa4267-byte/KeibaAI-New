@@ -47,6 +47,9 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <input id="race" type="number" placeholder="例：11">
 <label>開催日（任意・複数日ある場合は必須／例：20261128）</label>
 <input id="raceDate" inputmode="numeric" placeholder="例：20261128">
+<label>CSV内のレースを選択（開催日・競馬場・レース番号を自動入力）</label>
+<select id="raceSelector" onchange="applyRaceChoice()" disabled><option value="">先にレース情報CSVを選択してください</option></select>
+<p class="small">レース情報CSVを選ぶと、収録されているレースが一覧表示されます。</p>
 </div>
 
 <div class="card">
@@ -72,7 +75,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 
 <label>レース情報CSV（racelist）</label>
 
-<input type="file" id="raceFile" accept=".csv">
+<input type="file" id="raceFile" accept=".csv" onchange="loadRaceChoices()">
 
 <label>払戻CSV（payback）</label>
 
@@ -185,6 +188,49 @@ async function importCSV(){
 
  reader.readAsText(file,"UTF-8");
 
+}
+async function loadRaceChoices(){
+  const file=document.getElementById("raceFile").files[0];
+  const selector=document.getElementById("raceSelector");
+  selector.innerHTML="<option value=''>CSVを読み込み中...</option>";
+  selector.disabled=true;
+  if(!file) return;
+  if(!window.KeibaCSV){selector.innerHTML="<option value=''>CSV機能を読み込めません</option>";return;}
+  try{
+    const data=await window.KeibaCSV.importFiles([file]);
+    const clean=value=>String(value??"").normalize("NFKC").replace(/[\\s\\u3000\\uFEFF]/g,"").trim();
+    const digits=value=>String(value??"").normalize("NFKC").replace(/[^\\d]/g,"");
+    const get=(row,name,index)=>{
+      if(Object.prototype.hasOwnProperty.call(row,name)) return row[name];
+      const key=Object.keys(row).find(k=>clean(k)===clean(name));
+      return key!==undefined?row[key]:(index!==undefined?Object.values(row)[index]:"");
+    };
+    const unique=new Map();
+    data.races.forEach(row=>{
+      const place=clean(get(row,"競馬場",1));
+      const date=digits(get(row,"競走年月日",2));
+      const race=digits(get(row,"レース番号",3));
+      if(place&&date&&race) unique.set(place+"|"+date+"|"+race,{place,date,race});
+    });
+    const choices=Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date)||a.place.localeCompare(b.place,"ja")||Number(a.race)-Number(b.race));
+    selector.innerHTML="<option value=''>対象レースを選択してください（"+choices.length+"件）</option>"+
+      choices.map((x,i)=>"<option value='"+i+"'>"+x.date+" ／ "+x.place+" ／ "+x.race+"R</option>").join("");
+    selector.disabled=choices.length===0;
+    window.keibaRaceChoices=choices;
+    if(!choices.length) selector.innerHTML="<option value=''>レース情報が見つかりません</option>";
+  }catch(error){
+    selector.innerHTML="<option value=''>CSV読み込み失敗：ファイルを確認してください</option>";
+    alert("レース情報CSVを読み込めませんでした："+(error?.message||error));
+  }
+}
+function applyRaceChoice(){
+  const selector=document.getElementById("raceSelector");
+  const choice=window.keibaRaceChoices?.[Number(selector.value)];
+  if(!choice) return;
+  document.getElementById("place").value=choice.place;
+  document.getElementById("race").value=choice.race;
+  document.getElementById("raceDate").value=choice.date;
+  setType("地方");
 }
 async function importNARCSV(){
   const horseFile=document.getElementById("horseFile").files[0];
