@@ -223,7 +223,7 @@ async function importNARCSV(){
     if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬がhorselistに見つかりません。"); return; }
 
     const recordScore=record=>{
-      const m=String(record||"").trim().match(/^(\\d+)-(\\d+)-(\\d+)-(\\d+)$/);
+      const m=String(record||"").trim().match(/^(\d+)-(\d+)-(\d+)-(\d+)$/);
       if(!m) return {score:5,starts:0,known:false,stats:null};
       const w=+m[1],p=+m[2],t=+m[3],o=+m[4],starts=w+p+t+o;
       if(!starts) return {score:5,starts:0,known:false,stats:null};
