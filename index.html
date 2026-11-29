@@ -15,6 +15,13 @@ button.active{background:#d99a27}
 input,select{padding:12px;border:1px solid #ccc;border-radius:8px;font-size:16px;width:100%;box-sizing:border-box;margin:6px 0}
 table{width:100%;border-collapse:collapse}
 td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
+.prediction-table{table-layout:fixed;width:100%}
+.prediction-table th:nth-child(1),.prediction-table td:nth-child(1){width:10%}
+.prediction-table th:nth-child(2),.prediction-table td:nth-child(2){width:25%}
+.prediction-table th:nth-child(3),.prediction-table td:nth-child(3){width:15%}
+.prediction-table th:nth-child(4),.prediction-table td:nth-child(4){width:50%;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.prediction-table td:nth-child(2){font-size:14px;line-height:1.5;overflow-wrap:break-word;word-break:normal}
+@media(max-width:480px){.prediction-table th,.prediction-table td{padding:7px 3px}.prediction-table th:nth-child(4),.prediction-table td:nth-child(4){font-size:11px}.prediction-table td:nth-child(2){font-size:13px}}
 .small{color:#777;font-size:13px}
 .result{font-weight:bold;color:#17633e}
 </style>
@@ -357,7 +364,7 @@ const comparison=actualRows.length>=2
 document.getElementById("result").innerHTML=
 "<p>"+raceType+" "+document.getElementById("place").value+
 " "+document.getElementById("race").value+"R</p>"+
-"<table><tr><th>順位</th><th>馬名</th><th>評価点</th><th>評価根拠</th></tr>"+
+"<table class='prediction-table'><tr><th>順位</th><th>馬名</th><th>評価点</th><th>評価根拠</th></tr>"+
 predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,d])=>label+" "+Number(d.score).toFixed(2)+(d.starts!==null&&d.starts!==undefined?"（"+d.starts+"走）":"")).join("／");return "<tr><td>"+h.predictedRank+"</td><td>"+h.name+"</td><td>"+h.score.toFixed(2)+"</td><td>"+(detail||h.evaluation||"評価")+"</td></tr>";}).join("")+"</table>"+
 "<p class='result'>1位候補："+sorted[0].name+"</p>"+
 "<p>評価に使用した実績データ："+predictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+predictionRows.length+"頭</p>"+
