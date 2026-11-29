@@ -388,7 +388,28 @@ function renderRaceHistory(history) {
     "<p>平均順位誤差：" + avgError.toFixed(2) + "順位</p>" +
     "<table><tr><th>レース</th><th>1位的中</th><th>上位3頭</th><th>順位誤差</th></tr>" +
     recent.map(x => "<tr><td>" + x.label + "</td><td>" + (x.winnerHit ? "○" : "×") + "</td><td>" + x.top3Hits + "/3</td><td>" + x.rankError.toFixed(2) + "</td></tr>").join("") +
-    "</table><p class='small'>この記録は予想精度の検証用です。30レース以上のデータを集めるまでは、重みを自動変更しません。</p>";
+    "</table><button type='button' onclick='exportRaceHistory()'>検証記録をCSV保存</button>" +
+    "<p class='small'>記録はこのiPhoneのSafari内に最大100レース保存されます。機種変更・ブラウザデータ消去に備えて、定期的にCSV保存してください。30レース以上のデータを集めるまでは、重みを自動変更しません。</p>";
+}
+function exportRaceHistory() {
+  try {
+    const history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
+    if (!history.length) { alert("保存する検証記録がありません。"); return; }
+    const rows = [["レース","保存日時","出走頭数","AI1位的中","上位3頭の3着以内頭数","平均順位誤差"]];
+    history.forEach(x => rows.push([x.label,x.savedAt,x.count,x.winnerHit ? "的中" : "不的中",x.top3Hits,x.rankError]));
+    const csv = String.fromCharCode(0xFEFF) + rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(",")).join(String.fromCharCode(13,10));
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "keiba_ai_validation_history.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    alert("検証記録を保存できませんでした：" + (error?.message || error));
+  }
 }
 
 function predict(){
