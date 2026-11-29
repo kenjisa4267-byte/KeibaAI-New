@@ -90,8 +90,8 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <div id="result">出走馬を登録してください。</div>
 </div>
 
-<p class="small">KEIBA AI 新規開発版 / Ver.2.6（検証記録対応）</p>
-<script src="keiba-ai-v2.js?v=2.5"></script>
+<p class="small">KEIBA AI 新規開発版 / Ver.2.7（CSV照合案内改善）</p>
+<script src="keiba-ai-v2.js?v=2.7"></script>
 <script>
 let horses=[];
 let raceType="JRA";
@@ -210,8 +210,29 @@ async function importNARCSV(){
     );
 
     if(!matchingRaces.length){
-      const available=data.races.slice(0,3).map(r=>clean(field(r,"競馬場",1))+"/"+digits(field(r,"競走年月日",2))+"/"+digits(field(r,"レース番号",3))).join("、");
-      alert("レース情報CSVを読み込みましたが一致するレースが見つかりません。入力："+placeKey+"・"+raceKey+"R・"+(dateInput||"日付指定なし")+"。CSV内の先頭データ："+available);
+      const available = data.races.map(r => ({
+        place: clean(field(r,"競馬場",1)),
+        date: digits(field(r,"競走年月日",2)),
+        race: digits(field(r,"レース番号",3))
+      })).filter(x => x.place && x.date && x.race);
+      const unique = [...new Map(available.map(x => [x.place+"|"+x.date+"|"+x.race, x])).values()];
+      const venues = [...new Set(unique.map(x => x.place))];
+      const dates = [...new Set(unique.map(x => x.date))].sort();
+      const sameVenue = unique.filter(x => x.place === placeKey);
+      const samples = (sameVenue.length ? sameVenue : unique).slice(0,18)
+        .map(x => x.place+" "+x.date+" "+x.race+"R").join("\\n");
+      const reason = !venues.includes(placeKey)
+        ? "入力した競馬場はCSVにありません。"
+        : (!sameVenue.some(x => x.race === raceKey)
+          ? "その競馬場に指定レース番号がありません。"
+          : "競馬場とレース番号はありますが、開催日が一致しません。");
+      alert("指定レースが見つかりません。\\n"+reason+
+        "\\n入力："+placeKey+"・"+raceKey+"R・"+(dateInput||"日付指定なし")+
+        "\\n\\nCSVの収録競馬場："+venues.join("、")+
+        "\\n収録開催日："+dates.slice(0,12).join("、")+
+        (dates.length>12?" ほか":"")+
+        "\\n\\nCSV内の候補（最大18件）：\\n"+samples+
+        "\\n\\n表示された候補に合わせて競馬場・開催日・レース番号を入力してください。");
       return;
     }
     const selectedRace=matchingRaces[0];
