@@ -90,7 +90,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <div id="result">出走馬を登録してください。</div>
 </div>
 
-<p class="small">KEIBA AI 新規開発版 / Engine Ver.2.5</p>
+<p class="small">KEIBA AI 新規開発版 / Ver.2.6（検証記録対応）</p>
 <script src="keiba-ai-v2.js?v=2.5"></script>
 <script>
 let horses=[];
@@ -325,6 +325,51 @@ document.getElementById("list").innerHTML=
 horses.map((h,i)=>(i+1)+"番："+h.name).join("<br>");
 }
 
+
+const KEIBA_HISTORY_KEY = "keibaAI.raceHistory.v1";
+function saveRaceHistoryAndRender(predictionRows, actualRows) {
+  try {
+    const place = document.getElementById("place").value.trim();
+    const raceNo = document.getElementById("race").value.trim();
+    const date = (document.getElementById("raceDate")?.value || "").replace(/[^\d]/g, "");
+    const key = [raceType, place, date, raceNo].join("|");
+    const actualTop3 = actualRows.filter(h => Number(h.finish) <= 3);
+    const predictedTop3 = predictionRows.filter(h => h.predictedRank <= 3);
+    const actualWinner = actualRows.find(h => Number(h.finish) === 1);
+    const predictedWinner = predictionRows[0];
+    const top3Hits = predictedTop3.filter(p => actualTop3.some(a => a.name === p.name)).length;
+    const rankError = actualRows.reduce((sum, a) => {
+      const predicted = predictionRows.find(p => p.name === a.name);
+      return sum + (predicted ? Math.abs(predicted.predictedRank - Number(a.finish)) : 0);
+    }, 0) / actualRows.length;
+    const history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
+    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt: new Date().toISOString(), count: actualRows.length, winnerHit: !!(actualWinner && predictedWinner && actualWinner.name === predictedWinner.name), top3Hits, rankError: Math.round(rankError * 100) / 100 };
+    const oldIndex = history.findIndex(x => x.key === key);
+    if (oldIndex >= 0) history.splice(oldIndex, 1);
+    history.push(record);
+    const kept = history.slice(-100);
+    localStorage.setItem(KEIBA_HISTORY_KEY, JSON.stringify(kept));
+    return renderRaceHistory(kept);
+  } catch (error) {
+    return "<h3>⑦ 検証記録</h3><p class='small'>このブラウザでは履歴を保存できませんでした。今回の予想結果は表示されています。</p>";
+  }
+}
+function renderRaceHistory(history) {
+  if (!history.length) return "<h3>⑦ 過去レースの検証記録</h3><p>結果が確定したレースを照合すると、ここに記録されます。</p>";
+  const total = history.length;
+  const winnerRate = history.filter(x => x.winnerHit).length / total * 100;
+  const top3Rate = history.reduce((sum, x) => sum + x.top3Hits, 0) / (total * 3) * 100;
+  const avgError = history.reduce((sum, x) => sum + x.rankError, 0) / total;
+  const recent = history.slice(-5).reverse();
+  return "<h3>⑦ 過去レースの検証記録</h3><p>検証レース数：" + total + "レース（最大100レース保存）</p>" +
+    "<p>AI1位馬が実際に1着だった割合：" + winnerRate.toFixed(1) + "%</p>" +
+    "<p>AI予想上位3頭の3着以内カバー率：" + top3Rate.toFixed(1) + "%</p>" +
+    "<p>平均順位誤差：" + avgError.toFixed(2) + "順位</p>" +
+    "<table><tr><th>レース</th><th>1位的中</th><th>上位3頭</th><th>順位誤差</th></tr>" +
+    recent.map(x => "<tr><td>" + x.label + "</td><td>" + (x.winnerHit ? "○" : "×") + "</td><td>" + x.top3Hits + "/3</td><td>" + x.rankError.toFixed(2) + "</td></tr>").join("") +
+    "</table><p class='small'>この記録は予想精度の検証用です。30レース以上のデータを集めるまでは、重みを自動変更しません。</p>";
+}
+
 function predict(){
 if(horses.length<2){alert("2頭以上登録してください");return;}
 if(!window.KeibaAI){
@@ -350,6 +395,9 @@ style:h.pace
 );
 const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
 const actualRows=predictionRows.filter(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0);
+const historyHtml = actualRows.length === predictionRows.length && actualRows.length >= 2
+  ? saveRaceHistoryAndRender(predictionRows, actualRows)
+  : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
 const paybackTop3 = racePayback ? [
   Number(racePayback["３連単組番馬番1"]),
   Number(racePayback["３連単組番馬番2"]),
@@ -381,7 +429,7 @@ predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,
 "<p class='result'>1位候補："+sorted[0].name+"</p>"+
 "<p>評価に使用した実績データ："+predictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+predictionRows.length+"頭</p>"+
 "<p class='small'>穴馬判定は当日オッズ・人気データを取り込んでから対応します。現時点では最低評価馬を穴馬とは判定しません。</p>"+
-comparison;
+comparison+historyHtml;
 }
 </script>
 <script src="keiba-csv.js"></script>
