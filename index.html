@@ -104,6 +104,13 @@ type==="JRA"?"JRA中央競馬":"地方競馬";
 document.getElementById("jra").classList.toggle("active",type==="JRA");
 document.getElementById("local").classList.toggle("active",type==="地方");
 }
+
+function syncRaceTypeWithVenue(){
+  const place = String(document.getElementById("place").value || "").normalize("NFKC").replace(/[\\s\\u3000]/g,"").trim();
+  const localVenues = ["帯広ば","門別","盛岡","水沢","浦和","船橋","大井","川崎","金沢","笠松","名古屋","園田","姫路","高知","佐賀"];
+  if(localVenues.includes(place)) setType("地方");
+  else if(["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"].includes(place)) setType("JRA");
+}
 async function importCSV(){
 
  const file=document.getElementById("csvFile").files[0];
@@ -236,6 +243,8 @@ async function importNARCSV(){
       return;
     }
     const selectedRace=matchingRaces[0];
+    // NARのhorselist/racelistを読み込んだレースは地方競馬として扱う
+    setType("地方");
     const selectedDate=digits(field(selectedRace,"競走年月日",2));
     const matchingPaybacks=data.paybacks.filter(p=>
       clean(field(p,"競馬場",1))===placeKey &&
@@ -353,7 +362,8 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
     const place = document.getElementById("place").value.trim();
     const raceNo = document.getElementById("race").value.trim();
     const date = (document.getElementById("raceDate")?.value || "").replace(/[^\d]/g, "");
-    const key = [raceType, place, date, raceNo].join("|");
+    syncRaceTypeWithVenue();
+    const key = [place, date, raceNo].join("|");
     const actualTop3 = actualRows.filter(h => Number(h.finish) <= 3);
     const predictedTop3 = predictionRows.filter(h => h.predictedRank <= 3);
     const actualWinner = actualRows.find(h => Number(h.finish) === 1);
@@ -363,7 +373,15 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
       const predicted = predictionRows.find(p => p.name === a.name);
       return sum + (predicted ? Math.abs(predicted.predictedRank - Number(a.finish)) : 0);
     }, 0) / actualRows.length;
-    const history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
+    let history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
+    // 旧版で競馬区分違いとして二重保存された同一レースを統合
+    const deduped = new Map();
+    history.forEach(x => {
+      const parts = String(x.key || "").split("|");
+      const normalizedKey = parts.length >= 4 ? parts.slice(-3).join("|") : String(x.key || "");
+      if (normalizedKey) deduped.set(normalizedKey, {...x, key: normalizedKey});
+    });
+    history = Array.from(deduped.values());
     const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt: new Date().toISOString(), count: actualRows.length, winnerHit: !!(actualWinner && predictedWinner && actualWinner.name === predictedWinner.name), top3Hits, rankError: Math.round(rankError * 100) / 100 };
     const oldIndex = history.findIndex(x => x.key === key);
     if (oldIndex >= 0) history.splice(oldIndex, 1);
@@ -413,6 +431,7 @@ function exportRaceHistory() {
 }
 
 function predict(){
+syncRaceTypeWithVenue();
 if(horses.length<2){alert("2頭以上登録してください");return;}
 if(!window.KeibaAI){
 
