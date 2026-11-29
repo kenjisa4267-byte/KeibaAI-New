@@ -358,9 +358,7 @@ document.getElementById("result").innerHTML=
 "<p>"+raceType+" "+document.getElementById("place").value+
 " "+document.getElementById("race").value+"R</p>"+
 "<table><tr><th>順位</th><th>馬名</th><th>評価点</th><th>評価根拠</th></tr>"+
-predictionRows.map(h=>"<tr><td>"+h.predictedRank+
-"</td><td>"+h.name+"</td><td>"+h.score.toFixed(2)+
-"</td><td>"+(h.evaluation||"評価")+"</td></tr>").join("")+"</table>"+
+predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,d])=>label+" "+Number(d.score).toFixed(2)+(d.starts!==null&&d.starts!==undefined?"（"+d.starts+"走）":"")).join("／");return "<tr><td>"+h.predictedRank+"</td><td>"+h.name+"</td><td>"+h.score.toFixed(2)+"</td><td>"+(detail||h.evaluation||"評価")+"</td></tr>";}).join("")+"</table>"+
 "<p class='result'>1位候補："+sorted[0].name+"</p>"+
 "<p>評価に使用した実績データ："+predictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+predictionRows.length+"頭</p>"+
 "<p class='small'>穴馬判定は当日オッズ・人気データを取り込んでから対応します。現時点では最低評価馬を穴馬とは判定しません。</p>"+
