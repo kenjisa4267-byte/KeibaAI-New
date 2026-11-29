@@ -55,7 +55,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <label>騎手評価（1～10）</label>
 <input id="jockey" type="number" min="1" max="10" value="5">
 <button onclick="addHorse()">馬を登録する</button>
-<p class="small">各評価は入力した仮評価です。実際の競走データとはまだ連動していません。</p>
+<p class="small">CSV登録時は全成績・競馬場成績・距離成績・騎手成績を使用します。近走履歴・脚質・当日オッズは未対応です。</p>
 </div>
 <label>CSV一括登録</label>
 
@@ -223,12 +223,13 @@ async function importNARCSV(){
     if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬がhorselistに見つかりません。"); return; }
 
     const recordScore=record=>{
-      const m=String(record||"").match(/^(\d+)-(\d+)-(\d+)-(\d+)$/);
-      if(!m) return {score:5,starts:0,known:false};
+      const m=String(record||"").trim().match(/^(\\d+)-(\\d+)-(\\d+)-(\\d+)$/);
+      if(!m) return {score:5,starts:0,known:false,stats:null};
       const w=+m[1],p=+m[2],t=+m[3],o=+m[4],starts=w+p+t+o;
-      if(!starts) return {score:5,starts:0,known:false};
+      if(!starts) return {score:5,starts:0,known:false,stats:null};
       const rate=(w+0.65*p+0.35*t)/starts;
-      return {score:Math.max(1,Math.min(10,Math.round((4+6*rate)*100)/100)),starts,known:true};
+      const score=Math.max(1,Math.min(10,Math.round((4+6*rate)*100)/100));
+      return {score,starts,known:true,stats:{starts,wins:w,seconds:p,thirds:t,fourths:o,rawScore:score}};
     };
     const weightedRecord=(a,b)=>{
       const parts=[a,b].filter(x=>x.known&&x.starts>0);
@@ -251,7 +252,13 @@ async function importNARCSV(){
       horses.push({
         name, ability:overall.score, course:courseRecord.score, pace:5, jockey:jockeyRecord.score,
         abilityDataAvailable:overall.known, courseDataAvailable:courseRecord.known,
-        jockeyDataAvailable:jockeyRecord.known, paceDataAvailable:false,
+        distanceDataAvailable:distance.known, jockeyDataAvailable:jockeyRecord.known, paceDataAvailable:false,
+        performance:{
+          overall:overall.stats,
+          venue:venue.stats,
+          distance:distance.stats,
+          jockey:jockeyRecord.stats
+        },
         gate:Number(field(h,"枠番",4))||0, number:Number(field(h,"馬番",6))||0,
         jockeyName:String(field(h,"騎手名",15)||""), trainer:String(field(h,"調教師",19)||""),
         carriedWeight:Number.isFinite(weight)?weight:null,
@@ -350,12 +357,13 @@ const comparison=actualRows.length>=2
 document.getElementById("result").innerHTML=
 "<p>"+raceType+" "+document.getElementById("place").value+
 " "+document.getElementById("race").value+"R</p>"+
-"<table><tr><th>順位</th><th>馬名</th><th>評価点</th></tr>"+
+"<table><tr><th>順位</th><th>馬名</th><th>評価点</th><th>評価根拠</th></tr>"+
 predictionRows.map(h=>"<tr><td>"+h.predictedRank+
 "</td><td>"+h.name+"</td><td>"+h.score.toFixed(2)+
-"</td></tr>").join("")+"</table>"+
+"</td><td>"+(h.evaluation||"評価")+"</td></tr>").join("")+"</table>"+
 "<p class='result'>1位候補："+sorted[0].name+"</p>"+
-"<p>穴馬候補："+(sorted.length>=3?sorted[sorted.length-1].name:"登録馬不足")+"</p>"+
+"<p>評価に使用した実績データ："+predictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+predictionRows.length+"頭</p>"+
+"<p class='small'>穴馬判定は当日オッズ・人気データを取り込んでから対応します。現時点では最低評価馬を穴馬とは判定しません。</p>"+
 comparison;
 }
 </script>
