@@ -133,12 +133,13 @@
   function classify(filename) {
 
     const name = filename.toLowerCase();
+if (name.includes("horselist_result")) return "result";
+ if (name.includes("horselist")) return "horselist";
+ if (name.includes("racelist")) return "racelist";
 
-    if (name.includes("horselist")) return "horselist";
 
-    if (name.includes("racelist")) return "racelist";
 
-    if (name.includes("payback")) return "payback";
+ if (name.includes("payback")) return "payback";
 
     return "unknown";
 
