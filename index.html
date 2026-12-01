@@ -99,6 +99,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 let horses=[];
 let raceType="JRA";
 let racePayback=null;
+let raceContext=null;
 
 function setType(type){
 raceType=type;
@@ -289,6 +290,7 @@ async function importNARCSV(){
       return;
     }
     const selectedRace=matchingRaces[0];
+    raceContext={date:digits(field(selectedRace,"競走年月日",2)),name:String(field(selectedRace,"レース名",6)||""),distance:String(field(selectedRace,"距離",24)||""),weather:String(field(selectedRace,"天候",25)||""),track:String(field(selectedRace,"馬場",26)||"")};
     // NARのhorselist/racelistを読み込んだレースは地方競馬として扱う
     setType("地方");
     const selectedDate=digits(field(selectedRace,"競走年月日",2));
@@ -534,6 +536,7 @@ const comparison=actualRows.length>=2
 document.getElementById("result").innerHTML=
 "<p>"+raceType+" "+document.getElementById("place").value+
 " "+document.getElementById("race").value+"R</p>"+
+(raceContext?"<p class='small'>開催日："+raceContext.date+" ／ 距離："+(raceContext.distance||"未取得")+"m ／ 天候："+(raceContext.weather||"未取得")+" ／ 馬場："+(raceContext.track||"未取得")+"</p>":"")+
 "<table class='prediction-table'><tr><th>順位</th><th>馬名</th><th>評価点</th><th>評価根拠</th></tr>"+
 predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,d])=>label+" "+Number(d.score).toFixed(2)+(d.starts!==null&&d.starts!==undefined?"（"+d.starts+"走）":"")).join("／");return "<tr><td>"+h.predictedRank+"</td><td>"+h.name+"</td><td>"+h.score.toFixed(2)+"</td><td>"+(detail||h.evaluation||"評価")+"</td></tr>";}).join("")+"</table>"+
 "<p class='result'>1位候補："+sorted[0].name+"</p>"+
