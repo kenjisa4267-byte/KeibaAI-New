@@ -551,5 +551,27 @@ comparison+historyHtml;
 }
 </script>
 <script src="keiba-csv.js"></script>
+
+<script>
+// 起動時に既存の検証履歴だけを表示する（予想計算・保存データの変更は行わない）
+document.addEventListener("DOMContentLoaded", function () {
+  const result = document.getElementById("result");
+  if (!result) return;
+  try {
+    const history = JSON.parse(localStorage.getItem("keibaAI.raceHistory.v1") || "[]");
+    const historyHtml = typeof renderRaceHistory === "function"
+      ? renderRaceHistory(history)
+      : "";
+    if (historyHtml) {
+      const holder = document.createElement("div");
+      holder.innerHTML = historyHtml;
+      const historySection = holder.querySelector("h3");
+      if (historySection) result.appendChild(holder);
+    }
+  } catch (error) {
+    // 履歴の読み取りに失敗しても、既存データには触れない
+  }
+});
+</script>
 </body>
 </html>
