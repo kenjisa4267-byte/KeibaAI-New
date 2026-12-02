@@ -506,9 +506,14 @@ style:h.pace
 
 );
 const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
-const actualRows=predictionRows.filter(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0);
-const historyHtml = actualRows.length === predictionRows.length && actualRows.length >= 2
-  ? saveRaceHistoryAndRender(predictionRows, actualRows)
+// 確定着順のある馬だけを実際の出走馬として扱う。
+// 出走取消・競走除外など着順が付かない馬を除いて、AI順位を再計算する。
+const actualRows=predictionRows
+  .filter(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0)
+  .sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,"ja"))
+  .map((h,i)=>({...h,predictedRank:i+1}));
+const historyHtml = actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
+  ? saveRaceHistoryAndRender(actualRows, actualRows)
   : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
 const paybackTop3 = racePayback ? [
   Number(racePayback["３連単組番馬番1"]),
