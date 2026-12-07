@@ -314,7 +314,7 @@ async function importNARCSV(){
     // 実データでは今回1着の馬が「0-2-0-5」など、今回の着順が未加算の例を確認。
     // そのため今回の着順を差し引かず、CSVに記録された値をそのままレース前成績として使う。
     const recordScore=(record)=>{
-      const m=String(record||"").trim().match(/^(\\d+)-(\\d+)-(\\d+)-(\\d+)$/);
+      const m=String(record||"").trim().match(/^(\d+)-(\d+)-(\d+)-(\d+)$/);
       if(!m) return {score:5.5,starts:0,known:false,stats:null};
       const w=+m[1],p=+m[2],t=+m[3],o=+m[4];
       const starts=w+p+t+o;
