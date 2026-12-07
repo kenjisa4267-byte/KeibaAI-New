@@ -165,7 +165,7 @@ if (name.includes("horselist_result")) return "result";
 
       const type = classify(data.name);
 
-      if (type === "horselist") {
+      if (type === "horselist" || type === "result") {
 
         result.horses = data.records;
 
