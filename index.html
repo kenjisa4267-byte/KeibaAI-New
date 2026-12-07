@@ -414,11 +414,22 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
     const key = [place, date, raceNo].join("|");
     const actualTop3 = actualRows.filter(h => Number(h.finish) <= 3);
     const predictedTop3 = predictionRows.filter(h => h.predictedRank <= 3);
+    // 馬番が双方にある場合は馬番で照合し、番号が取れない場合のみ馬名にフォールバックする。
+    const sameHorse = (a, b) => {
+      const aNum = Number(a.number);
+      const bNum = Number(b.number);
+      if (Number.isInteger(aNum) && aNum > 0 && Number.isInteger(bNum) && bNum > 0) {
+        return aNum === bNum;
+      }
+      const aName = String(a.name || "").trim();
+      const bName = String(b.name || "").trim();
+      return !!aName && aName === bName;
+    };
     const actualWinner = actualRows.find(h => Number(h.finish) === 1);
     const predictedWinner = predictionRows[0];
-    const top3Hits = predictedTop3.filter(p => actualTop3.some(a => a.name === p.name)).length;
+    const top3Hits = predictedTop3.filter(p => actualTop3.some(a => sameHorse(a, p))).length;
     const rankError = actualRows.reduce((sum, a) => {
-      const predicted = predictionRows.find(p => p.name === a.name);
+      const predicted = predictionRows.find(p => sameHorse(p, a));
       return sum + (predicted ? Math.abs(predicted.predictedRank - Number(a.finish)) : 0);
     }, 0) / actualRows.length;
     let history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
@@ -430,7 +441,7 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
       if (normalizedKey) deduped.set(normalizedKey, {...x, key: normalizedKey});
     });
     history = Array.from(deduped.values());
-    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt: new Date().toISOString(), count: actualRows.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(actualWinner && predictedWinner && actualWinner.name === predictedWinner.name), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
+    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt: new Date().toISOString(), count: actualRows.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(actualWinner && predictedWinner && sameHorse(actualWinner, predictedWinner)), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
     const oldIndex = history.findIndex(x => x.key === key);
     if (oldIndex >= 0) history.splice(oldIndex, 1);
     history.push(record);
