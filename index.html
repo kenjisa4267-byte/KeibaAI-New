@@ -209,6 +209,7 @@ async function loadRaceChoices(){
     const unique=new Map();
     data.races.forEach(row=>{
       const place=clean(get(row,"競馬場",1));
+      if(place==="帯広ば") return; // ばんえい競馬は予想・検証対象外
       const date=digits(get(row,"競走年月日",2));
       const race=digits(get(row,"レース番号",3));
       if(place&&date&&race) unique.set(place+"|"+date+"|"+race,{place,date,race});
@@ -258,6 +259,7 @@ async function importNARCSV(){
     };
     const placeKey=clean(placeInput), raceKey=digits(raceInput);
     const matchingRaces=data.races.filter(r=>
+      clean(field(r,"競馬場",1))!=="帯広ば" &&
       clean(field(r,"競馬場",1))===placeKey &&
       digits(field(r,"レース番号",3))===raceKey &&
       (!dateInput || digits(field(r,"競走年月日",2))===dateInput)
@@ -268,7 +270,7 @@ async function importNARCSV(){
         place: clean(field(r,"競馬場",1)),
         date: digits(field(r,"競走年月日",2)),
         race: digits(field(r,"レース番号",3))
-      })).filter(x => x.place && x.date && x.race);
+      })).filter(x => x.place && x.place!=="帯広ば" && x.date && x.race);
       const unique = [...new Map(available.map(x => [x.place+"|"+x.date+"|"+x.race, x])).values()];
       const venues = [...new Set(unique.map(x => x.place))];
       const dates = [...new Set(unique.map(x => x.date))].sort();
@@ -301,25 +303,20 @@ async function importNARCSV(){
     );
     racePayback=matchingPaybacks[0]||null;
     const selectedHorses=data.horses.filter(h=>
+      clean(field(h,"競馬場",1))!=="帯広ば" &&
       clean(field(h,"競馬場",1))===placeKey &&
       digits(field(h,"レース番号",3))===raceKey &&
       digits(field(h,"競走年月日",2))===selectedDate
     );
     if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬がhorselistに見つかりません。"); return; }
 
-    // 結果入りCSVでは、今回のレースの着順を通算成績から差し引き、
-    // レース前に知り得た成績だけで評価する（データ漏洩を防止）。
-    const recordScore=(record,currentFinish)=>{
+    // このCSVの成績欄は、今回のレース結果を反映する前の累積成績として扱う。
+    // 実データでは今回1着の馬が「0-2-0-5」など、今回の着順が未加算の例を確認。
+    // そのため今回の着順を差し引かず、CSVに記録された値をそのままレース前成績として使う。
+    const recordScore=(record)=>{
       const m=String(record||"").trim().match(/^(\d+)-(\d+)-(\d+)-(\d+)$/);
       if(!m) return {score:5.5,starts:0,known:false,stats:null};
-      let w=+m[1],p=+m[2],t=+m[3],o=+m[4];
-      const finish=Number(currentFinish);
-      if(Number.isInteger(finish)&&finish>0){
-        if(finish===1) w=Math.max(0,w-1);
-        else if(finish===2) p=Math.max(0,p-1);
-        else if(finish===3) t=Math.max(0,t-1);
-        else o=Math.max(0,o-1);
-      }
+      const w=+m[1],p=+m[2],t=+m[3],o=+m[4];
       const starts=w+p+t+o;
       if(!starts) return {score:5.5,starts:0,known:false,stats:null};
       const rate=(w+0.65*p+0.35*t)/starts;
@@ -339,10 +336,10 @@ async function importNARCSV(){
       if(!name) return;
       const finishValue=Number(String(field(h,"着順",32)||"").replace(/[^\d]/g,""));
       const currentFinish=Number.isFinite(finishValue)&&finishValue>0?finishValue:null;
-      const overall=recordScore(field(h,"全成績",25),currentFinish);
-      const venue=recordScore(field(h,"当競馬場成績",28),currentFinish);
-      const distance=recordScore(field(h,"うち当距離成績",29),currentFinish);
-      const jockeyRecord=recordScore(field(h,"騎手成績",18),currentFinish);
+      const overall=recordScore(field(h,"全成績",25));
+      const venue=recordScore(field(h,"当競馬場成績",28));
+      const distance=recordScore(field(h,"うち当距離成績",29));
+      const jockeyRecord=recordScore(field(h,"騎手成績",18));
       const courseRecord=weightedRecord(venue,distance);
       const weight=Number(String(field(h,"負担重量",17)||"").replace(/[^\d.]/g,""));
       const finish=currentFinish;
@@ -414,11 +411,22 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
     const key = [place, date, raceNo].join("|");
     const actualTop3 = actualRows.filter(h => Number(h.finish) <= 3);
     const predictedTop3 = predictionRows.filter(h => h.predictedRank <= 3);
+    // 馬番が双方にある場合は馬番で照合し、番号が取れない場合のみ馬名にフォールバックする。
+    const sameHorse = (a, b) => {
+      const aNum = Number(a.number);
+      const bNum = Number(b.number);
+      if (Number.isInteger(aNum) && aNum > 0 && Number.isInteger(bNum) && bNum > 0) {
+        return aNum === bNum;
+      }
+      const aName = String(a.name || "").trim();
+      const bName = String(b.name || "").trim();
+      return !!aName && aName === bName;
+    };
     const actualWinner = actualRows.find(h => Number(h.finish) === 1);
     const predictedWinner = predictionRows[0];
-    const top3Hits = predictedTop3.filter(p => actualTop3.some(a => a.name === p.name)).length;
+    const top3Hits = predictedTop3.filter(p => actualTop3.some(a => sameHorse(a, p))).length;
     const rankError = actualRows.reduce((sum, a) => {
-      const predicted = predictionRows.find(p => p.name === a.name);
+      const predicted = predictionRows.find(p => sameHorse(p, a));
       return sum + (predicted ? Math.abs(predicted.predictedRank - Number(a.finish)) : 0);
     }, 0) / actualRows.length;
     let history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
@@ -430,7 +438,7 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
       if (normalizedKey) deduped.set(normalizedKey, {...x, key: normalizedKey});
     });
     history = Array.from(deduped.values());
-    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt: new Date().toISOString(), count: actualRows.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(actualWinner && predictedWinner && actualWinner.name === predictedWinner.name), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
+    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt: new Date().toISOString(), count: actualRows.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(actualWinner && predictedWinner && sameHorse(actualWinner, predictedWinner)), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
     const oldIndex = history.findIndex(x => x.key === key);
     if (oldIndex >= 0) history.splice(oldIndex, 1);
     history.push(record);
@@ -464,9 +472,9 @@ function exportRaceHistory() {
     const rows = [["データ種別","レース","保存日時","出走頭数","距離","天候","馬場","レース名","AI1位的中","上位3頭の3着以内頭数","平均順位誤差","枠番","馬番","馬名","騎手名","負担重量","AI予想順位","実着順","順位差","評価点","全成績評価","競馬場成績評価","距離成績評価","騎手成績評価","実績データ項目数","実績出走回数"]];
     history.forEach(x => {
       rows.push(["レース集計",x.label,x.savedAt,x.count,x.distance||"",x.weather||"",x.track||"",x.raceName||"",x.winnerHit ? "的中" : "不的中",x.top3Hits,x.rankError,"","","","","","","","","",""]);
-      (x.horseDetails || []).forEach(h => rows.push(["馬別",x.label,x.savedAt,x.count,x.distance||"",x.weather||"",x.track||"",x.raceName||"","","",h.gate,h.number,h.name,h.jockeyName,h.carriedWeight,h.predictedRank,h.actualFinish,h.rankDifference,h.score,h.breakdown["全成績"]?.score ?? "",h.breakdown["競馬場成績"]?.score ?? "",h.breakdown["距離成績"]?.score ?? "",h.breakdown["騎手成績"]?.score ?? "",h.dataCoverage,h.startsUsed]));
+      (x.horseDetails || []).forEach(h => rows.push(["馬別",x.label,x.savedAt,x.count,x.distance||"",x.weather||"",x.track||"",x.raceName||"","","","",h.gate,h.number,h.name,h.jockeyName,h.carriedWeight,h.predictedRank,h.actualFinish,h.rankDifference,h.score,h.breakdown["全成績"]?.score ?? "",h.breakdown["競馬場成績"]?.score ?? "",h.breakdown["距離成績"]?.score ?? "",h.breakdown["騎手成績"]?.score ?? "",h.dataCoverage,h.startsUsed]));
     });
-    const csv = String.fromCharCode(0xFEFF) + rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(",")).join(String.fromCharCode(13,10));
+    const csv = String.fromCharCode(0xFEFF) + rows.map(row => { const fixed = row.slice(0, 26); while (fixed.length < 26) fixed.push(""); return fixed.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(","); }).join(String.fromCharCode(13,10));
     const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -508,12 +516,10 @@ style:h.pace
 const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
 // 確定着順のある馬だけを実際の出走馬として扱う。
 // 出走取消・競走除外など着順が付かない馬を除いて、AI順位を再計算する。
-const actualRows=predictionRows
-  .filter(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0)
-  .sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,"ja"))
-  .map((h,i)=>({...h,predictedRank:i+1}));
+// 確定着順のある馬だけを照合対象にする。予想順位は予想時点の全出走馬順位を保持し、再採番しない。
+const actualRows=predictionRows.filter(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0);
 const historyHtml = actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
-  ? saveRaceHistoryAndRender(actualRows, actualRows)
+  ? saveRaceHistoryAndRender(predictionRows, actualRows)
   : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
 const paybackTop3 = racePayback ? [
   Number(racePayback["３連単組番馬番1"]),
