@@ -209,6 +209,7 @@ async function loadRaceChoices(){
     const unique=new Map();
     data.races.forEach(row=>{
       const place=clean(get(row,"競馬場",1));
+      if(place==="帯広ば") return; // ばんえい競馬は予想・検証対象外
       const date=digits(get(row,"競走年月日",2));
       const race=digits(get(row,"レース番号",3));
       if(place&&date&&race) unique.set(place+"|"+date+"|"+race,{place,date,race});
@@ -258,6 +259,7 @@ async function importNARCSV(){
     };
     const placeKey=clean(placeInput), raceKey=digits(raceInput);
     const matchingRaces=data.races.filter(r=>
+      clean(field(r,"競馬場",1))!=="帯広ば" &&
       clean(field(r,"競馬場",1))===placeKey &&
       digits(field(r,"レース番号",3))===raceKey &&
       (!dateInput || digits(field(r,"競走年月日",2))===dateInput)
@@ -268,7 +270,7 @@ async function importNARCSV(){
         place: clean(field(r,"競馬場",1)),
         date: digits(field(r,"競走年月日",2)),
         race: digits(field(r,"レース番号",3))
-      })).filter(x => x.place && x.date && x.race);
+      })).filter(x => x.place && x.place!=="帯広ば" && x.date && x.race);
       const unique = [...new Map(available.map(x => [x.place+"|"+x.date+"|"+x.race, x])).values()];
       const venues = [...new Set(unique.map(x => x.place))];
       const dates = [...new Set(unique.map(x => x.date))].sort();
@@ -301,6 +303,7 @@ async function importNARCSV(){
     );
     racePayback=matchingPaybacks[0]||null;
     const selectedHorses=data.horses.filter(h=>
+      clean(field(h,"競馬場",1))!=="帯広ば" &&
       clean(field(h,"競馬場",1))===placeKey &&
       digits(field(h,"レース番号",3))===raceKey &&
       digits(field(h,"競走年月日",2))===selectedDate
