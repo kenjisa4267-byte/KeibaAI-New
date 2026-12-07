@@ -310,19 +310,13 @@ async function importNARCSV(){
     );
     if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬がhorselistに見つかりません。"); return; }
 
-    // 結果入りCSVでは、今回のレースの着順を通算成績から差し引き、
-    // レース前に知り得た成績だけで評価する（データ漏洩を防止）。
-    const recordScore=(record,currentFinish)=>{
-      const m=String(record||"").trim().match(/^(\d+)-(\d+)-(\d+)-(\d+)$/);
+    // このCSVの成績欄は、今回のレース結果を反映する前の累積成績として扱う。
+    // 実データでは今回1着の馬が「0-2-0-5」など、今回の着順が未加算の例を確認。
+    // そのため今回の着順を差し引かず、CSVに記録された値をそのままレース前成績として使う。
+    const recordScore=(record)=>{
+      const m=String(record||"").trim().match(/^(\\d+)-(\\d+)-(\\d+)-(\\d+)$/);
       if(!m) return {score:5.5,starts:0,known:false,stats:null};
-      let w=+m[1],p=+m[2],t=+m[3],o=+m[4];
-      const finish=Number(currentFinish);
-      if(Number.isInteger(finish)&&finish>0){
-        if(finish===1) w=Math.max(0,w-1);
-        else if(finish===2) p=Math.max(0,p-1);
-        else if(finish===3) t=Math.max(0,t-1);
-        else o=Math.max(0,o-1);
-      }
+      const w=+m[1],p=+m[2],t=+m[3],o=+m[4];
       const starts=w+p+t+o;
       if(!starts) return {score:5.5,starts:0,known:false,stats:null};
       const rate=(w+0.65*p+0.35*t)/starts;
@@ -342,10 +336,10 @@ async function importNARCSV(){
       if(!name) return;
       const finishValue=Number(String(field(h,"着順",32)||"").replace(/[^\d]/g,""));
       const currentFinish=Number.isFinite(finishValue)&&finishValue>0?finishValue:null;
-      const overall=recordScore(field(h,"全成績",25),currentFinish);
-      const venue=recordScore(field(h,"当競馬場成績",28),currentFinish);
-      const distance=recordScore(field(h,"うち当距離成績",29),currentFinish);
-      const jockeyRecord=recordScore(field(h,"騎手成績",18),currentFinish);
+      const overall=recordScore(field(h,"全成績",25));
+      const venue=recordScore(field(h,"当競馬場成績",28));
+      const distance=recordScore(field(h,"うち当距離成績",29));
+      const jockeyRecord=recordScore(field(h,"騎手成績",18));
       const courseRecord=weightedRecord(venue,distance);
       const weight=Number(String(field(h,"負担重量",17)||"").replace(/[^\d.]/g,""));
       const finish=currentFinish;
