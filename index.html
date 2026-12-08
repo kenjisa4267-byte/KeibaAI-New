@@ -512,7 +512,7 @@ function buildPairReturnSummary(rows){
  pairs.forEach(p=>{const hit=wins.find(x=>x.key===key(...p));if(hit)wReturn+=hit.pay;});
  const fmt=n=>Math.round(n).toLocaleString("ja-JP");
  return "<h3>⑧ 馬連・ワイド払戻検証（100円×2点）</h3>"+
-  "<p>購入想定："+top[0].number-"+"+top[1].number+" ／ "+top[0].number+"-"+top[2].number+"（計200円）</p>"+
+  "<p>購入想定："+top[0].number+"-"+top[1].number+" ／ "+top[0].number+"-"+top[2].number+"（計200円）</p>"+
   "<table><tr><th>券種</th><th>払戻</th><th>回収率</th></tr>"+
   "<tr><td>馬連</td><td>"+fmt(qReturn)+"円</td><td>"+(qReturn/200*100).toFixed(1)+"%</td></tr>"+
   "<tr><td>ワイド</td><td>"+fmt(wReturn)+"円</td><td>"+(wReturn/200*100).toFixed(1)+"%</td></tr></table>"+
