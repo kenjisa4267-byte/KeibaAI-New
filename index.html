@@ -112,7 +112,7 @@ document.getElementById("local").classList.toggle("active",type==="地方");
 const LOCAL_FLAT_VENUES=["門別","盛岡","水沢","浦和","船橋","大井","川崎","金沢","笠松","名古屋","園田","姫路","高知","佐賀"];
 const JRA_VENUES=["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"];
 function venueType(value){
- const p=String(value||"").normalize("NFKC").replace(/[\\s\\u3000]/g,"").trim();
+ const p=String(value||"").normalize("NFKC").replace(/[\s\u3000]/g,"").trim();
  if(p==="帯広ば"||p.includes("ばんえい"))return "BAN-EI";
  if(LOCAL_FLAT_VENUES.includes(p))return "地方";
  if(JRA_VENUES.includes(p))return "JRA";
@@ -321,7 +321,7 @@ async function importNARCSV(){
 
     // CSVの成績欄は当該レースの発走前までの累積成績。現在の着順は差し引かない。
     const recordScore=(record)=>{
-      const m=String(record||"").trim().match(/^(\\d+)-(\\d+)-(\\d+)-(\\d+)$/);
+      const m=String(record||"").trim().match(/^(\d+)-(\d+)-(\d+)-(\d+)$/);
       if(!m) return {score:5.5,starts:0,known:false,stats:null};
       const w=+m[1],p=+m[2],t=+m[3],o=+m[4];
       const starts=w+p+t+o;
