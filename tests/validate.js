@@ -57,6 +57,32 @@ assert.equal(records[1]["着順"], "2");
   inlineScripts.forEach((source, index) => new vm.Script(source, { filename: "index.inline." + index + ".js" }));
   new vm.Script(fs.readFileSync("keiba-ai-v2.js", "utf8"), { filename: "keiba-ai-v2.js" });
 
+  const recordStart = html.indexOf("const recordScore=(record)=>{");
+  const recordEnd = html.indexOf("const weightedRecord=(a,b)=>{", recordStart);
+  assert.ok(recordStart >= 0 && recordEnd > recordStart, "pre-race record scorer exists");
+  const recordSource = html.slice(recordStart, recordEnd);
+  const recordContext = {};
+  vm.runInNewContext(recordSource, recordContext);
+  const recordStats = vm.runInNewContext("recordScore('1-3-5-2')", recordContext);
+  assert.equal(recordStats.starts, 11);
+  assert.equal(recordStats.stats.wins, 1);
+  assert.equal(recordStats.stats.seconds, 3);
+  assert.equal(recordStats.stats.thirds, 5);
+
+  const payoutStart = html.indexOf("function buildPairReturnSummary(rows){");
+  const payoutEnd = html.indexOf("function predict(){", payoutStart);
+  assert.ok(payoutStart >= 0 && payoutEnd > payoutStart, "payout calculator exists");
+  const payoutSource = html.slice(payoutStart, payoutEnd);
+  const payoutContext = { racePayback: {
+    "馬複組番1": 1, "馬複組番2": 2, "馬複払戻金（円）": 500,
+    "ワイド組番1馬番1": 1, "ワイド組番1馬番2": 2, "ワイド払戻金1（円）": 300,
+    "ワイド組番2馬番1": 1, "ワイド組番2馬番2": 3, "ワイド払戻金2（円）": 200,
+    "ワイド組番3馬番1": 2, "ワイド組番3馬番2": 3, "ワイド払戻金3（円）": 100
+  }};
+  vm.runInNewContext(payoutSource, payoutContext);
+  const payoutHtml = vm.runInNewContext("buildPairReturnSummary([{predictedRank:1,number:1},{predictedRank:2,number:2},{predictedRank:3,number:3}])", payoutContext);
+  assert.ok(payoutHtml.includes("500円"));
+  assert.ok(payoutHtml.includes("250.0%"));
   assert.ok(html.includes("horselistまたはhorselist_result"));
   assert.ok(html.includes("buildPairReturnSummary"));
   assert.ok(!html.includes("finish===1) w=Math.max(0,w-1)"), "current result must not be subtracted from pre-race records");
