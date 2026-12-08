@@ -62,7 +62,7 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(recordStart >= 0 && recordEnd > recordStart, "pre-race record scorer exists");
   const recordSource = html.slice(recordStart, recordEnd);
   const recordContext = {};
-  const recordStats = vm.runInNewContext(recordSource + "\\nrecordScore('1-3-5-2')", recordContext);
+  const recordStats = vm.runInNewContext(recordSource + String.fromCharCode(10) + "recordScore('1-3-5-2')", recordContext);
   assert.equal(recordStats.starts, 11);
   assert.equal(recordStats.stats.wins, 1);
   assert.equal(recordStats.stats.seconds, 3);
