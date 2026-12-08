@@ -109,11 +109,18 @@ document.getElementById("jra").classList.toggle("active",type==="JRA");
 document.getElementById("local").classList.toggle("active",type==="地方");
 }
 
+const LOCAL_FLAT_VENUES=["門別","盛岡","水沢","浦和","船橋","大井","川崎","金沢","笠松","名古屋","園田","姫路","高知","佐賀"];
+const JRA_VENUES=["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"];
+function venueType(value){
+ const p=String(value||"").normalize("NFKC").replace(/[\\s\\u3000]/g,"").trim();
+ if(p==="帯広ば"||p.includes("ばんえい"))return "BAN-EI";
+ if(LOCAL_FLAT_VENUES.includes(p))return "地方";
+ if(JRA_VENUES.includes(p))return "JRA";
+ return null;
+}
 function syncRaceTypeWithVenue(){
-  const place = String(document.getElementById("place").value || "").normalize("NFKC").replace(/[\s\u3000]/g,"").trim();
-  const localVenues = ["帯広ば","門別","盛岡","水沢","浦和","船橋","大井","川崎","金沢","笠松","名古屋","園田","姫路","高知","佐賀"];
-  if(localVenues.includes(place)) setType("地方");
-  else if(["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"].includes(place)) setType("JRA");
+ const t=venueType(document.getElementById("place").value);
+ if(t==="地方"||t==="JRA")setType(t);
 }
 async function importCSV(){
 
@@ -211,7 +218,7 @@ async function loadRaceChoices(){
       const place=clean(get(row,"競馬場",1));
       const date=digits(get(row,"競走年月日",2));
       const race=digits(get(row,"レース番号",3));
-      if(place&&date&&race) unique.set(place+"|"+date+"|"+race,{place,date,race});
+      if(place&&date&&race&&venueType(place)!=="BAN-EI") unique.set(place+"|"+date+"|"+race,{place,date,race});
     });
     const choices=Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date)||a.place.localeCompare(b.place,"ja")||Number(a.race)-Number(b.race));
     selector.innerHTML="<option value=''>対象レースを選択してください（"+choices.length+"件）</option>"+
@@ -231,7 +238,8 @@ function applyRaceChoice(){
   document.getElementById("place").value=choice.place;
   document.getElementById("race").value=choice.race;
   document.getElementById("raceDate").value=choice.date;
-  setType("地方");
+  const t=venueType(choice.place);
+  if(t==="地方"||t==="JRA")setType(t);
 }
 async function importNARCSV(){
   const horseFile=document.getElementById("horseFile").files[0];
@@ -257,6 +265,9 @@ async function importNARCSV(){
       return key!==undefined ? row[key] : (index!==undefined ? Object.values(row)[index] : "");
     };
     const placeKey=clean(placeInput), raceKey=digits(raceInput);
+    const selectedVenueType=venueType(placeKey);
+    if(selectedVenueType==="BAN-EI"){alert("ばんえい競馬は対象外です。平地競走の競馬場を選択してください。");return;}
+    if(!selectedVenueType){alert("競馬場名を判定できません。JRAまたは地方競馬の平地競走の競馬場名を確認してください。");return;}
     const matchingRaces=data.races.filter(r=>
       clean(field(r,"競馬場",1))===placeKey &&
       digits(field(r,"レース番号",3))===raceKey &&
@@ -291,8 +302,8 @@ async function importNARCSV(){
     }
     const selectedRace=matchingRaces[0];
     raceContext={date:digits(field(selectedRace,"競走年月日",2)),name:String(field(selectedRace,"レース名",6)||""),distance:String(field(selectedRace,"距離",24)||""),weather:String(field(selectedRace,"天候",25)||""),track:String(field(selectedRace,"馬場",26)||"")};
-    // NARのhorselist/racelistを読み込んだレースは地方競馬として扱う
-    setType("地方");
+    // 競馬場名からJRA/地方を判定
+    setType(selectedVenueType);
     const selectedDate=digits(field(selectedRace,"競走年月日",2));
     const matchingPaybacks=data.paybacks.filter(p=>
       clean(field(p,"競馬場",1))===placeKey &&
@@ -300,12 +311,13 @@ async function importNARCSV(){
       digits(field(p,"競走年月日",2))===selectedDate
     );
     racePayback=matchingPaybacks[0]||null;
-    const selectedHorses=data.horses.filter(h=>
+    const sourceHorses=data.resultHorses.length ? data.resultHorses : data.horses;
+    const selectedHorses=sourceHorses.filter(h=>
       clean(field(h,"競馬場",1))===placeKey &&
       digits(field(h,"レース番号",3))===raceKey &&
       digits(field(h,"競走年月日",2))===selectedDate
     );
-    if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬がhorselistに見つかりません。"); return; }
+    if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬が見つかりません。horselistまたはhorselist_resultを選択してください。"); return; }
 
     // 結果入りCSVでは、今回のレースの着順を通算成績から差し引き、
     // レース前に知り得た成績だけで評価する（データ漏洩を防止）。
@@ -374,7 +386,7 @@ async function importNARCSV(){
       field(selectedRace,"天候",25)?"天候："+field(selectedRace,"天候",25):"",
       field(selectedRace,"馬場",26)?"馬場："+field(selectedRace,"馬場",26):""
     ].filter(Boolean).join("／");
-    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n払戻CSV："+(paybackFile?"読み込み済み（払戻表示は次段階で対応）":"未選択"));
+    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n払戻CSV："+(paybackFile?"読み込み済み":"未選択"));
   }catch(error){
     alert("CSV読み込みエラー："+(error?.message||error));
   }
@@ -481,6 +493,31 @@ function exportRaceHistory() {
   }
 }
 
+function buildPairReturnSummary(rows){
+ if(!racePayback)return "";
+ const top=rows.slice().sort((a,b)=>a.predictedRank-b.predictedRank).slice(0,3);
+ if(top.length<3||top.some(x=>!Number.isInteger(Number(x.number))||Number(x.number)<=0))return "<p class='small'>馬番が不足しているため払戻照合できません。</p>";
+ const pairs=[[+top[0].number,+top[1].number],[+top[0].number,+top[2].number]];
+ const key=(a,b)=>[+a,+b].sort((x,y)=>x-y).join("-");
+ const qKey=key(racePayback["馬複組番1"],racePayback["馬複組番2"]);
+ const qPay=Number(racePayback["馬複払戻金（円）"])||0;
+ let qReturn=0;
+ pairs.forEach(p=>{if(key(...p)===qKey)qReturn+=qPay;});
+ const wins=[];
+ for(let i=1;i<=3;i++){
+  const a=Number(racePayback["ワイド組番"+i+"馬番1"]),b=Number(racePayback["ワイド組番"+i+"馬番2"]),pay=Number(racePayback["ワイド払戻金"+i+"（円）"])||0;
+  if(a>0&&b>0&&pay>0)wins.push({key:key(a,b),pay});
+ }
+ let wReturn=0;
+ pairs.forEach(p=>{const hit=wins.find(x=>x.key===key(...p));if(hit)wReturn+=hit.pay;});
+ const fmt=n=>Math.round(n).toLocaleString("ja-JP");
+ return "<h3>⑧ 馬連・ワイド払戻検証（100円×2点）</h3>"+
+  "<p>購入想定："+top[0].number-"+"+top[1].number+" ／ "+top[0].number+"-"+top[2].number+"（計200円）</p>"+
+  "<table><tr><th>券種</th><th>払戻</th><th>回収率</th></tr>"+
+  "<tr><td>馬連</td><td>"+fmt(qReturn)+"円</td><td>"+(qReturn/200*100).toFixed(1)+"%</td></tr>"+
+  "<tr><td>ワイド</td><td>"+fmt(wReturn)+"円</td><td>"+(wReturn/200*100).toFixed(1)+"%</td></tr></table>"+
+  "<p class='small'>払戻CSVの確定払戻額を使用。購入額は各券種200円で計算。</p>";
+}
 function predict(){
 syncRaceTypeWithVenue();
 if(horses.length<2){alert("2頭以上登録してください");return;}
@@ -547,7 +584,7 @@ predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,
 "<p class='result'>1位候補："+sorted[0].name+"</p>"+
 "<p>評価に使用した実績データ："+predictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+predictionRows.length+"頭</p>"+
 "<p class='small'>穴馬判定は当日オッズ・人気データを取り込んでから対応します。現時点では最低評価馬を穴馬とは判定しません。</p>"+
-comparison+historyHtml;
+comparison+historyHtml+buildPairReturnSummary(predictionRows);
 }
 </script>
 <script src="keiba-csv.js"></script>
