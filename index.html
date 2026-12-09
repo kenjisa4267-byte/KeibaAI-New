@@ -69,9 +69,10 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 </div>
 <label>CSV一括登録</label>
 
-<label>出走馬CSV（horselist または horselist_result）</label>
-
+<label>出走馬CSV（horselist・必須）</label>
 <input type="file" id="horseFile" accept=".csv">
+<label>結果CSV（horselist_result・任意／確定着順との照合に使用）</label>
+<input type="file" id="resultFile" accept=".csv">
 
 <label>レース情報CSV（racelist）</label>
 
@@ -281,6 +282,7 @@ function getAmbiguousRaceDates(matchingRaces, dateInput, getDate){
 async function importNARCSV(){
   const horseFile=document.getElementById("horseFile").files[0];
   const raceFile=document.getElementById("raceFile").files[0];
+  const resultFile=document.getElementById("resultFile").files[0];
   const paybackFile=document.getElementById("paybackFile").files[0];
   const placeInput=document.getElementById("place").value.trim();
   const raceInput=document.getElementById("race").value.trim();
@@ -288,10 +290,14 @@ async function importNARCSV(){
 
   if(!window.KeibaCSV){ alert("CSV読み込み機能が見つかりません。ページを再読み込みしてください。"); return; }
   if(!horseFile || !raceFile){ alert("出走馬CSV（horselist）とレース情報CSV（racelist）の両方を選択してください。"); return; }
+  if(resultFile && !/horselist[_-]?result|result[_-]?horselist/i.test(resultFile.name)){
+    alert("結果CSVには horselist_result のファイルを選択してください。"); return;
+  }
   if(!placeInput || !raceInput){ alert("先に競馬場とレース番号を入力してください。"); return; }
 
   try{
     const files=[horseFile,raceFile];
+    if(resultFile) files.push(resultFile);
     if(paybackFile) files.push(paybackFile);
     const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
@@ -429,7 +435,7 @@ async function importNARCSV(){
       field(selectedRace,"天候",25)?"天候："+field(selectedRace,"天候",25):"",
       field(selectedRace,"馬場",26)?"馬場："+field(selectedRace,"馬場",26):""
     ].filter(Boolean).join("／");
-    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n払戻CSV："+(paybackFile?"読み込み済み":"未選択"));
+    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n結果CSV："+(resultFile?"読み込み済み":"未選択")+"\n払戻CSV："+(paybackFile?"読み込み済み":"未選択"));
   }catch(error){
     alert("CSV読み込みエラー："+(error?.message||error));
   }
