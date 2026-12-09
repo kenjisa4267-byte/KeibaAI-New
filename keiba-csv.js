@@ -12,6 +12,7 @@ function parseCSV(text){
   else if(c==="\n"){row.push(cell.trim());rows.push(row);row=[];cell="";}
   else if(c!=="\r")cell+=c;
  }
+ if(quoted)throw new Error("CSVの引用符が閉じられていません。");
  if(cell.length||row.length){row.push(cell.trim());rows.push(row);}
  return rows.filter(r=>r.some(v=>v!==""));
 }
@@ -40,8 +41,11 @@ function normalized(value){
 function rowKey(row,type){
  const get=(...names)=>{for(const name of names){const value=normalized(row[name]);if(value)return value;}return "";};
  const venue=get("競馬場"),date=get("競走年月日"),race=get("レース番号");
+ // 必須キーが欠けた行を部分キーで統合すると、別レース・別馬のデータを誤結合する。
+ if(!venue||!date||!race)return "";
  if(type==="racelist"||type==="payback")return [venue,date,race].join("|");
  const horse=get("馬番","馬名");
+ if(!horse)return "";
  return [venue,date,race,horse].join("|");
 }
 function mergeRecords(records,type){
