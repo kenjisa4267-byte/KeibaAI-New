@@ -49,7 +49,7 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(vm.runInNewContext("venueType('門別')", venueContext), "地方");
   assert.equal(vm.runInNewContext("venueType('東京')", venueContext), "JRA");
   assert.equal(vm.runInNewContext("venueType('不明')", venueContext), null);
-  assert.ok(helper.includes('type==="JRA"||type==="地方"'), "race selector filters supported flat venues only");
+  assert.ok(html.includes('type==="JRA"||type==="地方"'), "race selector filters supported flat venues only");
 
   const inlineScripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(match => !/\bsrc\s*=/.test(match[1]))
