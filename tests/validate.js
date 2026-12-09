@@ -82,6 +82,42 @@ assert.equal(records[1]["着順"], "2");
   );
   assert.deepEqual(Array.from(preferredRows, x => x.name), ["確定結果"]);
 
+  const historyStart = html.indexOf("function saveRaceHistoryAndRender(");
+  const historyEnd = html.indexOf("function renderRaceHistory(", historyStart);
+  assert.ok(historyStart >= 0 && historyEnd > historyStart, "race history saver exists");
+  const historySource = html.slice(historyStart, historyEnd);
+  const historyStore = { value: JSON.stringify([
+    {key:"JRA|東京|20261128|11", label:"legacy duplicate"},
+    {key:"東京|20261128|11", label:"older record"}
+  ]) };
+  const historyContext = {
+    document: { getElementById: id => ({value: id==="place"?"東京":id==="race"?"11":"20261128"}) },
+    localStorage: {
+      getItem: () => historyStore.value,
+      setItem: (_key, value) => { historyStore.value = value; }
+    },
+    KEIBA_HISTORY_KEY: "keibaAI.raceHistory.v1",
+    raceType: "JRA",
+    raceContext: {},
+    syncRaceTypeWithVenue: () => {},
+    renderRaceHistory: rows => "history:" + rows.length
+  };
+  vm.runInNewContext(historySource, historyContext);
+  const historyPrediction = [{name:"馬A",predictedRank:1,finish:1,score:9,number:1}];
+  const historyActual = [{name:"馬A",predictedRank:1,finish:1,score:9,number:1}];
+  vm.runInNewContext("saveRaceHistoryAndRender(historyPrediction,historyActual)", {...historyContext, historyPrediction, historyActual});
+  let savedHistory = JSON.parse(historyStore.value);
+  assert.equal(savedHistory.length, 1, "legacy and current keys for one race collapse into one record");
+  assert.equal(savedHistory[0].key, "東京|20261128|11");
+  assert.equal(savedHistory[0].winnerHit, true);
+  const revisedPrediction = [{name:"馬B",predictedRank:1,finish:1,score:9.5,number:2}];
+  const revisedActual = [{name:"馬B",predictedRank:1,finish:1,score:9.5,number:2}];
+  vm.runInNewContext("saveRaceHistoryAndRender(historyPrediction,historyActual)", {...historyContext, historyPrediction:revisedPrediction, historyActual:revisedActual});
+  savedHistory = JSON.parse(historyStore.value);
+  assert.equal(savedHistory.length, 1, "re-saving the same race replaces rather than duplicates it");
+  assert.equal(savedHistory[0].horseDetails[0].name, "馬B", "re-saving stores the latest result");
+  console.log("PASS: same-race history replacement and legacy-key deduplication.");
+
   const inlineScripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(match => !/\bsrc\s*=/.test(match[1]))
     .map(match => match[2])
