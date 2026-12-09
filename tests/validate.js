@@ -59,6 +59,16 @@ assert.equal(records[1]["着順"], "2");
   vm.runInNewContext(selectorSource, selectorContext);
   const row = (race, name) => ({race, name});
   const matchesRace = x => x.race === "today";
+  const dateHelperStart = html.indexOf("function getAmbiguousRaceDates(");
+  const dateHelperEnd = html.indexOf("async function importNARCSV()", dateHelperStart);
+  assert.ok(dateHelperStart >= 0 && dateHelperEnd > dateHelperStart, "ambiguous race-date guard exists");
+  const dateHelperContext = {};
+  vm.runInNewContext(html.slice(dateHelperStart, dateHelperEnd), dateHelperContext);
+  const dateRows = [{date:"20261128"},{date:"20261205"},{date:"20261128"}];
+  assert.deepEqual(Array.from(dateHelperContext.getAmbiguousRaceDates(dateRows, "", row => row.date)), ["20261128","20261205"]);
+  assert.deepEqual(Array.from(dateHelperContext.getAmbiguousRaceDates(dateRows, "20261128", row => row.date)), []);
+  assert.ok(html.includes("開催日を入力するか、レース情報CSVの一覧から対象レースを選択してください。"), "ambiguous dates require explicit selection");
+
   const fallbackRows = selectorContext.selectRaceHorseRows(
     [row("yesterday", "過去結果")],
     [row("today", "当日出走馬")],
