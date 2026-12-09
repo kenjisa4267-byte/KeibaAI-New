@@ -1,4 +1,4 @@
-/* KEIBA AI CSV importer v1.2 - result files and Ban'ei exclusion */
+/* KEIBA AI CSV importer v1.3 - result files and Ban'ei exclusion */
 (function(){
 "use strict";
 function parseCSV(text){
