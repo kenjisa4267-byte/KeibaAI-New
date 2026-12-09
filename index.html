@@ -670,7 +670,7 @@ function renderRaceHistory(history) {
     "<p>AI予想上位3頭の3着以内カバー率：" + top3Rate.toFixed(1) + "%</p>" +
     "<p>平均順位誤差：" + avgError.toFixed(2) + "順位</p>" +
     "<table><tr><th>レース</th><th>1位的中</th><th>上位3頭</th><th>順位誤差</th></tr>" +
-    recent.map(x => "<tr><td>" + x.label + "</td><td>" + (x.winnerHit ? "○" : "×") + "</td><td>" + x.top3Hits + "/3</td><td>" + x.rankError.toFixed(2) + "</td></tr>").join("") +
+    recent.map(x => "<tr><td>" + escapeHTML(x.label) + "</td><td>" + (x.winnerHit ? "○" : "×") + "</td><td>" + x.top3Hits + "/3</td><td>" + Number(x.rankError).toFixed(2) + "</td></tr>").join("") +
     "</table><button type='button' onclick='exportRaceHistory()'>検証記録をCSV保存</button>" +
     "<p class='small'>記録はこのiPhoneのSafari内に最大100レース保存されます。機種変更・ブラウザデータ消去に備えて、定期的にCSV保存してください。30レース以上のデータを集めるまでは、重みを自動変更しません。</p>";
 }
