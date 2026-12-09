@@ -56,6 +56,6 @@ test("importFiles separates datasets and deduplicates repeated race/payback rows
   assert.equal(result.races.length, 1);
   assert.equal(result.paybacks.length, 2);
   assert.equal(result.paybacks[0]["馬複払戻金（円）"], "840");
-  assert.deepEqual(result.paybacks.map(row => row["３連単組番馬番3"]), ["2", "3"]);
+  assert.equal(Array.from(result.paybacks, row => row["３連単組番馬番3"]).join(","), "2,3");
   assert.equal(result.counts.racelist, 2);
 });
