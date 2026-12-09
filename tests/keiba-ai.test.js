@@ -88,3 +88,17 @@ testRunner("prediction history export includes the new model factors", () => {
   assert.ok(html.includes('h.breakdown["距離・コース適性"]?.score??""'));
   assert.ok(html.includes('h.breakdown["人気度"]?.score??""'));
 });
+
+testRunner("top-three coverage uses the actual number of starters in short fields", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const start = html.indexOf("function renderRaceHistory(history)");
+  const end = html.indexOf("function exportRaceHistory()", start);
+  assert.ok(start >= 0 && end > start, "race-history renderer exists");
+  const context = { escapeHTML: value => String(value) };
+  vm.runInNewContext(html.slice(start, end), context);
+  const rendered = context.renderRaceHistory([
+    { count: 2, top3Hits: 2, winnerHit: true, rankError: 0 },
+    { count: 3, top3Hits: 2, winnerHit: false, rankError: 1 }
+  ]);
+  assert.ok(rendered.includes("80.0%"), "four covered horses out of five eligible top-three slots equals 80 percent");
+});
