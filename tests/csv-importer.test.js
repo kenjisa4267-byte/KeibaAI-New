@@ -59,3 +59,20 @@ test("importFiles separates datasets and deduplicates repeated race/payback rows
   assert.equal(Array.from(result.paybacks, row => row["３連単組番馬番3"]).join(","), "2,3");
   assert.equal(result.counts.racelist, 2);
 });
+
+test("rows with incomplete identity keys are not merged into one record", () => {
+  const mergedHorses = csv.mergeRecords([
+    {競馬場:"水沢",競走年月日:"20261101",レース番号:"3",馬名:""},
+    {競馬場:"水沢",競走年月日:"20261101",レース番号:"3",馬番:"",馬名:""}
+  ], "horselist");
+  const mergedRaces = csv.mergeRecords([
+    {競馬場:"水沢",競走年月日:"20261101",レース番号:""},
+    {競馬場:"水沢",競走年月日:"20261101",レース番号:""}
+  ], "racelist");
+  assert.equal(mergedHorses.length, 0);
+  assert.equal(mergedRaces.length, 0);
+});
+
+test("CSV parser rejects an unclosed quoted field", () => {
+  assert.throws(() => csv.parseCSV('馬名,備考\\n"馬A,"引用符が閉じていない'), /引用符が閉じられていません/);
+});
