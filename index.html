@@ -261,7 +261,12 @@ function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
     const key=String(getHorseKey(row)||"").trim();
     if(!key) return row;
     seen.add(key);
-    return resultByKey.has(key)?{...row,...resultByKey.get(key)}:row;
+    if(!resultByKey.has(key)) return row;
+    const mergedRow={...row};
+    Object.entries(resultByKey.get(key)).forEach(([field,value])=>{
+      if(value!==null&&value!==undefined&&String(value).trim()!=="") mergedRow[field]=value;
+    });
+    return mergedRow;
   });
   completed.forEach(row=>{
     const key=String(getHorseKey(row)||"").trim();
