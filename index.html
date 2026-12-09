@@ -433,7 +433,7 @@ async function importNARCSV(){
       field(selectedRace,"天候",25)?"天候："+field(selectedRace,"天候",25):"",
       field(selectedRace,"馬場",26)?"馬場："+field(selectedRace,"馬場",26):""
     ].filter(Boolean).join("／");
-    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n結果CSV："+(resultFile?"読み込み済み":"未選択")+"\n払戻CSV："+(paybackFile?"読み込み済み":"未選択"));
+    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n結果CSV："+(resultFiles.length?"読み込み済み（"+resultFiles.length+"件）":"未選択")+"\n払戻CSV："+(paybackFiles.length?"読み込み済み（"+paybackFiles.length+"件）":"未選択"));
   }catch(error){
     alert("CSV読み込みエラー："+(error?.message||error));
   }
