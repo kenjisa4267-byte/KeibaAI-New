@@ -7,7 +7,7 @@ const csvContext = { window: {}, TextDecoder };
 vm.runInNewContext(csvSource, csvContext);
 const api = csvContext.window.KeibaCSV;
 
-assert.equal(api.version, "1.2");
+assert.equal(api.version, "1.3");
 assert.equal(api.classify("202611_horselist.csv"), "horselist");
 assert.equal(api.classify("202611_horselist_result.csv"), "result");
 assert.equal(api.classify("202611_result-horselist.csv"), "result");
@@ -202,7 +202,7 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(payoutHtml.includes("500円"));
   assert.ok(payoutHtml.includes("250.0%"));
   assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
-  assert.ok(html.includes("if(resultFile) files.push(resultFile)"), "result CSV is included in import");
+  assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));
   assert.ok(html.includes("buildPairReturnSummary"));
   assert.ok(html.includes('x.raceName||"","","","",h.gate'), "horse export rows must align with the CSV header columns");
@@ -212,3 +212,19 @@ assert.equal(records[1]["着順"], "2");
   console.error(error);
   process.exitCode = 1;
 });
+
+(async()=>{
+  const makeCsvFile=(name,body)=>({name,arrayBuffer:async()=>new TextEncoder().encode(body).buffer});
+  const horseHeader="競馬場,競走年月日,レース番号,馬番,馬名,着順";
+  const raceHeader="競馬場,競走年月日,レース番号,レース名";
+  const starterA=makeCsvFile("202610_horselist.csv",horseHeader+"\n大井,20261001,1,1,馬A,\n");
+  const starterB=makeCsvFile("202611_horselist.csv",horseHeader+"\n大井,20261101,1,2,馬B,\n");
+  const raceA=makeCsvFile("202610_racelist.csv",raceHeader+"\n大井,20261001,1,秋風特別\n");
+  const raceB=makeCsvFile("202611_racelist.csv",raceHeader+"\n大井,20261101,1,初冬特別\n");
+  const imported=await api.importFiles([starterA,starterB,starterA,raceA,raceB]);
+  assert.equal(imported.horses.length,2,"multiple monthly starter files combine and duplicate horse rows collapse");
+  assert.equal(imported.races.length,2,"multiple monthly race files combine");
+  assert.equal(imported.counts.horselist,3,"counts retain source row total before deduplication");
+  assert.deepEqual(Array.from(imported.horses,row=>row["馬名"]),["馬A","馬B"]);
+  console.log("PASS: multiple monthly CSV aggregation and duplicate-row handling.");
+})().catch(error=>{console.error(error);process.exitCode=1;});

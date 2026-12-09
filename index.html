@@ -69,18 +69,18 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 </div>
 <label>CSV一括登録</label>
 
-<label>出走馬CSV（horselist・必須）</label>
-<input type="file" id="horseFile" accept=".csv">
-<label>結果CSV（horselist_result・任意／確定着順との照合に使用）</label>
-<input type="file" id="resultFile" accept=".csv">
+<label>出走馬CSV（horselist・必須／複数月をまとめて選択可）</label>
+<input type="file" id="horseFile" accept=".csv" multiple>
+<label>結果CSV（horselist_result・任意／複数選択可）</label>
+<input type="file" id="resultFile" accept=".csv" multiple>
 
-<label>レース情報CSV（racelist）</label>
+<label>レース情報CSV（racelist・複数月をまとめて選択可）</label>
 
-<input type="file" id="raceFile" accept=".csv" onchange="loadRaceChoices()">
+<input type="file" id="raceFile" accept=".csv" multiple onchange="loadRaceChoices()">
 
-<label>払戻CSV（payback）</label>
+<label>払戻CSV（payback・複数選択可）</label>
 
-<input type="file" id="paybackFile" accept=".csv">
+<input type="file" id="paybackFile" accept=".csv" multiple>
 
 <button onclick="importNARCSV()">CSV一括登録</button>
 <div class="card">
@@ -199,14 +199,14 @@ async function importCSV(){
 
 }
 async function loadRaceChoices(){
-  const file=document.getElementById("raceFile").files[0];
+  const files=Array.from(document.getElementById("raceFile").files||[]);
   const selector=document.getElementById("raceSelector");
   selector.innerHTML="<option value=''>CSVを読み込み中...</option>";
   selector.disabled=true;
-  if(!file) return;
+  if(!files.length) return;
   if(!window.KeibaCSV){selector.innerHTML="<option value=''>CSV機能を読み込めません</option>";return;}
   try{
-    const data=await window.KeibaCSV.importFiles([file]);
+    const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
     const digits=value=>String(value??"").normalize("NFKC").replace(/[^\d]/g,"");
     const get=(row,name,index)=>{
@@ -280,25 +280,23 @@ function getAmbiguousRaceDates(matchingRaces, dateInput, getDate){
   return [...new Set((matchingRaces||[]).map(getDate).filter(Boolean))].sort();
 }
 async function importNARCSV(){
-  const horseFile=document.getElementById("horseFile").files[0];
-  const raceFile=document.getElementById("raceFile").files[0];
-  const resultFile=document.getElementById("resultFile").files[0];
-  const paybackFile=document.getElementById("paybackFile").files[0];
+  const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
+  const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
+  const resultFiles=Array.from(document.getElementById("resultFile").files||[]);
+  const paybackFiles=Array.from(document.getElementById("paybackFile").files||[]);
   const placeInput=document.getElementById("place").value.trim();
   const raceInput=document.getElementById("race").value.trim();
   const dateInput=(document.getElementById("raceDate")?.value||"").replace(/[^\d]/g,"");
 
   if(!window.KeibaCSV){ alert("CSV読み込み機能が見つかりません。ページを再読み込みしてください。"); return; }
-  if(!horseFile || !raceFile){ alert("出走馬CSV（horselist）とレース情報CSV（racelist）の両方を選択してください。"); return; }
-  if(resultFile && !/horselist[_-]?result|result[_-]?horselist/i.test(resultFile.name)){
-    alert("結果CSVには horselist_result のファイルを選択してください。"); return;
+  if(!horseFiles.length || !raceFiles.length){ alert("出走馬CSV（horselist）とレース情報CSV（racelist）をそれぞれ1つ以上選択してください。"); return; }
+  if(resultFiles.some(file=>!/horselist[_-]?result|result[_-]?horselist/i.test(file.name))){
+    alert("結果CSVには horselist_result のファイルだけを選択してください。"); return;
   }
   if(!placeInput || !raceInput){ alert("先に競馬場とレース番号を入力してください。"); return; }
 
   try{
-    const files=[horseFile,raceFile];
-    if(resultFile) files.push(resultFile);
-    if(paybackFile) files.push(paybackFile);
+    const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles];
     const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
     const digits=value=>String(value??"").normalize("NFKC").replace(/[^\d]/g,"");

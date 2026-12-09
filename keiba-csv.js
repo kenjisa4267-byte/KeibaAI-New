@@ -34,17 +34,44 @@ function classify(filename){
  if(name.includes("payback"))return "payback";
  return "unknown";
 }
+function normalized(value){
+ return String(value??"").normalize("NFKC").replace(/\s|\u3000|\uFEFF/g,"").trim();
+}
+function rowKey(row,type){
+ const get=(...names)=>{for(const name of names){const value=normalized(row[name]);if(value)return value;}return "";};
+ const venue=get("競馬場"),date=get("競走年月日"),race=get("レース番号");
+ if(type==="racelist"||type==="payback")return [venue,date,race].join("|");
+ const horse=get("馬番","馬名");
+ return [venue,date,race,horse].join("|");
+}
+function mergeRecords(records,type){
+ const map=new Map();
+ for(const row of records){
+  const key=rowKey(row,type);
+  if(!key.split("|").some(Boolean))continue;
+  if(!map.has(key)){map.set(key,{...row});continue;}
+  const prior=map.get(key);
+  for(const [name,value] of Object.entries(row)){
+   if(value!==null&&value!==undefined&&String(value).trim()!=="")prior[name]=value;
+  }
+ }
+ return Array.from(map.values());
+}
 async function importFiles(files){
  const out={horses:[],resultHorses:[],races:[],paybacks:[],counts:{}};
+ const buckets={horselist:out.horses,result:out.resultHorses,racelist:out.races,payback:out.paybacks};
  for(const file of Array.from(files||[])){
   const data=await readFile(file),type=classify(data.name);
-  if(type==="horselist")out.horses=data.records;
-  else if(type==="result")out.resultHorses=data.records;
-  else if(type==="racelist")out.races=data.records;
-  else if(type==="payback")out.paybacks=data.records;
-  if(type!=="unknown")out.counts[type]=data.records.length;
+  if(type!=="unknown"){
+   buckets[type].push(...data.records);
+   out.counts[type]=(out.counts[type]||0)+data.records.length;
+  }
  }
+ out.horses=mergeRecords(out.horses,"horselist");
+ out.resultHorses=mergeRecords(out.resultHorses,"result");
+ out.races=mergeRecords(out.races,"racelist");
+ out.paybacks=mergeRecords(out.paybacks,"payback");
  return out;
 }
-window.KeibaCSV={version:"1.2",parseCSV,toRecords,readFile,classify,importFiles};
+window.KeibaCSV={version:"1.3",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
 })();
