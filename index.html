@@ -112,7 +112,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 </div>
 
 <p class="small">KEIBA AI 新規開発版 / Ver.3.0（馬別検証データ保存対応）</p>
-<script src="keiba-ai-v2.js?v=2.7"></script>
+<script src="keiba-ai-v2.js?v=3.0"></script>
 <script>
 let horses=[];
 let raceType="JRA";
@@ -429,7 +429,7 @@ async function importNARCSV(){
       horses.push({
         name, ability:overall.score, course:courseRecord.score, pace:5, jockey:jockeyRecord.score,
         abilityDataAvailable:overall.known, courseDataAvailable:courseRecord.known,
-        distanceDataAvailable:distance.known, jockeyDataAvailable:jockeyRecord.known, popularityRank:Number(String(field(h,"人気")||"").trim())||null,
+        distanceDataAvailable:distance.known, jockeyDataAvailable:jockeyRecord.known, popularityRank:(String(field(h,"人気")||"").normalize("NFKC").match(/\d+/)||[])[0]?Number((String(field(h,"人気")||"").normalize("NFKC").match(/\d+/)||[])[0]):null,
         paceDataAvailable:false,
         performance:{
           overall:overall.stats,
