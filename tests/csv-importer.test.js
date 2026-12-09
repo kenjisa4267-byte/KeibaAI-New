@@ -46,13 +46,16 @@ test("importFiles separates datasets and deduplicates repeated race/payback rows
     makeFile("horselist.csv", "競馬場,競走年月日,レース番号,馬番,馬名\n水沢,20261101,3,5,馬A\n"),
     makeFile("racelist.csv", "競馬場,競走年月日,レース番号,レース名\n水沢,20261101,3,特別\n"),
     makeFile("racelist_copy.csv", "競馬場,競走年月日,レース番号,レース名\n水沢,20261101,3,特別\n"),
-    makeFile("payback.csv", "競馬場,競走年月日,レース番号,馬複組番1,馬複組番2,馬複払戻金（円）\n水沢,20261101,3,5,7,840\n"),
+    makeFile("payback.csv", "競馬場,競走年月日,レース番号,馬複組番1,馬複組番2,馬複払戻金（円）,３連単組番馬番1,３連単組番馬番2,３連単組番馬番3\n水沢,20261101,3,5,7,840,5,7,2\n"),
+    makeFile("payback_extra.csv", "競馬場,競走年月日,レース番号,馬複組番1,馬複組番2,馬複払戻金（円）,３連単組番馬番1,３連単組番馬番2,３連単組番馬番3\n水沢,20261101,3,,,,5,7,3\n"),
+    makeFile("payback_duplicate.csv", "競馬場,競走年月日,レース番号,馬複組番1,馬複組番2,馬複払戻金（円）,３連単組番馬番1,３連単組番馬番2,３連単組番馬番3\n水沢,20261101,3,5,7,840,5,7,2\n"),
     makeFile("readme.csv", "memo\nignored\n")
   ];
   const result = await csv.importFiles(files);
   assert.equal(result.horses.length, 1);
   assert.equal(result.races.length, 1);
-  assert.equal(result.paybacks.length, 1);
+  assert.equal(result.paybacks.length, 2);
   assert.equal(result.paybacks[0]["馬複払戻金（円）"], "840");
+  assert.deepEqual(result.paybacks.map(row => row["３連単組番馬番3"]), ["2", "3"]);
   assert.equal(result.counts.racelist, 2);
 });
