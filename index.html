@@ -86,6 +86,8 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <div class="card">
 <h2>④ 登録馬一覧</h2>
 <div id="list">まだ馬が登録されていません。</div>
+<div class="small">登録内容はこのiPhoneのSafariに自動保存されます。</div>
+<button type="button" onclick="clearHorses()">登録馬を全て削除</button>
 <button onclick="predict()">AI予想順位を計算</button>
 </div>
 
@@ -453,13 +455,56 @@ if([h.ability,h.course,h.pace,h.jockey].some(v=>!Number.isFinite(v)||v<1||v>10))
 alert("評価は1から10で入力してください");return;
 }
 horses.push(h);
+saveDraft();
 document.getElementById("horse").value="";
 showHorses();
 }
 
+function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function saveDraft(){
+  try{
+    const draft={
+      horses,
+      raceType,
+      place:document.getElementById("place")?.value||"",
+      race:document.getElementById("race")?.value||"",
+      raceDate:document.getElementById("raceDate")?.value||"",
+      raceContext
+    };
+    localStorage.setItem("keibaAI.draft.v1",JSON.stringify(draft));
+  }catch(error){}
+}
+function restoreDraft(){
+  try{
+    const draft=JSON.parse(localStorage.getItem("keibaAI.draft.v1")||"null");
+    if(!draft||typeof draft!=="object")return;
+    if(Array.isArray(draft.horses))horses=draft.horses.filter(h=>h&&typeof h.name==="string");
+    if(draft.raceType==="JRA"||draft.raceType==="地方")setType(draft.raceType);
+    if(document.getElementById("place"))document.getElementById("place").value=draft.place||"";
+    if(document.getElementById("race"))document.getElementById("race").value=draft.race||"";
+    if(document.getElementById("raceDate"))document.getElementById("raceDate").value=draft.raceDate||"";
+    raceContext=draft.raceContext||null;
+    showHorses();
+  }catch(error){}
+}
+function removeHorse(index){
+  if(!Number.isInteger(index)||index<0||index>=horses.length)return;
+  horses.splice(index,1);
+  showHorses();
+}
+function clearHorses(){
+  if(!horses.length)return;
+  if(!confirm("登録した馬を全て削除します。よろしいですか？"))return;
+  horses=[];
+  showHorses();
+  document.getElementById("result").textContent="出走馬を登録してください。";
+}
 function showHorses(){
-document.getElementById("list").innerHTML=
-horses.map((h,i)=>(i+1)+"番："+h.name).join("<br>");
+  const list=document.getElementById("list");
+  list.innerHTML=horses.length
+    ?horses.map((h,i)=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #eee'><span>"+(i+1)+"番："+escapeHTML(h.name)+"</span><button type='button' style='padding:7px 10px;font-size:13px' onclick='removeHorse("+i+")'>削除</button></div>").join("")
+    :"まだ馬が登録されていません。";
+  saveDraft();
 }
 
 
@@ -645,6 +690,7 @@ comparison+historyHtml+buildPairReturnSummary(predictionRows);
 <script>
 // 起動時に既存の検証履歴だけを表示する（予想計算・保存データの変更は行わない）
 document.addEventListener("DOMContentLoaded", function () {
+  restoreDraft();
   const result = document.getElementById("result");
   if (!result) return;
   try {
