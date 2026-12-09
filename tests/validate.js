@@ -51,6 +51,27 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(vm.runInNewContext("venueType('不明')", venueContext), null);
   assert.ok(html.includes('type==="JRA"||type==="地方"'), "race selector filters supported flat venues only");
 
+  const selectorStart = html.indexOf("function selectRaceHorseRows(");
+  const selectorEnd = html.indexOf("async function importNARCSV()", selectorStart);
+  assert.ok(selectorStart >= 0 && selectorEnd > selectorStart, "race-specific horse row selector exists");
+  const selectorSource = html.slice(selectorStart, selectorEnd);
+  const selectorContext = {};
+  vm.runInNewContext(selectorSource, selectorContext);
+  const row = (race, name) => ({race, name});
+  const matchesRace = x => x.race === "today";
+  const fallbackRows = selectorContext.selectRaceHorseRows(
+    [row("yesterday", "過去結果")],
+    [row("today", "当日出走馬")],
+    matchesRace
+  );
+  assert.deepEqual(Array.from(fallbackRows, x => x.name), ["当日出走馬"]);
+  const preferredRows = selectorContext.selectRaceHorseRows(
+    [row("today", "確定結果")],
+    [row("today", "出走予定")],
+    matchesRace
+  );
+  assert.deepEqual(Array.from(preferredRows, x => x.name), ["確定結果"]);
+
   const inlineScripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(match => !/\bsrc\s*=/.test(match[1]))
     .map(match => match[2])
