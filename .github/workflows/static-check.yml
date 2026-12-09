@@ -2,7 +2,7 @@ name: App static checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, app-completion]
   push:
     branches: [app-completion, app-completion-mainline-weights]
 
