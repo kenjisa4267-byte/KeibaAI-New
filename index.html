@@ -694,19 +694,32 @@ function exportRaceHistory() {
   }
 }
 
+function getCurrentRacePayback(){
+ if(!racePayback)return null;
+ const clean=value=>String(value??"").normalize("NFKC").replace(/[\\s\\u3000\\uFEFF]/g,"").trim();
+ const digits=value=>String(value??"").normalize("NFKC").replace(/[^\\d]/g,"");
+ const place=clean(document.getElementById("place")?.value||"");
+ const race=digits(document.getElementById("race")?.value||"");
+ const date=digits(document.getElementById("raceDate")?.value||raceContext?.date||"");
+ return clean(racePayback["競馬場"])===place &&
+   digits(racePayback["レース番号"])===race &&
+   digits(racePayback["競走年月日"])===date
+   ? racePayback : null;
+}
 function buildPairReturnSummary(rows){
- if(!racePayback)return "";
+ const currentPayback=getCurrentRacePayback();
+ if(!currentPayback)return "";
  const top=rows.slice().sort((a,b)=>a.predictedRank-b.predictedRank).slice(0,3);
  if(top.length<3||top.some(x=>!Number.isInteger(Number(x.number))||Number(x.number)<=0))return "<p class='small'>馬番が不足しているため払戻照合できません。</p>";
  const pairs=[[+top[0].number,+top[1].number],[+top[0].number,+top[2].number]];
  const key=(a,b)=>[+a,+b].sort((x,y)=>x-y).join("-");
- const qKey=key(racePayback["馬複組番1"],racePayback["馬複組番2"]);
- const qPay=Number(racePayback["馬複払戻金（円）"])||0;
+ const qKey=key(currentPayback["馬複組番1"],currentPayback["馬複組番2"]);
+ const qPay=Number(currentPayback["馬複払戻金（円）"])||0;
  let qReturn=0;
  pairs.forEach(p=>{if(key(...p)===qKey)qReturn+=qPay;});
  const wins=[];
  for(let i=1;i<=3;i++){
-  const a=Number(racePayback["ワイド組番"+i+"馬番1"]),b=Number(racePayback["ワイド組番"+i+"馬番2"]),pay=Number(racePayback["ワイド払戻金"+i+"（円）"])||0;
+  const a=Number(currentPayback["ワイド組番"+i+"馬番1"]),b=Number(currentPayback["ワイド組番"+i+"馬番2"]),pay=Number(currentPayback["ワイド払戻金"+i+"（円）"])||0;
   if(a>0&&b>0&&pay>0)wins.push({key:key(a,b),pay});
  }
  let wReturn=0;
@@ -758,10 +771,11 @@ const completeFinishData=hasCompleteFinishData(predictionRows);
 const historyHtml = completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
   ? saveRaceHistoryAndRender(predictionRows, actualRows)
   : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
-const paybackTop3 = racePayback ? [
-  Number(racePayback["３連単組番馬番1"]),
-  Number(racePayback["３連単組番馬番2"]),
-  Number(racePayback["３連単組番馬番3"])
+const currentPayback=getCurrentRacePayback();
+const paybackTop3 = currentPayback ? [
+  Number(currentPayback["３連単組番馬番1"]),
+  Number(currentPayback["３連単組番馬番2"]),
+  Number(currentPayback["３連単組番馬番3"])
 ] : [];
 const hasPaybackTop3 = paybackTop3.length===3 && paybackTop3.every(n=>Number.isInteger(n)&&n>0);
 const comparison=actualRows.length>=2
