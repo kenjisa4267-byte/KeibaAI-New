@@ -49,3 +49,10 @@ testRunner("course aptitude and popularity appear in the explanation breakdown",
   assert.equal(rows[0].breakdown["人気度"].weight, 0.10);
   assert.equal(rows[0].breakdown["距離・コース適性"].weight, 0.15);
 });
+
+testRunner("app passes imported and manually entered popularity ranks to the scoring engine", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes('id="popularityRank"'));
+  assert.ok(html.includes('popularityRank:h.popularityRank'));
+  assert.ok(html.includes('field(h,"人気")'));
+});
