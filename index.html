@@ -556,6 +556,13 @@ function buildPairReturnSummary(rows){
   "<tr><td>ワイド</td><td>"+fmt(wReturn)+"円</td><td>"+(wReturn/200*100).toFixed(1)+"%</td></tr></table>"+
   "<p class='small'>払戻CSVの確定払戻額を使用。購入額は各券種200円で計算。</p>";
 }
+function hasCompleteFinishData(predictionRows){
+  return Array.isArray(predictionRows) && predictionRows.length>0 &&
+    predictionRows.every(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0);
+}
+function getFinishedPredictionRows(predictionRows){
+  return (predictionRows||[]).filter(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0);
+}
 function predict(){
 syncRaceTypeWithVenue();
 if(horses.length<2){alert("2頭以上登録してください");return;}
@@ -581,14 +588,11 @@ style:h.pace
 
 );
 const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
-// 確定着順のある馬だけを実際の出走馬として扱う。
-// 出走取消・競走除外など着順が付かない馬を除いて、AI順位を再計算する。
-const actualRows=predictionRows
-  .filter(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0)
-  .sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,"ja"))
-  .map((h,i)=>({...h,predictedRank:i+1}));
-const historyHtml = actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
-  ? saveRaceHistoryAndRender(actualRows, actualRows)
+// 着順が判明した馬だけを照合するが、AI予想順位は全出走馬中の順位を維持する。
+const actualRows=getFinishedPredictionRows(predictionRows);
+const completeFinishData=hasCompleteFinishData(predictionRows);
+const historyHtml = completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
+  ? saveRaceHistoryAndRender(predictionRows, actualRows)
   : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
 const paybackTop3 = racePayback ? [
   Number(racePayback["３連単組番馬番1"]),
@@ -598,7 +602,9 @@ const paybackTop3 = racePayback ? [
 const hasPaybackTop3 = paybackTop3.length===3 && paybackTop3.every(n=>Number.isInteger(n)&&n>0);
 const comparison=actualRows.length>=2
   ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
-    "<p>結果入りhorselistの"+actualRows.length+"頭で比較しています。</p>"+
+    (completeFinishData
+      ? "<p>結果入りhorselistの全"+predictionRows.length+"頭で比較しています。</p>"
+      : "<p class='small'>着順が確認できた"+actualRows.length+"頭のみ表示しています。着順不明の馬が残っているため、AI順位は全出走馬中の順位を維持し、検証履歴には保存していません。</p>")+
     "<table><tr><th>実着順</th><th>馬名</th><th>AI予想</th><th>順位差</th></tr>"+
     actualRows.slice().sort((a,b)=>a.finish-b.finish).map(h=>
       "<tr><td>"+h.finish+"着</td><td>"+h.name+"</td><td>"+h.predictedRank+"位</td><td>"+(h.predictedRank-h.finish>0?"+":"")+(h.predictedRank-h.finish)+"</td></tr>"
