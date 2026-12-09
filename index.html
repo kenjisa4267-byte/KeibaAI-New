@@ -691,6 +691,10 @@ comparison+historyHtml+buildPairReturnSummary(predictionRows);
 // 起動時に既存の検証履歴だけを表示する（予想計算・保存データの変更は行わない）
 document.addEventListener("DOMContentLoaded", function () {
   restoreDraft();
+  ["place","race","raceDate"].forEach(id=>{
+    const field=document.getElementById(id);
+    if(field)field.addEventListener("input",saveDraft);
+  });
   const result = document.getElementById("result");
   if (!result) return;
   try {
