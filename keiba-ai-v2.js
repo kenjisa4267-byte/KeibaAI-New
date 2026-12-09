@@ -42,7 +42,7 @@
     add("jockey", "騎手評価", 0.25, performance.jockey, horse.jockey);
     add("course", "距離・コース適性", 0.15, performance.course, horse.course);
     const popularity = popularityScore(horse.popularityRank, fieldSize);
-    factors.push({ key: "popularity", label: "人気度", weight: 0.05, value: popularity === null ? 5.5 : popularity, starts: null, available: popularity !== null });
+    factors.push({ key: "popularity", label: "人気度", weight: 0.10, value: popularity === null ? 5.5 : popularity, starts: null, available: popularity !== null });
     return factors;
   }
   window.KeibaAI = {
