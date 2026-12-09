@@ -26,14 +26,20 @@ testRunner("popularity rank is converted by field size and invalid ranks are neu
   assert.equal(ai.popularityScore(1, 1), null);
 });
 
-testRunner("popularity at five percent changes total score by no more than 0.45", () => {
-  const base = { name: "A", ability: 7, course: 7, jockey: 7 };
-  const favorite = ai.predict([{ ...base, popularityRank: 1 }, { ...base, name: "B", popularityRank: 10 }]);
-  const noPopularity = ai.predict([{ ...base, popularityRank: null }, { ...base, name: "B", popularityRank: null }]);
-  const difference = Math.abs(favorite.find(x => x.name === "A").score - noPopularity.find(x => x.name === "A").score);
-  assert.ok(difference <= 0.225);
+testRunner("popularity at five percent has a maximum full-range contribution of 0.45 points", () => {
+  const field = Array.from({ length: 10 }, (_, i) => ({
+    name: "Horse " + i, ability: 7, course: 7, jockey: 7, popularityRank: i + 1
+  }));
+  const rows = ai.predict(field);
+  const favorite = rows.find(x => x.name === "Horse 0");
+  const outsider = rows.find(x => x.name === "Horse 9");
+  assert.equal(favorite.breakdown["人気度"].score, 10);
+  assert.equal(outsider.breakdown["人気度"].score, 1);
+  const neutralRows = ai.predict(field.map(h => ({ ...h, popularityRank: null })));
+  const neutral = neutralRows.find(x => x.name === "Horse 0");
+  assert.ok(Math.abs(favorite.score - neutral.score) <= 0.23);
+  assert.ok(Math.abs(favorite.score - outsider.score) <= 0.45);
 });
-
 testRunner("course aptitude and popularity appear in the explanation breakdown", () => {
   const rows = ai.predict([
     { name: "A", ability: 7, course: 8, jockey: 6, popularityRank: 1 },
