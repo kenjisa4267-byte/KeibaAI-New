@@ -240,7 +240,7 @@ async function loadRaceChoices(){
     });
     const choices=Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date)||a.place.localeCompare(b.place,"ja")||Number(a.race)-Number(b.race));
     selector.innerHTML="<option value=''>対象レースを選択してください（"+choices.length+"件）</option>"+
-      choices.map((x,i)=>"<option value='"+i+"'>"+x.date+" ／ "+x.place+" ／ "+x.race+"R</option>").join("");
+      choices.map((x,i)=>"<option value='"+i+"'>"+escapeHTML(x.date)+" ／ "+escapeHTML(x.place)+" ／ "+escapeHTML(x.race)+"R</option>").join("");
     selector.disabled=choices.length===0;
     window.keibaRaceChoices=choices;
     if(!choices.length) selector.innerHTML="<option value=''>レース情報が見つかりません</option>";
@@ -799,27 +799,27 @@ const comparison=actualRows.length>=2
       : "<p class='small'>着順が確認できた"+actualRows.length+"頭のみ表示しています。着順不明の馬が残っているため、AI順位は全出走馬中の順位を維持し、検証履歴には保存していません。</p>")+
     "<table><tr><th>実着順</th><th>馬名</th><th>AI予想</th><th>順位差</th></tr>"+
     actualRows.slice().sort((a,b)=>a.finish-b.finish).map(h=>
-      "<tr><td>"+h.finish+"着</td><td>"+h.name+"</td><td>"+h.predictedRank+"位</td><td>"+(h.predictedRank-h.finish>0?"+":"")+(h.predictedRank-h.finish)+"</td></tr>"
+      "<tr><td>"+h.finish+"着</td><td>"+escapeHTML(h.name)+"</td><td>"+h.predictedRank+"位</td><td>"+(h.predictedRank-h.finish>0?"+":"")+(h.predictedRank-h.finish)+"</td></tr>"
     ).join("")+"</table>"+
-    "<p class='result'>実際の1着馬："+(actualRows.find(h=>h.finish===1)?.name||"不明")+
+    "<p class='result'>実際の1着馬："+escapeHTML(actualRows.find(h=>h.finish===1)?.name||"不明")+
     " ／ AI予想順位："+(actualRows.find(h=>h.finish===1)?.predictedRank||"不明")+"位</p>"+
     "<p>AI予想上位3頭のうち実際に3着以内に入った頭数："+actualRows.filter(h=>h.predictedRank<=3&&h.finish<=3).length+"頭</p>"
   : hasPaybackTop3
     ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
       "<p>払戻CSVの3連単確定順から、1～3着を照合しています。</p>"+
       "<table><tr><th>実着順</th><th>馬番・馬名</th><th>AI予想順位</th></tr>"+
-      paybackTop3.map((num,i)=>{const h=predictionRows.find(x=>Number(x.number)===num);return "<tr><td>"+(i+1)+"着</td><td>"+num+"番："+(h?h.name:"馬情報なし")+"</td><td>"+(h?h.predictedRank+"位":"—")+"</td></tr>";}).join("")+
+      paybackTop3.map((num,i)=>{const h=predictionRows.find(x=>Number(x.number)===num);return "<tr><td>"+(i+1)+"着</td><td>"+num+"番："+(h?escapeHTML(h.name):"馬情報なし")+"</td><td>"+(h?h.predictedRank+"位":"—")+"</td></tr>";}).join("")+
       "</table><p class='small'>払戻CSVに記録された3連単の着順を利用しています。全頭の着順評価には結果入りhorselistが必要です。</p>"
     : hasMultiplePaybackRows
       ? "<h3>⑥ 予想と実際の着順の照合</h3><p>払戻CSVに複数の3連単組番があります。同着等の可能性があるため、結果入りhorselistで着順を照合してください。</p>"
       : "<h3>⑥ 予想と実際の着順の照合</h3><p>選択したCSVには確定着順がありません。結果入りhorselist、または3連単結果が記録された払戻CSVを読み込んでください。</p>";
 document.getElementById("result").innerHTML=
-"<p>"+raceType+" "+document.getElementById("place").value+
-" "+document.getElementById("race").value+"R</p>"+
-(raceContext?"<p class='small'>開催日："+raceContext.date+" ／ 距離："+(raceContext.distance||"未取得")+"m ／ 天候："+(raceContext.weather||"未取得")+" ／ 馬場："+(raceContext.track||"未取得")+"</p>":"")+
+"<p>"+raceType+" "+escapeHTML(document.getElementById("place").value)+
+" "+escapeHTML(document.getElementById("race").value)+"R</p>"+
+(raceContext?"<p class='small'>開催日："+escapeHTML(raceContext.date)+" ／ 距離："+escapeHTML(raceContext.distance||"未取得")+"m ／ 天候："+escapeHTML(raceContext.weather||"未取得")+" ／ 馬場："+escapeHTML(raceContext.track||"未取得")+"</p>":"")+
 "<table class='prediction-table'><tr><th>順位</th><th>馬名</th><th>評価点</th><th>評価根拠</th></tr>"+
-predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,d])=>label+" "+Number(d.score).toFixed(2)+(d.starts!==null&&d.starts!==undefined?"（"+d.starts+"走）":"")).join("／");return "<tr><td>"+h.predictedRank+"</td><td>"+h.name+"</td><td>"+h.score.toFixed(2)+"</td><td>"+(detail||h.evaluation||"評価")+"</td></tr>";}).join("")+"</table>"+
-"<p class='result'>1位候補："+sorted[0].name+"</p>"+
+predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,d])=>label+" "+Number(d.score).toFixed(2)+(d.starts!==null&&d.starts!==undefined?"（"+d.starts+"走）":"")).join("／");return "<tr><td>"+h.predictedRank+"</td><td>"+escapeHTML(h.name)+"</td><td>"+Number(h.score).toFixed(2)+"</td><td>"+escapeHTML(detail||h.evaluation||"評価")+"</td></tr>";}).join("")+"</table>"+
+"<p class='result'>1位候補："+escapeHTML(sorted[0].name)+"</p>"+
 "<p>評価に使用した実績データ："+predictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+predictionRows.length+"頭</p>"+
 "<p class='small'>穴馬判定は当日オッズ・人気データを取り込んでから対応します。現時点では最低評価馬を穴馬とは判定しません。</p>"+
 comparison+historyHtml+buildPairReturnSummary(predictionRows);
