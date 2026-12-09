@@ -35,6 +35,7 @@ assert.equal(records[1]["着順"], "2");
   ]);
   assert.equal(imported.horses.length, 1);
   assert.equal(imported.resultHorses.length, 1);
+  assert.equal(imported.resultHorses[0]["着順"], "2", "separate result CSV must be imported alongside base starters");
   assert.equal(imported.races.length, 1);
   assert.equal(imported.paybacks.length, 1);
 
@@ -200,6 +201,8 @@ assert.equal(records[1]["着順"], "2");
   const payoutHtml = vm.runInNewContext("buildPairReturnSummary([{predictedRank:1,number:1},{predictedRank:2,number:2},{predictedRank:3,number:3}])", payoutContext);
   assert.ok(payoutHtml.includes("500円"));
   assert.ok(payoutHtml.includes("250.0%"));
+  assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
+  assert.ok(html.includes("if(resultFile) files.push(resultFile)"), "result CSV is included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));
   assert.ok(html.includes("buildPairReturnSummary"));
   assert.ok(html.includes('x.raceName||"","","","",h.gate'), "horse export rows must align with the CSV header columns");
