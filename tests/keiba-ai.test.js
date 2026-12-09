@@ -62,3 +62,17 @@ testRunner("completed result rows cannot leak final popularity into pre-race sco
   assert.ok(html.includes('const importedPopularity=finishRaw?"":String(field(h,"人気")||"").normalize("NFKC");'));
   assert.ok(html.includes("popularityRank:importedPopularityRank"));
 });
+
+testRunner("backup restore validates draft horse ratings and limits file size", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes("function isValidHorseDraft(h)"));
+  assert.ok(html.includes("!draft.horses.every(isValidHorseDraft)"));
+  assert.ok(html.includes("file.size>5*1024*1024"));
+  assert.ok(html.includes("Number(h[key])<1||Number(h[key])>10"));
+});
+testRunner("backup restore rolls back stored values if a write fails", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes("keys.forEach(key=>{previous[key]=localStorage.getItem(key);})"));
+  assert.ok(html.includes("catch(writeError)"));
+  assert.ok(html.includes("localStorage.removeItem(key)"));
+});
