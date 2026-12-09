@@ -35,7 +35,7 @@ function classify(filename){
  return "unknown";
 }
 function normalized(value){
- return String(value??"").normalize("NFKC").replace(/\\s|\\u3000|\\uFEFF/g,"").trim();
+ return String(value??"").normalize("NFKC").replace(/\s|\u3000|\uFEFF/g,"").trim();
 }
 function rowKey(row,type){
  const get=(...names)=>{for(const name of names){const value=normalized(row[name]);if(value)return value;}return "";};
