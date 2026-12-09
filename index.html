@@ -96,7 +96,15 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <div id="result">出走馬を登録してください。</div>
 </div>
 <div class="card">
-<h2>⑥ 保存した予想</h2>
+<h2>⑥ データのバックアップ</h2>
+<p class="small">登録中のレース・馬、予想履歴、検証履歴を1つのファイルに保存できます。機種変更やSafariのデータ消去に備えて保存してください。</p>
+<button type="button" onclick="exportAppBackup()">アプリデータをバックアップ</button>
+<label>バックアップファイルから復元</label>
+<input type="file" id="backupFile" accept=".json,application/json">
+<button type="button" onclick="importAppBackup()">バックアップを復元</button>
+</div>
+<div class="card">
+<h2>⑦ 保存した予想</h2>
 <div id="predictionHistory">保存した予想はありません。</div>
 <button type="button" onclick="exportPredictionHistory()">予想履歴をCSV保存</button>
 <p class="small">予想はこのiPhoneのSafari内に最大100レース保存されます。結果が出る前の予想も保存できます。</p>
@@ -515,6 +523,48 @@ function showHorses(){
 
 
 
+
+function exportAppBackup(){
+  try{
+    const payload={
+      format:"KEIBA_AI_BACKUP",version:1,exportedAt:new Date().toISOString(),
+      draft:JSON.parse(localStorage.getItem("keibaAI.draft.v1")||"null"),
+      predictions:JSON.parse(localStorage.getItem("keibaAI.predictionHistory.v1")||"[]"),
+      validations:JSON.parse(localStorage.getItem("keibaAI.raceHistory.v1")||"[]")
+    };
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="keiba_ai_backup_"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){alert("バックアップを作成できませんでした："+(error?.message||error));}
+}
+function importAppBackup(){
+  const file=document.getElementById("backupFile")?.files?.[0];
+  if(!file){alert("復元するバックアップJSONを選択してください。");return;}
+  const reader=new FileReader();
+  reader.onload=function(){
+    try{
+      const data=JSON.parse(String(reader.result||""));
+      if(data.format!=="KEIBA_AI_BACKUP"||data.version!==1)throw new Error("KEIBA AIの対応バックアップではありません。");
+      if(!Array.isArray(data.predictions)||!Array.isArray(data.validations))throw new Error("履歴データの形式が正しくありません。");
+      if(!confirm("バックアップのデータを現在のデータに追加・統合します。よろしいですか？"))return;
+      const merge=(key,incoming)=>{
+        const current=JSON.parse(localStorage.getItem(key)||"[]");
+        const map=new Map();
+        [...current,...incoming].forEach(item=>{if(item&&item.key)map.set(item.key,item);});
+        return Array.from(map.values()).slice(-100);
+      };
+      localStorage.setItem("keibaAI.predictionHistory.v1",JSON.stringify(merge("keibaAI.predictionHistory.v1",data.predictions)));
+      localStorage.setItem("keibaAI.raceHistory.v1",JSON.stringify(merge("keibaAI.raceHistory.v1",data.validations)));
+      if(data.draft&&typeof data.draft==="object")localStorage.setItem("keibaAI.draft.v1",JSON.stringify(data.draft));
+      restoreDraft();renderPredictionHistory();
+      alert("バックアップを復元しました。予想履歴・検証履歴は各最大100レースです。");
+      location.reload();
+    }catch(error){alert("バックアップを復元できませんでした："+(error?.message||error));}
+  };
+  reader.readAsText(file,"UTF-8");
+}
+
 const KEIBA_PREDICTION_KEY = "keibaAI.predictionHistory.v1";
 function savePredictionSnapshot(rows){
   try{
@@ -605,7 +655,7 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
   }
 }
 function renderRaceHistory(history) {
-  if (!history.length) return "<h3>⑦ 過去レースの検証記録</h3><p>結果が確定したレースを照合すると、ここに記録されます。</p>";
+  if (!history.length) return "<h3>⑧ 過去レースの検証記録</h3><p>結果が確定したレースを照合すると、ここに記録されます。</p>";
   const total = history.length;
   const winnerRate = history.filter(x => x.winnerHit).length / total * 100;
   const top3Rate = history.reduce((sum, x) => sum + x.top3Hits, 0) / (total * 3) * 100;
@@ -662,7 +712,7 @@ function buildPairReturnSummary(rows){
  let wReturn=0;
  pairs.forEach(p=>{const hit=wins.find(x=>x.key===key(...p));if(hit)wReturn+=hit.pay;});
  const fmt=n=>Math.round(n).toLocaleString("ja-JP");
- return "<h3>⑧ 馬連・ワイド払戻検証（100円×2点）</h3>"+
+ return "<h3>⑨ 馬連・ワイド払戻検証（100円×2点）</h3>"+
   "<p>購入想定："+top[0].number+"-"+top[1].number+" ／ "+top[0].number+"-"+top[2].number+"（計200円）</p>"+
   "<table><tr><th>券種</th><th>払戻</th><th>回収率</th></tr>"+
   "<tr><td>馬連</td><td>"+fmt(qReturn)+"円</td><td>"+(qReturn/200*100).toFixed(1)+"%</td></tr>"+
