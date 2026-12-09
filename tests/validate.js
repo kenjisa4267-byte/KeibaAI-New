@@ -169,6 +169,20 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(savedHistory[0].horseDetails[0].name, "馬B", "re-saving stores the latest result");
   console.log("PASS: same-race history replacement and legacy-key deduplication.");
 
+
+  const escapeStart = html.indexOf("function escapeHTML(value){");
+  const escapeEnd = html.indexOf("function saveDraft(){", escapeStart);
+  assert.ok(escapeStart >= 0 && escapeEnd > escapeStart, "HTML escaping helper exists");
+  const escapeContext = {};
+  vm.runInNewContext(html.slice(escapeStart, escapeEnd), escapeContext);
+  assert.equal(
+    vm.runInNewContext('escapeHTML("<img src=x onerror=alert(1)>")', escapeContext),
+    "&lt;img src=x onerror=alert(1)&gt;",
+    "untrusted text is escaped before insertion into HTML"
+  );
+  assert.ok(html.includes('escapeHTML(h.name)'), "horse names are escaped in result tables");
+  assert.ok(html.includes('escapeHTML(x.place)'), "CSV venue names are escaped in race selector options");
+
   const inlineScripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(match => !/\bsrc\s*=/.test(match[1]))
     .map(match => match[2])
