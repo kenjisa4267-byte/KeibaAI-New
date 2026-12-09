@@ -7,7 +7,7 @@ const csvContext = { window: {}, TextDecoder };
 vm.runInNewContext(csvSource, csvContext);
 const api = csvContext.window.KeibaCSV;
 
-assert.equal(api.version, "1.3");
+assert.equal(api.version, "1.4");
 assert.equal(api.classify("202611_horselist.csv"), "horselist");
 assert.equal(api.classify("202611_horselist_result.csv"), "result");
 assert.equal(api.classify("202611_result-horselist.csv"), "result");
@@ -187,20 +187,34 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(recordStats.stats.seconds, 3);
   assert.equal(recordStats.stats.thirds, 5);
 
-  const payoutStart = html.indexOf("function buildPairReturnSummary(rows){");
+  const payoutStart = html.indexOf("function getCurrentRacePaybacks(){");
   const payoutEnd = html.indexOf("function predict(){", payoutStart);
-  assert.ok(payoutStart >= 0 && payoutEnd > payoutStart, "payout calculator exists");
+  assert.ok(payoutStart >= 0 && payoutEnd > payoutStart, "race-specific payout matching and calculator exist");
   const payoutSource = html.slice(payoutStart, payoutEnd);
-  const payoutContext = { racePayback: {
-    "馬複組番1": 1, "馬複組番2": 2, "馬複払戻金（円）": 500,
-    "ワイド組番1馬番1": 1, "ワイド組番1馬番2": 2, "ワイド払戻金1（円）": 300,
-    "ワイド組番2馬番1": 1, "ワイド組番2馬番2": 3, "ワイド払戻金2（円）": 200,
-    "ワイド組番3馬番1": 2, "ワイド組番3馬番2": 3, "ワイド払戻金3（円）": 100
-  }};
+  const payoutContext = {
+    document: { getElementById: id => ({ value: id === "place" ? "水沢" : id === "race" ? "3" : "20261101" }) },
+    racePaybacks: [
+      {
+        "競馬場":"水沢","競走年月日":"20261101","レース番号":"3",
+        "馬複組番1":1,"馬複組番2":2,"馬複払戻金（円）":500,
+        "ワイド組番1馬番1":1,"ワイド組番1馬番2":2,"ワイド払戻金1（円）":300
+      },
+      {
+        "競馬場":"水沢","競走年月日":"20261101","レース番号":"3",
+        "馬複組番1":1,"馬複組番2":3,"馬複払戻金（円）":700,
+        "ワイド組番1馬番1":1,"ワイド組番1馬番2":3,"ワイド払戻金1（円）":400
+      }
+    ],
+    raceContext: { place:"水沢", race:"3", date:"20261101" }
+  };
   vm.runInNewContext(payoutSource, payoutContext);
   const payoutHtml = vm.runInNewContext("buildPairReturnSummary([{predictedRank:1,number:1},{predictedRank:2,number:2},{predictedRank:3,number:3}])", payoutContext);
-  assert.ok(payoutHtml.includes("500円"));
-  assert.ok(payoutHtml.includes("250.0%"));
+  assert.ok(payoutHtml.includes("1,200円"), "quinella payouts aggregate across distinct payout rows");
+  assert.ok(payoutHtml.includes("600.0%"), "quinella return rate uses the two-ticket stake");
+  assert.ok(payoutHtml.includes("700円"), "wide payouts aggregate across distinct payout rows");
+  assert.ok(payoutHtml.includes("350.0%"), "wide return rate uses the two-ticket stake");
+  payoutContext.document.getElementById = id => ({ value: id === "place" ? "浦和" : id === "race" ? "3" : "20261101" });
+  assert.equal(vm.runInNewContext("getCurrentRacePaybacks()", payoutContext), null, "payout rows from another venue must not leak into the selected race");
   assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
   assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));
