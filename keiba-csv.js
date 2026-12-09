@@ -35,10 +35,10 @@ function classify(filename){
  return "unknown";
 }
 function normalized(value){
- return String(value??"").normalize("NFKC").replace(/[\\s\\u3000\\uFEFF]/g,"").trim();
+ return String(value??"").normalize("NFKC").replace(/\\s|\\u3000|\\uFEFF/g,"").trim();
 }
 function rowKey(row,type){
- const get=(...names)=>{for(const name of names){if(Object.prototype.hasOwnProperty.call(row,name))return normalized(row[name]);}return "";};
+ const get=(...names)=>{for(const name of names){const value=normalized(row[name]);if(value)return value;}return "";};
  const venue=get("競馬場"),date=get("競走年月日"),race=get("レース番号");
  if(type==="racelist"||type==="payback")return [venue,date,race].join("|");
  const horse=get("馬番","馬名");
@@ -48,7 +48,7 @@ function mergeRecords(records,type){
  const map=new Map();
  for(const row of records){
   const key=rowKey(row,type);
-  if(!key.replace(/\\|/g,""))continue;
+  if(!key.split("|").some(Boolean))continue;
   if(!map.has(key)){map.set(key,{...row});continue;}
   const prior=map.get(key);
   for(const [name,value] of Object.entries(row)){
