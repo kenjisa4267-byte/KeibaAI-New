@@ -250,6 +250,8 @@ async function loadRaceChoices(){
   }
 }
 function applyRaceChoice(){
+  racePaybacks=[];
+  raceContext=null;
   const selector=document.getElementById("raceSelector");
   const choice=window.keibaRaceChoices?.[Number(selector.value)];
   if(!choice) return;
@@ -296,6 +298,8 @@ function getAmbiguousRaceDates(matchingRaces, dateInput, getDate){
   return [...new Set((matchingRaces||[]).map(getDate).filter(Boolean))].sort();
 }
 async function importNARCSV(){
+  racePaybacks=[];
+  raceContext=null;
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
   const resultFiles=Array.from(document.getElementById("resultFile").files||[]);
@@ -830,7 +834,7 @@ document.addEventListener("DOMContentLoaded", function () {
   renderPredictionHistory();
   ["place","race","raceDate"].forEach(id=>{
     const field=document.getElementById(id);
-    if(field)field.addEventListener("input",saveDraft);
+    if(field)field.addEventListener("input",()=>{racePaybacks=[];raceContext=null;saveDraft();});
   });
   const result = document.getElementById("result");
   if (!result) return;
