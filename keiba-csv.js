@@ -57,6 +57,16 @@ function mergeRecords(records,type){
  }
  return Array.from(map.values());
 }
+function deduplicatePaybacks(records){
+ const seen=new Set(),out=[];
+ for(const row of records){
+  const signature=JSON.stringify(Object.keys(row).sort().map(key=>[key,row[key]]));
+  if(seen.has(signature))continue;
+  seen.add(signature);
+  out.push(row);
+ }
+ return out;
+}
 async function importFiles(files){
  const out={horses:[],resultHorses:[],races:[],paybacks:[],counts:{}};
  const buckets={horselist:out.horses,result:out.resultHorses,racelist:out.races,payback:out.paybacks};
@@ -70,7 +80,8 @@ async function importFiles(files){
  out.horses=mergeRecords(out.horses,"horselist");
  out.resultHorses=mergeRecords(out.resultHorses,"result");
  out.races=mergeRecords(out.races,"racelist");
- out.paybacks=mergeRecords(out.paybacks,"payback");
+ // 同一レースに複数の払戻行（同着等）があるため、レース単位では統合せず完全一致行だけを除く。
+ out.paybacks=deduplicatePaybacks(out.paybacks);
  return out;
 }
 window.KeibaCSV={version:"1.3",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
