@@ -12,8 +12,8 @@ const ai = context.window.KeibaAI;
 
 testRunner("model uses the requested six weights summing to 100 percent", () => {
   assert.deepEqual({ ...ai.weights }, {
-    overall: 0.30, venue: 0.05, distance: 0.20,
-    jockey: 0.25, course: 0.15, popularity: 0.05
+    overall: 0.25, venue: 0.05, distance: 0.20,
+    jockey: 0.25, course: 0.15, popularity: 0.10
   });
   assert.equal(Object.values(ai.weights).reduce((a, b) => a + b, 0), 1);
 });
@@ -26,7 +26,7 @@ testRunner("popularity rank is converted by field size and invalid ranks are neu
   assert.equal(ai.popularityScore(1, 1), null);
 });
 
-testRunner("popularity at five percent has a maximum full-range contribution of 0.45 points", () => {
+testRunner("popularity at five percent has a maximum full-range contribution of 0.90 points", () => {
   const field = Array.from({ length: 10 }, (_, i) => ({
     name: "Horse " + i, ability: 7, course: 7, jockey: 7, popularityRank: i + 1
   }));
@@ -37,8 +37,8 @@ testRunner("popularity at five percent has a maximum full-range contribution of 
   assert.equal(outsider.breakdown["人気度"].score, 1);
   const neutralRows = ai.predict(field.map(h => ({ ...h, popularityRank: null })));
   const neutral = neutralRows.find(x => x.name === "Horse 0");
-  assert.ok(Math.abs(favorite.score - neutral.score) <= 0.23);
-  assert.ok(Math.abs(favorite.score - outsider.score) <= 0.45);
+  assert.ok(Math.abs(favorite.score - neutral.score) <= 0.45);
+  assert.ok(Math.abs(favorite.score - outsider.score) <= 0.90);
 });
 testRunner("course aptitude and popularity appear in the explanation breakdown", () => {
   const rows = ai.predict([
@@ -46,6 +46,6 @@ testRunner("course aptitude and popularity appear in the explanation breakdown",
     { name: "B", ability: 6, course: 7, jockey: 6, popularityRank: 2 }
   ]);
   assert.ok(rows[0].breakdown["距離・コース適性"]);
-  assert.equal(rows[0].breakdown["人気度"].weight, 0.05);
+  assert.equal(rows[0].breakdown["人気度"].weight, 0.10);
   assert.equal(rows[0].breakdown["距離・コース適性"].weight, 0.15);
 });
