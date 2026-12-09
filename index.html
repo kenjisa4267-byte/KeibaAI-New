@@ -224,7 +224,7 @@ async function loadRaceChoices(){
   try{
     const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
-    const digits=value=>String(value??"").normalize("NFKC").replace(/[^\d]/g,"");
+    const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
     const get=(row,name,index)=>{
       if(Object.prototype.hasOwnProperty.call(row,name)) return row[name];
       const key=Object.keys(row).find(k=>clean(k)===clean(name));
@@ -315,7 +315,7 @@ async function importNARCSV(){
     const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles];
     const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
-    const digits=value=>String(value??"").normalize("NFKC").replace(/[^\d]/g,"");
+    const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
     const field=(row,name,index)=>{
       if(Object.prototype.hasOwnProperty.call(row,name)) return row[name];
       const key=Object.keys(row).find(k=>clean(k)===clean(name));
@@ -697,7 +697,7 @@ function exportRaceHistory() {
 function getCurrentRacePayback(){
  if(!racePayback)return null;
  const clean=value=>String(value??"").normalize("NFKC").replace(/[\\s\\u3000\\uFEFF]/g,"").trim();
- const digits=value=>String(value??"").normalize("NFKC").replace(/[^\\d]/g,"");
+ const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
  const place=clean(document.getElementById("place")?.value||"");
  const race=digits(document.getElementById("race")?.value||"");
  const date=digits(document.getElementById("raceDate")?.value||raceContext?.date||"");
