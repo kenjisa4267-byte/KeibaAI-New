@@ -106,6 +106,23 @@ assert.equal(records[1]["着順"], "2");
   );
   assert.deepEqual(Array.from(preferredRows, x => x.name), ["確定結果"]);
 
+  const finishHelperStart = html.indexOf("function hasCompleteFinishData(");
+  const finishHelperEnd = html.indexOf("function predict()", finishHelperStart);
+  assert.ok(finishHelperStart >= 0 && finishHelperEnd > finishHelperStart, "full-field result validation helpers exist");
+  const finishContext = {};
+  vm.runInNewContext(html.slice(finishHelperStart, finishHelperEnd), finishContext);
+  const fullField = [
+    {name:"馬A",predictedRank:1,finish:2},
+    {name:"馬B",predictedRank:2,finish:1},
+    {name:"馬C",predictedRank:3,finish:null},
+    {name:"馬D",predictedRank:4,finish:3}
+  ];
+  assert.equal(finishContext.hasCompleteFinishData(fullField), false, "partial finish data must not qualify as a complete race");
+  const finishedOnly = finishContext.getFinishedPredictionRows(fullField);
+  assert.deepEqual(Array.from(finishedOnly, h => h.predictedRank), [1,2,4], "finished horses retain their original full-field AI ranks");
+  assert.equal(finishContext.hasCompleteFinishData(fullField.filter(h => h.finish !== null)), true);
+  assert.ok(html.includes("検証履歴には保存していません。"), "partial results are excluded from validation history");
+
   const historyStart = html.indexOf("function saveRaceHistoryAndRender(");
   const historyEnd = html.indexOf("function renderRaceHistory(", historyStart);
   assert.ok(historyStart >= 0 && historyEnd > historyStart, "race history saver exists");
