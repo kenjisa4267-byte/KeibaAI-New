@@ -74,5 +74,5 @@ test("rows with incomplete identity keys are not merged into one record", () => 
 });
 
 test("CSV parser rejects an unclosed quoted field", () => {
-  assert.throws(() => csv.parseCSV('馬名,備考\n"馬A,"引用符が閉じていない'), /引用符が閉じられていません/);
+  assert.throws(() => csv.parseCSV('馬名,備考\n"馬A,引用符が閉じていない'), /引用符が閉じられていません/);
 });
