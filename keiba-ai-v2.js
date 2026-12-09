@@ -36,7 +36,7 @@
       const value = Number(fallback);
       factors.push({ key, label, weight, value: Number.isFinite(value) && value >= 1 && value <= 10 ? value : 5.5, starts: null, available: false });
     };
-    add("overall", "全成績・能力", 0.30, performance.overall, horse.ability);
+    add("overall", "全成績・能力", 0.25, performance.overall, horse.ability);
     add("venue", "競馬場成績", 0.05, performance.venue, null);
     add("distance", "距離成績", 0.20, performance.distance, null);
     add("jockey", "騎手評価", 0.25, performance.jockey, horse.jockey);
@@ -47,7 +47,7 @@
   }
   window.KeibaAI = {
     version: "3.0",
-    weights: { overall: 0.30, venue: 0.05, distance: 0.20, jockey: 0.25, course: 0.15, popularity: 0.05 },
+    weights: { overall: 0.25, venue: 0.05, distance: 0.20, jockey: 0.25, course: 0.15, popularity: 0.10 },
     parseRecord, adjustedScore, popularityScore,
     predict: function (horses) {
       if (!Array.isArray(horses) || horses.length < 2) return [];
