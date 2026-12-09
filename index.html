@@ -520,7 +520,7 @@ function savePredictionSnapshot(rows){
   try{
     const place=document.getElementById("place").value.trim();
     const raceNo=document.getElementById("race").value.trim();
-    const date=(document.getElementById("raceDate")?.value||"").replace(/[^\\d]/g,"");
+    const date=(document.getElementById("raceDate")?.value||"").replace(/[^\d]/g,"");
     const key=[place,date,raceNo].join("|");
     const snapshot={
       key,label:raceType+" "+place+" "+raceNo+"R ("+(date||"日付なし")+")",
