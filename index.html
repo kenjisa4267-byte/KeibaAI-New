@@ -199,14 +199,14 @@ async function importCSV(){
 
 }
 async function loadRaceChoices(){
-  const file=document.getElementById("raceFile").files[0];
+  const files=Array.from(document.getElementById("raceFile").files||[]);
   const selector=document.getElementById("raceSelector");
   selector.innerHTML="<option value=''>CSVを読み込み中...</option>";
   selector.disabled=true;
-  if(!file) return;
+  if(!files.length) return;
   if(!window.KeibaCSV){selector.innerHTML="<option value=''>CSV機能を読み込めません</option>";return;}
   try{
-    const data=await window.KeibaCSV.importFiles([file]);
+    const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
     const digits=value=>String(value??"").normalize("NFKC").replace(/[^\d]/g,"");
     const get=(row,name,index)=>{
