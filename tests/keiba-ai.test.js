@@ -76,3 +76,15 @@ testRunner("backup restore rolls back stored values if a write fails", () => {
   assert.ok(html.includes("catch(writeError)"));
   assert.ok(html.includes("localStorage.removeItem(key)"));
 });
+
+testRunner("date-less manual prediction snapshots do not share an overwrite key", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes("const key=[place,date||savedAt,raceNo].join(\"|\");"));
+  assert.ok(html.includes("const key = [place, date || savedAt, raceNo].join(\"|\");"));
+});
+testRunner("prediction history export includes the new model factors", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes('"距離・コース適性","人気度"'));
+  assert.ok(html.includes('h.breakdown["距離・コース適性"]?.score??""'));
+  assert.ok(html.includes('h.breakdown["人気度"]?.score??""'));
+});
