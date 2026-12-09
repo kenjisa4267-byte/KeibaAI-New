@@ -542,25 +542,53 @@ function exportAppBackup(){
     document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(error){alert("バックアップを作成できませんでした："+(error?.message||error));}
 }
+function normalizeBackupPayload(data){
+  const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
+  const validDate=value=>typeof value==="string"&&value.length<=40&&!Number.isNaN(Date.parse(value));
+  const validHorse=value=>plain(value)&&typeof value.name==="string"&&value.name.length>0&&value.name.length<=200;
+  if(!plain(data)||data.format!=="KEIBA_AI_BACKUP"||data.version!==1)throw new Error("KEIBA AIの対応バックアップではありません。");
+  if(!Array.isArray(data.predictions)||!Array.isArray(data.validations)||data.predictions.length>1000||data.validations.length>1000)throw new Error("履歴データの形式または件数が正しくありません。");
+  const predictions=data.predictions.map(item=>{
+    if(!plain(item)||typeof item.key!=="string"||!item.key||item.key.length>500||typeof item.label!=="string"||!validDate(item.savedAt)||!Array.isArray(item.horses)||item.horses.length>100)throw new Error("予想履歴に不正なデータがあります。");
+    const horses=item.horses.map(h=>{
+      if(!validHorse(h)||!plain(h.breakdown||{}))throw new Error("予想履歴の馬データが正しくありません。");
+      return {...h,name:h.name.slice(0,200),breakdown:h.breakdown||{}};
+    });
+    return {...item,key:item.key,label:item.label.slice(0,500),horses};
+  });
+  const validations=data.validations.map(item=>{
+    if(!plain(item)||typeof item.key!=="string"||!item.key||item.key.length>500||typeof item.label!=="string"||!validDate(item.savedAt)||typeof item.winnerHit!=="boolean"||!Number.isFinite(Number(item.top3Hits))||!Number.isFinite(Number(item.rankError))||!Array.isArray(item.horseDetails)||item.horseDetails.length>100)throw new Error("検証履歴に不正なデータがあります。");
+    if(item.horseDetails.some(h=>!validHorse(h)||!plain(h.breakdown||{})))throw new Error("検証履歴の馬データが正しくありません。");
+    return {...item,label:item.label.slice(0,500),horseDetails:item.horseDetails};
+  });
+  let draft=null;
+  if(data.draft!==null&&data.draft!==undefined){
+    if(!plain(data.draft)||!Array.isArray(data.draft.horses)||data.draft.horses.length>100||data.draft.horses.some(h=>!validHorse(h)))throw new Error("保存中のレースデータが正しくありません。");
+    if(data.draft.raceType!==undefined&&!["JRA","地方"].includes(data.draft.raceType))throw new Error("競馬区分が正しくありません。");
+    for(const key of ["place","race","raceDate"])if(data.draft[key]!==undefined&&(typeof data.draft[key]!=="string"||data.draft[key].length>100))throw new Error("レース情報が正しくありません。");
+    if(data.draft.raceContext!==null&&data.draft.raceContext!==undefined&&!plain(data.draft.raceContext))throw new Error("レース詳細が正しくありません。");
+    draft=data.draft;
+  }
+  return {draft,predictions:predictions.slice(-100),validations:validations.slice(-100)};
+}
 function importAppBackup(){
   const file=document.getElementById("backupFile")?.files?.[0];
   if(!file){alert("復元するバックアップJSONを選択してください。");return;}
   const reader=new FileReader();
   reader.onload=function(){
     try{
-      const data=JSON.parse(String(reader.result||""));
-      if(data.format!=="KEIBA_AI_BACKUP"||data.version!==1)throw new Error("KEIBA AIの対応バックアップではありません。");
-      if(!Array.isArray(data.predictions)||!Array.isArray(data.validations))throw new Error("履歴データの形式が正しくありません。");
+      const data=normalizeBackupPayload(JSON.parse(String(reader.result||"")));
       if(!confirm("バックアップのデータを現在のデータに追加・統合します。よろしいですか？"))return;
       const merge=(key,incoming)=>{
-        const current=JSON.parse(localStorage.getItem(key)||"[]");
+        let current=[];
+        try{const parsed=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(parsed))current=parsed;}catch(error){}
         const map=new Map();
-        [...current,...incoming].forEach(item=>{if(item&&item.key)map.set(item.key,item);});
+        [...current,...incoming].forEach(item=>{if(item&&typeof item.key==="string"&&item.key)map.set(item.key,item);});
         return Array.from(map.values()).slice(-100);
       };
       localStorage.setItem("keibaAI.predictionHistory.v1",JSON.stringify(merge("keibaAI.predictionHistory.v1",data.predictions)));
       localStorage.setItem("keibaAI.raceHistory.v1",JSON.stringify(merge("keibaAI.raceHistory.v1",data.validations)));
-      if(data.draft&&typeof data.draft==="object")localStorage.setItem("keibaAI.draft.v1",JSON.stringify(data.draft));
+      if(data.draft)localStorage.setItem("keibaAI.draft.v1",JSON.stringify(data.draft));
       restoreDraft();renderPredictionHistory();
       alert("バックアップを復元しました。予想履歴・検証履歴は各最大100レースです。");
       location.reload();
