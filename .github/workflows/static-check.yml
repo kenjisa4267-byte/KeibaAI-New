@@ -36,4 +36,4 @@ jobs:
           console.log("Syntax check passed for " + files.length + " JavaScript blocks/files.");
           NODE
       - name: Run CSV importer tests
-        run: node --test tests/csv-importer.test.js
+        run: node --test tests/*.test.js
