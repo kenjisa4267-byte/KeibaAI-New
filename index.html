@@ -731,7 +731,8 @@ function renderRaceHistory(history) {
   if (!history.length) return "<h3>⑧ 過去レースの検証記録</h3><p>結果が確定したレースを照合すると、ここに記録されます。</p>";
   const total = history.length;
   const winnerRate = history.filter(x => x.winnerHit).length / total * 100;
-  const top3Rate = history.reduce((sum, x) => sum + x.top3Hits, 0) / (total * 3) * 100;
+  const top3Denominator = history.reduce((sum, x) => sum + Math.min(3, Math.max(0, Number(x.count) || 3)), 0);
+  const top3Rate = history.reduce((sum, x) => sum + x.top3Hits, 0) / (top3Denominator || total * 3) * 100;
   const avgError = history.reduce((sum, x) => sum + x.rankError, 0) / total;
   const recent = history.slice(-5).reverse();
   return "<h3>⑦ 過去レースの検証記録</h3><p>検証レース数：" + total + "レース（最大100レース保存）</p>" +
