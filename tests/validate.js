@@ -59,6 +59,30 @@ assert.equal(records[1]["着順"], "2");
   vm.runInNewContext(selectorSource, selectorContext);
   const row = (race, name) => ({race, name});
   const matchesRace = x => x.race === "today";
+  const mergeStart = html.indexOf("function mergeRaceHorseRows(");
+  const mergeEnd = html.indexOf("function getAmbiguousRaceDates(", mergeStart);
+  assert.ok(mergeStart >= 0 && mergeEnd > mergeStart, "partial result merge helper exists");
+  const mergeContext = {};
+  vm.runInNewContext(html.slice(mergeStart, mergeEnd), mergeContext);
+  const sameRace = row => row.race === "today";
+  const horseKey = row => row.number || row.name;
+  const mergedPartial = mergeContext.mergeRaceHorseRows(
+    [{race:"today",number:"1",name:"馬A",finish:"1"}],
+    [{race:"today",number:"1",name:"馬A",finish:""},{race:"today",number:"2",name:"馬B",finish:""}],
+    sameRace,
+    horseKey
+  );
+  assert.equal(mergedPartial.length, 2, "partial results must retain unmatched starters");
+  assert.equal(mergedPartial.find(x => x.number === "1").finish, "1", "result fields override base rows");
+  assert.equal(mergedPartial.find(x => x.number === "2").finish, "", "missing result stays missing, not fabricated");
+  const mergedWithExtra = mergeContext.mergeRaceHorseRows(
+    [{race:"today",number:"1",name:"馬A",finish:"1"},{race:"today",number:"3",name:"馬C",finish:"2"}],
+    [{race:"today",number:"1",name:"馬A",finish:""},{race:"today",number:"2",name:"馬B",finish:""}],
+    sameRace,
+    horseKey
+  );
+  assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2","3"]);
+
   const dateHelperStart = html.indexOf("function getAmbiguousRaceDates(");
   const dateHelperEnd = html.indexOf("async function importNARCSV()", dateHelperStart);
   assert.ok(dateHelperStart >= 0 && dateHelperEnd > dateHelperStart, "ambiguous race-date guard exists");

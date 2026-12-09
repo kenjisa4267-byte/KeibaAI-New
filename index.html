@@ -246,6 +246,29 @@ function selectRaceHorseRows(resultRows, baseRows, matchesRace){
   const completed=(resultRows||[]).filter(matchesRace);
   return completed.length ? completed : (baseRows||[]).filter(matchesRace);
 }
+function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
+  const completed=(resultRows||[]).filter(matchesRace);
+  const entries=(baseRows||[]).filter(matchesRace);
+  if(!completed.length) return entries;
+  if(!entries.length) return completed;
+  const resultByKey=new Map();
+  completed.forEach(row=>{
+    const key=String(getHorseKey(row)||"").trim();
+    if(key) resultByKey.set(key,row);
+  });
+  const seen=new Set();
+  const merged=entries.map(row=>{
+    const key=String(getHorseKey(row)||"").trim();
+    if(!key) return row;
+    seen.add(key);
+    return resultByKey.has(key)?{...row,...resultByKey.get(key)}:row;
+  });
+  completed.forEach(row=>{
+    const key=String(getHorseKey(row)||"").trim();
+    if(key&&!seen.has(key)){merged.push(row);seen.add(key);}
+  });
+  return merged;
+}
 function getAmbiguousRaceDates(matchingRaces, dateInput, getDate){
   if(dateInput) return [];
   return [...new Set((matchingRaces||[]).map(getDate).filter(Boolean))].sort();
@@ -334,7 +357,12 @@ async function importNARCSV(){
       digits(field(h,"レース番号",3))===raceKey &&
       digits(field(h,"競走年月日",2))===selectedDate;
     // 結果CSVに別レースしかない場合は、出走馬CSVの対象レース行へ戻す。
-    const selectedHorses=selectRaceHorseRows(data.resultHorses,data.horses,matchesSelectedRace);
+    const selectedHorses=mergeRaceHorseRows(
+      data.resultHorses,
+      data.horses,
+      matchesSelectedRace,
+      h=>digits(field(h,"馬番",6))||clean(field(h,"馬名",7))
+    );
     if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬が見つかりません。horselistまたはhorselist_resultを選択してください。"); return; }
 
     // CSVの成績欄は当該レースの発走前までの累積成績。現在の着順は差し引かない。
