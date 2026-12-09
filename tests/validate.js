@@ -28,10 +28,10 @@ assert.equal(records[1]["着順"], "2");
     arrayBuffer: async () => Buffer.from(content, "utf8")
   });
   const imported = await api.importFiles([
-    makeFile("202611_horselist.csv", "馬名,着順\n馬A,1"),
-    makeFile("202611_horselist_result.csv", "馬名,着順\n馬B,2"),
-    makeFile("202611_racelist.csv", "競馬場,レース番号\n浦和,1"),
-    makeFile("202611_payback.csv", "競馬場,レース番号\n浦和,1")
+    makeFile("202611_horselist.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n浦和,20261101,1,1,馬A,1"),
+    makeFile("202611_horselist_result.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n浦和,20261101,1,2,馬B,2"),
+    makeFile("202611_racelist.csv", "競馬場,競走年月日,レース番号\n浦和,20261101,1"),
+    makeFile("202611_payback.csv", "競馬場,競走年月日,レース番号\n浦和,20261101,1")
   ]);
   assert.equal(imported.horses.length, 1);
   assert.equal(imported.resultHorses.length, 1);
