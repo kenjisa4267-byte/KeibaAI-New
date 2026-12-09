@@ -246,6 +246,10 @@ function selectRaceHorseRows(resultRows, baseRows, matchesRace){
   const completed=(resultRows||[]).filter(matchesRace);
   return completed.length ? completed : (baseRows||[]).filter(matchesRace);
 }
+function getAmbiguousRaceDates(matchingRaces, dateInput, getDate){
+  if(dateInput) return [];
+  return [...new Set((matchingRaces||[]).map(getDate).filter(Boolean))].sort();
+}
 async function importNARCSV(){
   const horseFile=document.getElementById("horseFile").files[0];
   const raceFile=document.getElementById("raceFile").files[0];
@@ -303,6 +307,15 @@ async function importNARCSV(){
         (dates.length>12?" ほか":"")+
         "\\n\\nCSV内の候補（最大18件）：\\n"+samples+
         "\\n\\n表示された候補に合わせて競馬場・開催日・レース番号を入力してください。");
+      return;
+    }
+    const ambiguousDates=getAmbiguousRaceDates(
+      matchingRaces,
+      dateInput,
+      row=>digits(field(row,"競走年月日",2))
+    );
+    if(ambiguousDates.length>1){
+      alert("同じ競馬場・レース番号が複数の日付にあります。開催日を入力するか、レース情報CSVの一覧から対象レースを選択してください。\n候補日："+ambiguousDates.join("、"));
       return;
     }
     const selectedRace=matchingRaces[0];
