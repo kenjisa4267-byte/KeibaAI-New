@@ -95,6 +95,12 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <h2>⑤ 予想結果</h2>
 <div id="result">出走馬を登録してください。</div>
 </div>
+<div class="card">
+<h2>⑥ 保存した予想</h2>
+<div id="predictionHistory">保存した予想はありません。</div>
+<button type="button" onclick="exportPredictionHistory()">予想履歴をCSV保存</button>
+<p class="small">予想はこのiPhoneのSafari内に最大100レース保存されます。結果が出る前の予想も保存できます。</p>
+</div>
 
 <p class="small">KEIBA AI 新規開発版 / Ver.3.0（馬別検証データ保存対応）</p>
 <script src="keiba-ai-v2.js?v=2.7"></script>
@@ -508,6 +514,59 @@ function showHorses(){
 }
 
 
+
+const KEIBA_PREDICTION_KEY = "keibaAI.predictionHistory.v1";
+function savePredictionSnapshot(rows){
+  try{
+    const place=document.getElementById("place").value.trim();
+    const raceNo=document.getElementById("race").value.trim();
+    const date=(document.getElementById("raceDate")?.value||"").replace(/[^\\d]/g,"");
+    const key=[place,date,raceNo].join("|");
+    const snapshot={
+      key,label:raceType+" "+place+" "+raceNo+"R ("+(date||"日付なし")+")",
+      savedAt:new Date().toISOString(),raceContext,
+      horses:rows.map(h=>({name:h.name,number:h.number??"",gate:h.gate??"",jockeyName:h.jockeyName||"",score:h.score,predictedRank:h.predictedRank,breakdown:h.breakdown||{}}))
+    };
+    let history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
+    const old=history.findIndex(x=>x.key===key);
+    if(old>=0)history.splice(old,1);
+    history.push(snapshot);
+    history=history.slice(-100);
+    localStorage.setItem(KEIBA_PREDICTION_KEY,JSON.stringify(history));
+    renderPredictionHistory();
+  }catch(error){
+    const el=document.getElementById("predictionHistory");
+    if(el)el.textContent="予想結果は表示されていますが、端末への保存ができませんでした。";
+  }
+}
+function renderPredictionHistory(){
+  const el=document.getElementById("predictionHistory");
+  if(!el)return;
+  try{
+    const history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
+    if(!history.length){el.textContent="保存した予想はありません。";return;}
+    el.innerHTML="<p>保存レース数："+history.length+"（最大100レース）</p>"+
+      "<table><tr><th>レース</th><th>保存日時</th><th>1位候補</th></tr>"+
+      history.slice().reverse().slice(0,10).map(x=>"<tr><td>"+escapeHTML(x.label)+"</td><td>"+new Date(x.savedAt).toLocaleString("ja-JP")+"</td><td>"+escapeHTML(x.horses?.[0]?.name||"")+"</td></tr>").join("")+"</table>";
+  }catch(error){el.textContent="予想履歴を読み込めませんでした。";}
+}
+function exportPredictionHistory(){
+  try{
+    const history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
+    if(!history.length){alert("保存した予想がありません。");return;}
+    const rows=[["レース","保存日時","予想順位","馬番","馬名","評価点","騎手名","全成績","競馬場成績","距離成績","騎手成績"]];
+    history.forEach(x=>(x.horses||[]).forEach(h=>rows.push([
+      x.label,x.savedAt,h.predictedRank,h.number,h.name,h.score,h.jockeyName,
+      h.breakdown["全成績"]?.score??"",h.breakdown["競馬場成績"]?.score??"",
+      h.breakdown["距離成績"]?.score??"",h.breakdown["騎手成績"]?.score??""
+    ])));
+    const csv=String.fromCharCode(0xFEFF)+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join(String.fromCharCode(13,10));
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    const link=document.createElement("a");link.href=url;link.download="keiba_ai_prediction_history.csv";
+    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){alert("予想履歴をCSV保存できませんでした："+(error?.message||error));}
+}
+
 const KEIBA_HISTORY_KEY = "keibaAI.raceHistory.v1";
 function saveRaceHistoryAndRender(predictionRows, actualRows) {
   try {
@@ -642,6 +701,7 @@ style:h.pace
 
 );
 const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
+savePredictionSnapshot(predictionRows);
 // 着順が判明した馬だけを照合するが、AI予想順位は全出走馬中の順位を維持する。
 const actualRows=getFinishedPredictionRows(predictionRows);
 const completeFinishData=hasCompleteFinishData(predictionRows);
@@ -691,6 +751,7 @@ comparison+historyHtml+buildPairReturnSummary(predictionRows);
 // 起動時に既存の検証履歴だけを表示する（予想計算・保存データの変更は行わない）
 document.addEventListener("DOMContentLoaded", function () {
   restoreDraft();
+  renderPredictionHistory();
   ["place","race","raceDate"].forEach(id=>{
     const field=document.getElementById(id);
     if(field)field.addEventListener("input",saveDraft);
