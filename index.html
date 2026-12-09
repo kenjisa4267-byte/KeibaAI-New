@@ -242,6 +242,10 @@ function applyRaceChoice(){
   const t=venueType(choice.place);
   if(t==="地方"||t==="JRA")setType(t);
 }
+function selectRaceHorseRows(resultRows, baseRows, matchesRace){
+  const completed=(resultRows||[]).filter(matchesRace);
+  return completed.length ? completed : (baseRows||[]).filter(matchesRace);
+}
 async function importNARCSV(){
   const horseFile=document.getElementById("horseFile").files[0];
   const raceFile=document.getElementById("raceFile").files[0];
@@ -312,12 +316,12 @@ async function importNARCSV(){
       digits(field(p,"競走年月日",2))===selectedDate
     );
     racePayback=matchingPaybacks[0]||null;
-    const sourceHorses=data.resultHorses.length ? data.resultHorses : data.horses;
-    const selectedHorses=sourceHorses.filter(h=>
+    const matchesSelectedRace=h=>
       clean(field(h,"競馬場",1))===placeKey &&
       digits(field(h,"レース番号",3))===raceKey &&
-      digits(field(h,"競走年月日",2))===selectedDate
-    );
+      digits(field(h,"競走年月日",2))===selectedDate;
+    // 結果CSVに別レースしかない場合は、出走馬CSVの対象レース行へ戻す。
+    const selectedHorses=selectRaceHorseRows(data.resultHorses,data.horses,matchesSelectedRace);
     if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬が見つかりません。horselistまたはhorselist_resultを選択してください。"); return; }
 
     // CSVの成績欄は当該レースの発走前までの累積成績。現在の着順は差し引かない。
