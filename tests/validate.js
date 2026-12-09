@@ -202,7 +202,7 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(payoutHtml.includes("500円"));
   assert.ok(payoutHtml.includes("250.0%"));
   assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
-  assert.ok(html.includes("if(resultFile) files.push(resultFile)"), "result CSV is included in import");
+  assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));
   assert.ok(html.includes("buildPairReturnSummary"));
   assert.ok(html.includes('x.raceName||"","","","",h.gate'), "horse export rows must align with the CSV header columns");
