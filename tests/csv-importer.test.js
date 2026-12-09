@@ -76,3 +76,10 @@ test("rows with incomplete identity keys are not merged into one record", () => 
 test("CSV parser rejects an unclosed quoted field", () => {
   assert.throws(() => csv.parseCSV('馬名,備考\n"馬A,引用符が閉じていない'), /引用符が閉じられていません/);
 });
+
+
+test("CSV parser rejects stray quotes and characters after a closing quote", () => {
+  assert.throws(() => csv.parseCSV('馬名,備考\n馬"A,注記'), /引用符の位置が正しくありません/);
+  assert.throws(() => csv.parseCSV('"馬A"x,注記'), /閉じ引用符の後に不正な文字/);
+  assert.deepEqual(csv.parseCSV('馬名,備考\n"馬A"  ,注記'), [["馬名","備考"],["馬A","注記"]]);
+});
