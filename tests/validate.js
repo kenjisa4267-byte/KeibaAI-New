@@ -229,6 +229,26 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(payoutHtml.includes("350.0%"), "wide return rate uses the two-ticket stake");
   payoutContext.document.getElementById = id => ({ value: id === "place" ? "浦和" : id === "race" ? "3" : "20261101" });
   assert.equal(vm.runInNewContext("getCurrentRacePaybacks()", payoutContext), null, "payout rows from another venue must not leak into the selected race");
+  const backupStart = html.indexOf("function normalizeBackupPayload(data){");
+  const backupEnd = html.indexOf("function importAppBackup(){", backupStart);
+  assert.ok(backupStart >= 0 && backupEnd > backupStart, "backup validator exists");
+  const backupContext = {};
+  vm.runInNewContext(html.slice(backupStart, backupEnd), backupContext);
+  const validBackup = {
+    format:"KEIBA_AI_BACKUP", version:1,
+    draft:{horses:[{name:"馬A",ability:7}],raceType:"JRA",place:"東京",race:"11",raceDate:"20261128",raceContext:null},
+    predictions:[{key:"東京|20261128|11",label:"JRA 東京 11R",savedAt:"2026-11-28T10:00:00.000Z",horses:[{name:"馬A",breakdown:{}}]}],
+    validations:[{key:"東京|20261128|11",label:"JRA 東京 11R",savedAt:"2026-11-28T10:00:00.000Z",winnerHit:true,top3Hits:3,rankError:0.5,horseDetails:[{name:"馬A",breakdown:{}}]}]
+  };
+  const normalizedBackup = backupContext.normalizeBackupPayload(validBackup);
+  assert.equal(normalizedBackup.predictions.length, 1, "valid prediction history is accepted");
+  assert.equal(normalizedBackup.validations.length, 1, "valid validation history is accepted");
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,predictions:[{key:"bad",label:"bad",savedAt:"not-a-date",horses:[]}]}), /予想履歴に不正なデータ/);
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,draft:{horses:[{name:""}]}}), /保存中のレースデータ/);
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,validations:[{key:"bad"}]}), /検証履歴に不正なデータ/);
+  const oversizedBackup = {...validBackup,predictions:Array.from({length:101},(_,i)=>({...validBackup.predictions[0],key:"k"+i}))};
+  assert.equal(backupContext.normalizeBackupPayload(oversizedBackup).predictions.length, 100, "restored history is capped at 100 records");
+
   assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
   assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));
