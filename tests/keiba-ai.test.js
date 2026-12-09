@@ -26,7 +26,7 @@ testRunner("popularity rank is converted by field size and invalid ranks are neu
   assert.equal(ai.popularityScore(1, 1), null);
 });
 
-testRunner("popularity at five percent has a maximum full-range contribution of 0.90 points", () => {
+testRunner("popularity at ten percent has a maximum full-range contribution of 0.90 points", () => {
   const field = Array.from({ length: 10 }, (_, i) => ({
     name: "Horse " + i, ability: 7, course: 7, jockey: 7, popularityRank: i + 1
   }));
