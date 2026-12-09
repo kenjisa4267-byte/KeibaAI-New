@@ -1,4 +1,4 @@
-/* KEIBA AI CSV importer v1.3 - result files and Ban'ei exclusion */
+/* KEIBA AI CSV importer v1.4 - result files and Ban'ei exclusion */
 (function(){
 "use strict";
 function parseCSV(text){
@@ -84,5 +84,5 @@ async function importFiles(files){
  out.paybacks=deduplicatePaybacks(out.paybacks);
  return out;
 }
-window.KeibaCSV={version:"1.3",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
+window.KeibaCSV={version:"1.4",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
 })();
