@@ -56,7 +56,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <h2>③ 出走馬登録</h2>
 <label>馬名</label>
 <input id="horse" placeholder="馬名を入力">
-<label>近走評価（1～10）</label>
+<label>全成績・能力評価（1～10）</label>
 <input id="ability" type="number" min="1" max="10" value="5">
 <label>距離・コース適性（1～10）</label>
 <input id="course" type="number" min="1" max="10" value="5">
@@ -477,6 +477,7 @@ alert("評価は1から10で入力してください");return;
 horses.push(h);
 saveDraft();
 document.getElementById("horse").value="";
+document.getElementById("popularityRank").value="";
 showHorses();
 }
 
