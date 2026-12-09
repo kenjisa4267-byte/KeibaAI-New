@@ -36,7 +36,7 @@
       const value = Number(fallback);
       factors.push({ key, label, weight, value: Number.isFinite(value) && value >= 1 && value <= 10 ? value : 5.5, starts: null, available: false });
     };
-    add("overall", "近走・能力", 0.30, performance.overall, horse.ability);
+    add("overall", "全成績・能力", 0.30, performance.overall, horse.ability);
     add("venue", "競馬場成績", 0.05, performance.venue, null);
     add("distance", "距離成績", 0.20, performance.distance, null);
     add("jockey", "騎手評価", 0.25, performance.jockey, horse.jockey);
