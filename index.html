@@ -218,7 +218,8 @@ async function loadRaceChoices(){
       const place=clean(get(row,"競馬場",1));
       const date=digits(get(row,"競走年月日",2));
       const race=digits(get(row,"レース番号",3));
-      if(place&&date&&race&&venueType(place)!=="BAN-EI") unique.set(place+"|"+date+"|"+race,{place,date,race});
+      const type=venueType(place);
+      if(place&&date&&race&&(type==="JRA"||type==="地方")) unique.set(place+"|"+date+"|"+race,{place,date,race});
     });
     const choices=Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date)||a.place.localeCompare(b.place,"ja")||Number(a.race)-Number(b.race));
     selector.innerHTML="<option value=''>対象レースを選択してください（"+choices.length+"件）</option>"+
