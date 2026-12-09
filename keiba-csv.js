@@ -1,14 +1,24 @@
-/* KEIBA AI CSV importer v1.4 - result files and Ban'ei exclusion */
+/* KEIBA AI CSV importer v1.5 - strict quote validation, result files, and Ban'ei exclusion */
 (function(){
 "use strict";
 function parseCSV(text){
  text=String(text||"").replace(/^\uFEFF/,"");
- const rows=[];let row=[],cell="",quoted=false;
+ const rows=[];let row=[],cell="",quoted=false,afterQuote=false;
  for(let i=0;i<text.length;i++){
   const c=text[i],n=text[i+1];
-  if(quoted){if(c==='"'&&n==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}
-  else if(c==='"')quoted=true;
-  else if(c===","){row.push(cell.trim());cell="";}
+  if(quoted){
+   if(c==='"'&&n==='"'){cell+='"';i++;}
+   else if(c==='"'){quoted=false;afterQuote=true;}
+   else cell+=c;
+  }else if(afterQuote){
+   if(c===","){row.push(cell.trim());cell="";afterQuote=false;}
+   else if(c==="\n"){row.push(cell.trim());rows.push(row);row=[];cell="";afterQuote=false;}
+   else if(c==="\r"||c===" "||c==="\t")continue;
+   else throw new Error("CSVの閉じ引用符の後に不正な文字があります。");
+  }else if(c==='"'){
+   if(cell.length)throw new Error("CSVの引用符の位置が正しくありません。");
+   quoted=true;
+  }else if(c===","){row.push(cell.trim());cell="";}
   else if(c==="\n"){row.push(cell.trim());rows.push(row);row=[];cell="";}
   else if(c!=="\r")cell+=c;
  }
@@ -88,5 +98,5 @@ async function importFiles(files){
  out.paybacks=deduplicatePaybacks(out.paybacks);
  return out;
 }
-window.KeibaCSV={version:"1.4",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
+window.KeibaCSV={version:"1.5",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
 })();
