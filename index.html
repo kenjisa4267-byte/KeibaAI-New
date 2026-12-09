@@ -66,7 +66,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <label>騎手評価（1～10）</label>
 <input id="jockey" type="number" min="1" max="10" value="5">
 <button onclick="addHorse()">馬を登録する</button>
-<p class="small">CSV登録時は全成績・競馬場成績・距離成績・騎手成績・人気順位を読み込みます。人気順位がない場合は中立評価です。近走数走の個別履歴・当日オッズは未対応です。</p>
+<p class="small">CSV登録時は全成績・競馬場成績・距離成績・騎手成績・人気順位を読み込みます。結果CSVの確定後人気は使用せず、着順欄が空の出走前データにある人気順位だけを読み込みます。近走数走の個別履歴・当日オッズは未対応です。</p>
 </div>
 <label>CSV一括登録</label>
 
@@ -417,8 +417,12 @@ async function importNARCSV(){
     selectedHorses.forEach(h=>{
       const name=String(field(h,"馬名",7)||"").trim();
       if(!name) return;
-      const finishValue=Number(String(field(h,"着順",32)||"").replace(/[^\d]/g,""));
+      const finishRaw=String(field(h,"着順",32)||"").trim();
+      const finishValue=Number(finishRaw.replace(/[^\d]/g,""));
       const currentFinish=Number.isFinite(finishValue)&&finishValue>0?finishValue:null;
+      // 着順欄が埋まっている過去結果行の「人気」は確定後の順位の可能性があるため、予想特徴量に使わない。
+      const importedPopularity=finishRaw?"":String(field(h,"人気")||"").normalize("NFKC");
+      const importedPopularityRank=(importedPopularity.match(/\d+/)||[])[0]?Number((importedPopularity.match(/\d+/)||[])[0]):null;
       const overall=recordScore(field(h,"全成績",25));
       const venue=recordScore(field(h,"当競馬場成績",28));
       const distance=recordScore(field(h,"うち当距離成績",29));
@@ -429,7 +433,7 @@ async function importNARCSV(){
       horses.push({
         name, ability:overall.score, course:courseRecord.score, pace:5, jockey:jockeyRecord.score,
         abilityDataAvailable:overall.known, courseDataAvailable:courseRecord.known,
-        distanceDataAvailable:distance.known, jockeyDataAvailable:jockeyRecord.known, popularityRank:(String(field(h,"人気")||"").normalize("NFKC").match(/\d+/)||[])[0]?Number((String(field(h,"人気")||"").normalize("NFKC").match(/\d+/)||[])[0]):null,
+        distanceDataAvailable:distance.known, jockeyDataAvailable:jockeyRecord.known, popularityRank:importedPopularityRank,
         paceDataAvailable:false,
         performance:{
           overall:overall.stats,
