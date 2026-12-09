@@ -74,6 +74,15 @@ assert.equal(records[1]["着順"], "2");
   );
   assert.equal(mergedPartial.length, 2, "partial results must retain unmatched starters");
   assert.equal(mergedPartial.find(x => x.number === "1").finish, "1", "result fields override base rows");
+  const mergedPreservingBase = mergeContext.mergeRaceHorseRows(
+    [{race:"today",number:"1",name:"馬A",jockey:"",finish:"1",weight:""}],
+    [{race:"today",number:"1",name:"馬A",jockey:"騎手A",finish:"",weight:"56"}],
+    sameRace,
+    horseKey
+  );
+  assert.equal(mergedPreservingBase[0].jockey, "騎手A", "blank result cells must not erase base jockey");
+  assert.equal(mergedPreservingBase[0].weight, "56", "blank result cells must not erase base weight");
+  assert.equal(mergedPreservingBase[0].finish, "1", "nonblank result cells must override base values");
   assert.equal(mergedPartial.find(x => x.number === "2").finish, "", "missing result stays missing, not fabricated");
   const mergedWithExtra = mergeContext.mergeRaceHorseRows(
     [{race:"today",number:"1",name:"馬A",finish:"1"},{race:"today",number:"3",name:"馬C",finish:"2"}],
