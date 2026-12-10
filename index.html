@@ -702,9 +702,14 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
     const predictedTop3 = predictionRows.filter(h => h.predictedRank <= 3);
     const actualWinner = actualRows.find(h => Number(h.finish) === 1);
     const predictedWinner = predictionRows[0];
-    const top3Hits = predictedTop3.filter(p => actualTop3.some(a => a.name === p.name)).length;
+    const sameHorse = (a, b) => {
+      const aNumber = Number(a.number), bNumber = Number(b.number);
+      if (Number.isInteger(aNumber) && aNumber > 0 && Number.isInteger(bNumber) && bNumber > 0) return aNumber === bNumber;
+      return a.name === b.name;
+    };
+    const top3Hits = predictedTop3.filter(p => actualTop3.some(a => sameHorse(a, p))).length;
     const rankError = actualRows.reduce((sum, a) => {
-      const predicted = predictionRows.find(p => p.name === a.name);
+      const predicted = predictionRows.find(p => sameHorse(p, a));
       return sum + (predicted ? Math.abs(predicted.predictedRank - Number(a.finish)) : 0);
     }, 0) / actualRows.length;
     let history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
@@ -716,7 +721,7 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
       if (normalizedKey) deduped.set(normalizedKey, {...x, key: normalizedKey});
     });
     history = Array.from(deduped.values());
-    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt, count: actualRows.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(actualWinner && predictedWinner && actualWinner.name === predictedWinner.name), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
+    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt, count: actualRows.length, actualTop3Count: actualTop3.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(actualWinner && predictedWinner && actualWinner.name === predictedWinner.name), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
     const oldIndex = history.findIndex(x => x.key === key);
     if (oldIndex >= 0) history.splice(oldIndex, 1);
     history.push(record);
@@ -731,7 +736,12 @@ function renderRaceHistory(history) {
   if (!history.length) return "<h3>⑧ 過去レースの検証記録</h3><p>結果が確定したレースを照合すると、ここに記録されます。</p>";
   const total = history.length;
   const winnerRate = history.filter(x => x.winnerHit).length / total * 100;
-  const top3Denominator = history.reduce((sum, x) => sum + Math.min(3, Math.max(0, Number(x.count) || 3)), 0);
+  const top3Denominator = history.reduce((sum, x) => {
+    const recordedTop3 = Number(x.actualTop3Count);
+    return sum + (Number.isFinite(recordedTop3) && recordedTop3 > 0
+      ? recordedTop3
+      : Math.min(3, Math.max(0, Number(x.count) || 3)));
+  }, 0);
   const top3Rate = history.reduce((sum, x) => sum + x.top3Hits, 0) / (top3Denominator || total * 3) * 100;
   const avgError = history.reduce((sum, x) => sum + x.rankError, 0) / total;
   const recent = history.slice(-5).reverse();
