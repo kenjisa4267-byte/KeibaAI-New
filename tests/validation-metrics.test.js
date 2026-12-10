@@ -60,6 +60,17 @@ test("winner hit uses horse number when names are duplicated", () => {
   assert.equal(getHistory()[0].winnerHit, false);
 });
 
+test("either horse in a dead heat for first is counted as the predicted winner", () => {
+  const { context, getHistory } = makeContext();
+  const predictions = [
+    { name: "勝ち馬B", number: 2, predictedRank: 1, finish: 1, score: 9 },
+    { name: "勝ち馬A", number: 1, predictedRank: 2, finish: 1, score: 8 },
+    { name: "馬C", number: 3, predictedRank: 3, finish: 3, score: 7 }
+  ];
+  context.saveRaceHistoryAndRender(predictions, predictions);
+  assert.equal(getHistory()[0].winnerHit, true);
+});
+
 test("validation CSV keeps the actual top-three count column aligned on horse rows", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   assert.ok(html.includes('["馬別",x.label,x.savedAt,x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||""'));
