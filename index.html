@@ -298,6 +298,13 @@ function getAmbiguousRaceDates(matchingRaces, dateInput, getDate){
   if(dateInput) return [];
   return [...new Set((matchingRaces||[]).map(getDate).filter(Boolean))].sort();
 }
+function parseFinishValue(value){
+  const text=String(value??"").normalize("NFKC").trim();
+  const match=text.match(/^([1-9]\d*)(?:\.0+)?(?:着|位)?(?:$|\s|[（(])/);
+  if(!match) return null;
+  const rank=Number(match[1]);
+  return Number.isSafeInteger(rank)?rank:null;
+}
 async function importNARCSV(){
   racePaybacks=[];
   raceContext=null;
@@ -418,8 +425,7 @@ async function importNARCSV(){
       const name=String(field(h,"馬名",7)||"").trim();
       if(!name) return;
       const finishRaw=String(field(h,"着順",32)||"").trim();
-      const finishValue=Number(finishRaw.replace(/[^\d]/g,""));
-      const currentFinish=Number.isFinite(finishValue)&&finishValue>0?finishValue:null;
+      const currentFinish=parseFinishValue(finishRaw);
       // 着順欄が埋まっている過去結果行の「人気」は確定後の順位の可能性があるため、予想特徴量に使わない。
       const importedPopularity=finishRaw?"":String(field(h,"人気")||"").normalize("NFKC");
       const importedPopularityRank=(importedPopularity.match(/\d+/)||[])[0]?Number((importedPopularity.match(/\d+/)||[])[0]):null;
