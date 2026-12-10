@@ -86,6 +86,8 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <div class="card">
 <h2>④ 登録馬一覧</h2>
 <div id="list">まだ馬が登録されていません。</div>
+<div class="small">登録内容はこのiPhoneのSafariに自動保存されます。</div>
+<button type="button" onclick="clearHorses()">登録馬を全て削除</button>
 <button onclick="predict()">AI予想順位を計算</button>
 </div>
 
@@ -93,13 +95,27 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <h2>⑤ 予想結果</h2>
 <div id="result">出走馬を登録してください。</div>
 </div>
+<div class="card">
+<h2>⑥ データのバックアップ</h2>
+<p class="small">登録中のレース・馬、予想履歴、検証履歴を1つのファイルに保存できます。機種変更やSafariのデータ消去に備えて保存してください。</p>
+<button type="button" onclick="exportAppBackup()">アプリデータをバックアップ</button>
+<label>バックアップファイルから復元</label>
+<input type="file" id="backupFile" accept=".json,application/json">
+<button type="button" onclick="importAppBackup()">バックアップを復元</button>
+</div>
+<div class="card">
+<h2>⑦ 保存した予想</h2>
+<div id="predictionHistory">保存した予想はありません。</div>
+<button type="button" onclick="exportPredictionHistory()">予想履歴をCSV保存</button>
+<p class="small">予想はこのiPhoneのSafari内に最大100レース保存されます。結果が出る前の予想も保存できます。</p>
+</div>
 
 <p class="small">KEIBA AI 新規開発版 / Ver.3.0（馬別検証データ保存対応）</p>
 <script src="keiba-ai-v2.js?v=2.7"></script>
 <script>
 let horses=[];
 let raceType="JRA";
-let racePayback=null;
+let racePaybacks=[];
 let raceContext=null;
 
 function setType(type){
@@ -208,7 +224,7 @@ async function loadRaceChoices(){
   try{
     const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
-    const digits=value=>String(value??"").normalize("NFKC").replace(/[^\d]/g,"");
+    const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
     const get=(row,name,index)=>{
       if(Object.prototype.hasOwnProperty.call(row,name)) return row[name];
       const key=Object.keys(row).find(k=>clean(k)===clean(name));
@@ -224,7 +240,7 @@ async function loadRaceChoices(){
     });
     const choices=Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date)||a.place.localeCompare(b.place,"ja")||Number(a.race)-Number(b.race));
     selector.innerHTML="<option value=''>対象レースを選択してください（"+choices.length+"件）</option>"+
-      choices.map((x,i)=>"<option value='"+i+"'>"+x.date+" ／ "+x.place+" ／ "+x.race+"R</option>").join("");
+      choices.map((x,i)=>"<option value='"+i+"'>"+escapeHTML(x.date)+" ／ "+escapeHTML(x.place)+" ／ "+escapeHTML(x.race)+"R</option>").join("");
     selector.disabled=choices.length===0;
     window.keibaRaceChoices=choices;
     if(!choices.length) selector.innerHTML="<option value=''>レース情報が見つかりません</option>";
@@ -234,6 +250,8 @@ async function loadRaceChoices(){
   }
 }
 function applyRaceChoice(){
+  racePaybacks=[];
+  raceContext=null;
   const selector=document.getElementById("raceSelector");
   const choice=window.keibaRaceChoices?.[Number(selector.value)];
   if(!choice) return;
@@ -280,6 +298,8 @@ function getAmbiguousRaceDates(matchingRaces, dateInput, getDate){
   return [...new Set((matchingRaces||[]).map(getDate).filter(Boolean))].sort();
 }
 async function importNARCSV(){
+  racePaybacks=[];
+  raceContext=null;
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
   const resultFiles=Array.from(document.getElementById("resultFile").files||[]);
@@ -299,7 +319,7 @@ async function importNARCSV(){
     const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles];
     const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
-    const digits=value=>String(value??"").normalize("NFKC").replace(/[^\d]/g,"");
+    const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
     const field=(row,name,index)=>{
       if(Object.prototype.hasOwnProperty.call(row,name)) return row[name];
       const key=Object.keys(row).find(k=>clean(k)===clean(name));
@@ -351,7 +371,7 @@ async function importNARCSV(){
       return;
     }
     const selectedRace=matchingRaces[0];
-    raceContext={date:digits(field(selectedRace,"競走年月日",2)),name:String(field(selectedRace,"レース名",6)||""),distance:String(field(selectedRace,"距離",24)||""),weather:String(field(selectedRace,"天候",25)||""),track:String(field(selectedRace,"馬場",26)||"")};
+    raceContext={place:placeKey,race:raceKey,date:digits(field(selectedRace,"競走年月日",2)),name:String(field(selectedRace,"レース名",6)||""),distance:String(field(selectedRace,"距離",24)||""),weather:String(field(selectedRace,"天候",25)||""),track:String(field(selectedRace,"馬場",26)||"")};
     // 競馬場名からJRA/地方を判定
     setType(selectedVenueType);
     const selectedDate=digits(field(selectedRace,"競走年月日",2));
@@ -360,7 +380,7 @@ async function importNARCSV(){
       digits(field(p,"レース番号",3))===raceKey &&
       digits(field(p,"競走年月日",2))===selectedDate
     );
-    racePayback=matchingPaybacks[0]||null;
+    racePaybacks=matchingPaybacks;
     const matchesSelectedRace=h=>
       clean(field(h,"競馬場",1))===placeKey &&
       digits(field(h,"レース番号",3))===raceKey &&
@@ -433,7 +453,7 @@ async function importNARCSV(){
       field(selectedRace,"天候",25)?"天候："+field(selectedRace,"天候",25):"",
       field(selectedRace,"馬場",26)?"馬場："+field(selectedRace,"馬場",26):""
     ].filter(Boolean).join("／");
-    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n結果CSV："+(resultFile?"読み込み済み":"未選択")+"\n払戻CSV："+(paybackFile?"読み込み済み":"未選択"));
+    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n結果CSV："+(resultFiles.length?"読み込み済み（"+resultFiles.length+"件）":"未選択")+"\n払戻CSV："+(paybackFiles.length?"読み込み済み（"+paybackFiles.length+"件）":"未選択"));
   }catch(error){
     alert("CSV読み込みエラー："+(error?.message||error));
   }
@@ -453,15 +473,181 @@ if([h.ability,h.course,h.pace,h.jockey].some(v=>!Number.isFinite(v)||v<1||v>10))
 alert("評価は1から10で入力してください");return;
 }
 horses.push(h);
+saveDraft();
 document.getElementById("horse").value="";
 showHorses();
 }
 
+function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function saveDraft(){
+  try{
+    const draft={
+      horses,
+      raceType,
+      place:document.getElementById("place")?.value||"",
+      race:document.getElementById("race")?.value||"",
+      raceDate:document.getElementById("raceDate")?.value||"",
+      raceContext
+    };
+    localStorage.setItem("keibaAI.draft.v1",JSON.stringify(draft));
+  }catch(error){}
+}
+function restoreDraft(){
+  try{
+    const draft=JSON.parse(localStorage.getItem("keibaAI.draft.v1")||"null");
+    if(!draft||typeof draft!=="object")return;
+    if(Array.isArray(draft.horses))horses=draft.horses.filter(h=>h&&typeof h.name==="string");
+    if(draft.raceType==="JRA"||draft.raceType==="地方")setType(draft.raceType);
+    if(document.getElementById("place"))document.getElementById("place").value=draft.place||"";
+    if(document.getElementById("race"))document.getElementById("race").value=draft.race||"";
+    if(document.getElementById("raceDate"))document.getElementById("raceDate").value=draft.raceDate||"";
+    raceContext=draft.raceContext||null;
+    showHorses();
+  }catch(error){}
+}
+function removeHorse(index){
+  if(!Number.isInteger(index)||index<0||index>=horses.length)return;
+  horses.splice(index,1);
+  showHorses();
+}
+function clearHorses(){
+  if(!horses.length)return;
+  if(!confirm("登録した馬を全て削除します。よろしいですか？"))return;
+  horses=[];
+  showHorses();
+  document.getElementById("result").textContent="出走馬を登録してください。";
+}
 function showHorses(){
-document.getElementById("list").innerHTML=
-horses.map((h,i)=>(i+1)+"番："+h.name).join("<br>");
+  const list=document.getElementById("list");
+  list.innerHTML=horses.length
+    ?horses.map((h,i)=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #eee'><span>"+(i+1)+"番："+escapeHTML(h.name)+"</span><button type='button' style='padding:7px 10px;font-size:13px' onclick='removeHorse("+i+")'>削除</button></div>").join("")
+    :"まだ馬が登録されていません。";
+  saveDraft();
 }
 
+
+
+
+function exportAppBackup(){
+  try{
+    const payload={
+      format:"KEIBA_AI_BACKUP",version:1,exportedAt:new Date().toISOString(),
+      draft:JSON.parse(localStorage.getItem("keibaAI.draft.v1")||"null"),
+      predictions:JSON.parse(localStorage.getItem("keibaAI.predictionHistory.v1")||"[]"),
+      validations:JSON.parse(localStorage.getItem("keibaAI.raceHistory.v1")||"[]")
+    };
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="keiba_ai_backup_"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){alert("バックアップを作成できませんでした："+(error?.message||error));}
+}
+function normalizeBackupPayload(data){
+  const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
+  const validDate=value=>typeof value==="string"&&value.length<=40&&!Number.isNaN(Date.parse(value));
+  const validHorse=value=>plain(value)&&typeof value.name==="string"&&value.name.length>0&&value.name.length<=200;
+  if(!plain(data)||data.format!=="KEIBA_AI_BACKUP"||data.version!==1)throw new Error("KEIBA AIの対応バックアップではありません。");
+  if(!Array.isArray(data.predictions)||!Array.isArray(data.validations)||data.predictions.length>1000||data.validations.length>1000)throw new Error("履歴データの形式または件数が正しくありません。");
+  const predictions=data.predictions.map(item=>{
+    if(!plain(item)||typeof item.key!=="string"||!item.key||item.key.length>500||typeof item.label!=="string"||!validDate(item.savedAt)||!Array.isArray(item.horses)||item.horses.length>100)throw new Error("予想履歴に不正なデータがあります。");
+    const horses=item.horses.map(h=>{
+      if(!validHorse(h)||!plain(h.breakdown||{}))throw new Error("予想履歴の馬データが正しくありません。");
+      return {...h,name:h.name.slice(0,200),breakdown:h.breakdown||{}};
+    });
+    return {...item,key:item.key,label:item.label.slice(0,500),horses};
+  });
+  const validations=data.validations.map(item=>{
+    if(!plain(item)||typeof item.key!=="string"||!item.key||item.key.length>500||typeof item.label!=="string"||!validDate(item.savedAt)||typeof item.winnerHit!=="boolean"||!Number.isFinite(Number(item.top3Hits))||!Number.isFinite(Number(item.rankError))||!Array.isArray(item.horseDetails)||item.horseDetails.length>100)throw new Error("検証履歴に不正なデータがあります。");
+    if(item.horseDetails.some(h=>!validHorse(h)||!plain(h.breakdown||{})))throw new Error("検証履歴の馬データが正しくありません。");
+    return {...item,label:item.label.slice(0,500),horseDetails:item.horseDetails};
+  });
+  let draft=null;
+  if(data.draft!==null&&data.draft!==undefined){
+    if(!plain(data.draft)||!Array.isArray(data.draft.horses)||data.draft.horses.length>100||data.draft.horses.some(h=>!validHorse(h)))throw new Error("保存中のレースデータが正しくありません。");
+    if(data.draft.raceType!==undefined&&!["JRA","地方"].includes(data.draft.raceType))throw new Error("競馬区分が正しくありません。");
+    for(const key of ["place","race","raceDate"])if(data.draft[key]!==undefined&&(typeof data.draft[key]!=="string"||data.draft[key].length>100))throw new Error("レース情報が正しくありません。");
+    if(data.draft.raceContext!==null&&data.draft.raceContext!==undefined&&!plain(data.draft.raceContext))throw new Error("レース詳細が正しくありません。");
+    draft=data.draft;
+  }
+  return {draft,predictions:predictions.slice(-100),validations:validations.slice(-100)};
+}
+function importAppBackup(){
+  const file=document.getElementById("backupFile")?.files?.[0];
+  if(!file){alert("復元するバックアップJSONを選択してください。");return;}
+  const reader=new FileReader();
+  reader.onload=function(){
+    try{
+      const data=normalizeBackupPayload(JSON.parse(String(reader.result||"")));
+      if(!confirm("バックアップのデータを現在のデータに追加・統合します。よろしいですか？"))return;
+      const merge=(key,incoming)=>{
+        let current=[];
+        try{const parsed=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(parsed))current=parsed;}catch(error){}
+        const map=new Map();
+        [...current,...incoming].forEach(item=>{if(item&&typeof item.key==="string"&&item.key)map.set(item.key,item);});
+        return Array.from(map.values()).slice(-100);
+      };
+      localStorage.setItem("keibaAI.predictionHistory.v1",JSON.stringify(merge("keibaAI.predictionHistory.v1",data.predictions)));
+      localStorage.setItem("keibaAI.raceHistory.v1",JSON.stringify(merge("keibaAI.raceHistory.v1",data.validations)));
+      if(data.draft)localStorage.setItem("keibaAI.draft.v1",JSON.stringify(data.draft));
+      restoreDraft();renderPredictionHistory();
+      alert("バックアップを復元しました。予想履歴・検証履歴は各最大100レースです。");
+      location.reload();
+    }catch(error){alert("バックアップを復元できませんでした："+(error?.message||error));}
+  };
+  reader.readAsText(file,"UTF-8");
+}
+
+const KEIBA_PREDICTION_KEY = "keibaAI.predictionHistory.v1";
+function savePredictionSnapshot(rows){
+  try{
+    const place=document.getElementById("place").value.trim();
+    const raceNo=document.getElementById("race").value.trim();
+    const date=(document.getElementById("raceDate")?.value||"").replace(/[^\d]/g,"");
+    const key=[place,date,raceNo].join("|");
+    const snapshot={
+      key,label:raceType+" "+place+" "+raceNo+"R ("+(date||"日付なし")+")",
+      savedAt:new Date().toISOString(),raceContext,
+      horses:rows.map(h=>({name:h.name,number:h.number??"",gate:h.gate??"",jockeyName:h.jockeyName||"",score:h.score,predictedRank:h.predictedRank,breakdown:h.breakdown||{}}))
+    };
+    let history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
+    const old=history.findIndex(x=>x.key===key);
+    if(old>=0)history.splice(old,1);
+    history.push(snapshot);
+    history=history.slice(-100);
+    localStorage.setItem(KEIBA_PREDICTION_KEY,JSON.stringify(history));
+    renderPredictionHistory();
+  }catch(error){
+    const el=document.getElementById("predictionHistory");
+    if(el)el.textContent="予想結果は表示されていますが、端末への保存ができませんでした。";
+  }
+}
+function renderPredictionHistory(){
+  const el=document.getElementById("predictionHistory");
+  if(!el)return;
+  try{
+    const history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
+    if(!history.length){el.textContent="保存した予想はありません。";return;}
+    el.innerHTML="<p>保存レース数："+history.length+"（最大100レース）</p>"+
+      "<table><tr><th>レース</th><th>保存日時</th><th>1位候補</th></tr>"+
+      history.slice().reverse().slice(0,10).map(x=>"<tr><td>"+escapeHTML(x.label)+"</td><td>"+new Date(x.savedAt).toLocaleString("ja-JP")+"</td><td>"+escapeHTML(x.horses?.[0]?.name||"")+"</td></tr>").join("")+"</table>";
+  }catch(error){el.textContent="予想履歴を読み込めませんでした。";}
+}
+function exportPredictionHistory(){
+  try{
+    const history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
+    if(!history.length){alert("保存した予想がありません。");return;}
+    const rows=[["レース","保存日時","予想順位","馬番","馬名","評価点","騎手名","全成績","競馬場成績","距離成績","騎手成績"]];
+    history.forEach(x=>(x.horses||[]).forEach(h=>rows.push([
+      x.label,x.savedAt,h.predictedRank,h.number,h.name,h.score,h.jockeyName,
+      h.breakdown["全成績"]?.score??"",h.breakdown["競馬場成績"]?.score??"",
+      h.breakdown["距離成績"]?.score??"",h.breakdown["騎手成績"]?.score??""
+    ])));
+    const csv=String.fromCharCode(0xFEFF)+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join(String.fromCharCode(13,10));
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    const link=document.createElement("a");link.href=url;link.download="keiba_ai_prediction_history.csv";
+    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){alert("予想履歴をCSV保存できませんでした："+(error?.message||error));}
+}
 
 const KEIBA_HISTORY_KEY = "keibaAI.raceHistory.v1";
 function saveRaceHistoryAndRender(predictionRows, actualRows) {
@@ -501,7 +687,7 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
   }
 }
 function renderRaceHistory(history) {
-  if (!history.length) return "<h3>⑦ 過去レースの検証記録</h3><p>結果が確定したレースを照合すると、ここに記録されます。</p>";
+  if (!history.length) return "<h3>⑧ 過去レースの検証記録</h3><p>結果が確定したレースを照合すると、ここに記録されます。</p>";
   const total = history.length;
   const winnerRate = history.filter(x => x.winnerHit).length / total * 100;
   const top3Rate = history.reduce((sum, x) => sum + x.top3Hits, 0) / (total * 3) * 100;
@@ -512,7 +698,7 @@ function renderRaceHistory(history) {
     "<p>AI予想上位3頭の3着以内カバー率：" + top3Rate.toFixed(1) + "%</p>" +
     "<p>平均順位誤差：" + avgError.toFixed(2) + "順位</p>" +
     "<table><tr><th>レース</th><th>1位的中</th><th>上位3頭</th><th>順位誤差</th></tr>" +
-    recent.map(x => "<tr><td>" + x.label + "</td><td>" + (x.winnerHit ? "○" : "×") + "</td><td>" + x.top3Hits + "/3</td><td>" + x.rankError.toFixed(2) + "</td></tr>").join("") +
+    recent.map(x => "<tr><td>" + escapeHTML(x.label) + "</td><td>" + (x.winnerHit ? "○" : "×") + "</td><td>" + x.top3Hits + "/3</td><td>" + Number(x.rankError).toFixed(2) + "</td></tr>").join("") +
     "</table><button type='button' onclick='exportRaceHistory()'>検証記録をCSV保存</button>" +
     "<p class='small'>記録はこのiPhoneのSafari内に最大100レース保存されます。機種変更・ブラウザデータ消去に備えて、定期的にCSV保存してください。30レース以上のデータを集めるまでは、重みを自動変更しません。</p>";
 }
@@ -540,25 +726,46 @@ function exportRaceHistory() {
   }
 }
 
+function getCurrentRacePaybacks(){
+ if(!Array.isArray(racePaybacks)||!racePaybacks.length)return null;
+ const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
+ const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
+ const place=clean(document.getElementById("place")?.value||"");
+ const race=digits(document.getElementById("race")?.value||"");
+ const contextMatches=clean(raceContext?.place||"")===place && digits(raceContext?.race||"")===race;
+ const date=digits(document.getElementById("raceDate")?.value||(contextMatches?raceContext?.date:"")||"");
+ if(!place||!race||!date)return null;
+ const matches=racePaybacks.filter(row=>
+   clean(row["競馬場"])===place &&
+   digits(row["レース番号"])===race &&
+   digits(row["競走年月日"])===date
+ );
+ return matches.length?matches:null;
+}
 function buildPairReturnSummary(rows){
- if(!racePayback)return "";
+ const currentPaybacks=getCurrentRacePaybacks();
+ if(!currentPaybacks)return "";
  const top=rows.slice().sort((a,b)=>a.predictedRank-b.predictedRank).slice(0,3);
  if(top.length<3||top.some(x=>!Number.isInteger(Number(x.number))||Number(x.number)<=0))return "<p class='small'>馬番が不足しているため払戻照合できません。</p>";
  const pairs=[[+top[0].number,+top[1].number],[+top[0].number,+top[2].number]];
  const key=(a,b)=>[+a,+b].sort((x,y)=>x-y).join("-");
- const qKey=key(racePayback["馬複組番1"],racePayback["馬複組番2"]);
- const qPay=Number(racePayback["馬複払戻金（円）"])||0;
- let qReturn=0;
- pairs.forEach(p=>{if(key(...p)===qKey)qReturn+=qPay;});
- const wins=[];
- for(let i=1;i<=3;i++){
-  const a=Number(racePayback["ワイド組番"+i+"馬番1"]),b=Number(racePayback["ワイド組番"+i+"馬番2"]),pay=Number(racePayback["ワイド払戻金"+i+"（円）"])||0;
-  if(a>0&&b>0&&pay>0)wins.push({key:key(a,b),pay});
- }
- let wReturn=0;
- pairs.forEach(p=>{const hit=wins.find(x=>x.key===key(...p));if(hit)wReturn+=hit.pay;});
+ let qReturn=0,wReturn=0;
+ currentPaybacks.forEach(row=>{
+  const qA=Number(row["馬複組番1"]),qB=Number(row["馬複組番2"]),qPay=Number(row["馬複払戻金（円）"])||0;
+  if(qA>0&&qB>0&&qPay>0){
+   const qKey=key(qA,qB);
+   pairs.forEach(p=>{if(key(...p)===qKey)qReturn+=qPay;});
+  }
+  for(let i=1;i<=3;i++){
+   const a=Number(row["ワイド組番"+i+"馬番1"]),b=Number(row["ワイド組番"+i+"馬番2"]),pay=Number(row["ワイド払戻金"+i+"（円）"])||0;
+   if(a>0&&b>0&&pay>0){
+    const winningKey=key(a,b);
+    pairs.forEach(p=>{if(key(...p)===winningKey)wReturn+=pay;});
+   }
+  }
+ });
  const fmt=n=>Math.round(n).toLocaleString("ja-JP");
- return "<h3>⑧ 馬連・ワイド払戻検証（100円×2点）</h3>"+
+ return "<h3>⑨ 馬連・ワイド払戻検証（100円×2点）</h3>"+
   "<p>購入想定："+top[0].number+"-"+top[1].number+" ／ "+top[0].number+"-"+top[2].number+"（計200円）</p>"+
   "<table><tr><th>券種</th><th>払戻</th><th>回収率</th></tr>"+
   "<tr><td>馬連</td><td>"+fmt(qReturn)+"円</td><td>"+(qReturn/200*100).toFixed(1)+"%</td></tr>"+
@@ -597,18 +804,22 @@ style:h.pace
 
 );
 const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
+savePredictionSnapshot(predictionRows);
 // 着順が判明した馬だけを照合するが、AI予想順位は全出走馬中の順位を維持する。
 const actualRows=getFinishedPredictionRows(predictionRows);
 const completeFinishData=hasCompleteFinishData(predictionRows);
 const historyHtml = completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
   ? saveRaceHistoryAndRender(predictionRows, actualRows)
   : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
-const paybackTop3 = racePayback ? [
-  Number(racePayback["３連単組番馬番1"]),
-  Number(racePayback["３連単組番馬番2"]),
-  Number(racePayback["３連単組番馬番3"])
+const currentPaybacks=getCurrentRacePaybacks();
+const currentPayback=currentPaybacks?.length===1?currentPaybacks[0]:null;
+const paybackTop3 = currentPayback ? [
+  Number(currentPayback["３連単組番馬番1"]),
+  Number(currentPayback["３連単組番馬番2"]),
+  Number(currentPayback["３連単組番馬番3"])
 ] : [];
 const hasPaybackTop3 = paybackTop3.length===3 && paybackTop3.every(n=>Number.isInteger(n)&&n>0);
+const hasMultiplePaybackRows=!!(currentPaybacks&&currentPaybacks.length>1);
 const comparison=actualRows.length>=2
   ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
     (completeFinishData
@@ -616,25 +827,27 @@ const comparison=actualRows.length>=2
       : "<p class='small'>着順が確認できた"+actualRows.length+"頭のみ表示しています。着順不明の馬が残っているため、AI順位は全出走馬中の順位を維持し、検証履歴には保存していません。</p>")+
     "<table><tr><th>実着順</th><th>馬名</th><th>AI予想</th><th>順位差</th></tr>"+
     actualRows.slice().sort((a,b)=>a.finish-b.finish).map(h=>
-      "<tr><td>"+h.finish+"着</td><td>"+h.name+"</td><td>"+h.predictedRank+"位</td><td>"+(h.predictedRank-h.finish>0?"+":"")+(h.predictedRank-h.finish)+"</td></tr>"
+      "<tr><td>"+h.finish+"着</td><td>"+escapeHTML(h.name)+"</td><td>"+h.predictedRank+"位</td><td>"+(h.predictedRank-h.finish>0?"+":"")+(h.predictedRank-h.finish)+"</td></tr>"
     ).join("")+"</table>"+
-    "<p class='result'>実際の1着馬："+(actualRows.find(h=>h.finish===1)?.name||"不明")+
+    "<p class='result'>実際の1着馬："+escapeHTML(actualRows.find(h=>h.finish===1)?.name||"不明")+
     " ／ AI予想順位："+(actualRows.find(h=>h.finish===1)?.predictedRank||"不明")+"位</p>"+
     "<p>AI予想上位3頭のうち実際に3着以内に入った頭数："+actualRows.filter(h=>h.predictedRank<=3&&h.finish<=3).length+"頭</p>"
   : hasPaybackTop3
     ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
       "<p>払戻CSVの3連単確定順から、1～3着を照合しています。</p>"+
       "<table><tr><th>実着順</th><th>馬番・馬名</th><th>AI予想順位</th></tr>"+
-      paybackTop3.map((num,i)=>{const h=predictionRows.find(x=>Number(x.number)===num);return "<tr><td>"+(i+1)+"着</td><td>"+num+"番："+(h?h.name:"馬情報なし")+"</td><td>"+(h?h.predictedRank+"位":"—")+"</td></tr>";}).join("")+
+      paybackTop3.map((num,i)=>{const h=predictionRows.find(x=>Number(x.number)===num);return "<tr><td>"+(i+1)+"着</td><td>"+num+"番："+(h?escapeHTML(h.name):"馬情報なし")+"</td><td>"+(h?h.predictedRank+"位":"—")+"</td></tr>";}).join("")+
       "</table><p class='small'>払戻CSVに記録された3連単の着順を利用しています。全頭の着順評価には結果入りhorselistが必要です。</p>"
-    : "<h3>⑥ 予想と実際の着順の照合</h3><p>選択したCSVには確定着順がありません。結果入りhorselist、または3連単結果が記録された払戻CSVを読み込んでください。</p>";
+    : hasMultiplePaybackRows
+      ? "<h3>⑥ 予想と実際の着順の照合</h3><p>払戻CSVに複数の3連単組番があります。同着等の可能性があるため、結果入りhorselistで着順を照合してください。</p>"
+      : "<h3>⑥ 予想と実際の着順の照合</h3><p>選択したCSVには確定着順がありません。結果入りhorselist、または3連単結果が記録された払戻CSVを読み込んでください。</p>";
 document.getElementById("result").innerHTML=
-"<p>"+raceType+" "+document.getElementById("place").value+
-" "+document.getElementById("race").value+"R</p>"+
-(raceContext?"<p class='small'>開催日："+raceContext.date+" ／ 距離："+(raceContext.distance||"未取得")+"m ／ 天候："+(raceContext.weather||"未取得")+" ／ 馬場："+(raceContext.track||"未取得")+"</p>":"")+
+"<p>"+raceType+" "+escapeHTML(document.getElementById("place").value)+
+" "+escapeHTML(document.getElementById("race").value)+"R</p>"+
+(raceContext?"<p class='small'>開催日："+escapeHTML(raceContext.date)+" ／ 距離："+escapeHTML(raceContext.distance||"未取得")+"m ／ 天候："+escapeHTML(raceContext.weather||"未取得")+" ／ 馬場："+escapeHTML(raceContext.track||"未取得")+"</p>":"")+
 "<table class='prediction-table'><tr><th>順位</th><th>馬名</th><th>評価点</th><th>評価根拠</th></tr>"+
-predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,d])=>label+" "+Number(d.score).toFixed(2)+(d.starts!==null&&d.starts!==undefined?"（"+d.starts+"走）":"")).join("／");return "<tr><td>"+h.predictedRank+"</td><td>"+h.name+"</td><td>"+h.score.toFixed(2)+"</td><td>"+(detail||h.evaluation||"評価")+"</td></tr>";}).join("")+"</table>"+
-"<p class='result'>1位候補："+sorted[0].name+"</p>"+
+predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,d])=>label+" "+Number(d.score).toFixed(2)+(d.starts!==null&&d.starts!==undefined?"（"+d.starts+"走）":"")).join("／");return "<tr><td>"+h.predictedRank+"</td><td>"+escapeHTML(h.name)+"</td><td>"+Number(h.score).toFixed(2)+"</td><td>"+escapeHTML(detail||h.evaluation||"評価")+"</td></tr>";}).join("")+"</table>"+
+"<p class='result'>1位候補："+escapeHTML(sorted[0].name)+"</p>"+
 "<p>評価に使用した実績データ："+predictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+predictionRows.length+"頭</p>"+
 "<p class='small'>穴馬判定は当日オッズ・人気データを取り込んでから対応します。現時点では最低評価馬を穴馬とは判定しません。</p>"+
 comparison+historyHtml+buildPairReturnSummary(predictionRows);
@@ -645,6 +858,12 @@ comparison+historyHtml+buildPairReturnSummary(predictionRows);
 <script>
 // 起動時に既存の検証履歴だけを表示する（予想計算・保存データの変更は行わない）
 document.addEventListener("DOMContentLoaded", function () {
+  restoreDraft();
+  renderPredictionHistory();
+  ["place","race","raceDate"].forEach(id=>{
+    const field=document.getElementById(id);
+    if(field)field.addEventListener("input",()=>{racePaybacks=[];raceContext=null;saveDraft();});
+  });
   const result = document.getElementById("result");
   if (!result) return;
   try {

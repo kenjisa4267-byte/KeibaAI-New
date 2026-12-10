@@ -1,0 +1,39 @@
+name: App static checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [app-completion]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax in HTML and app scripts
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const { spawnSync } = require("node:child_process");
+          const html = fs.readFileSync("index.html", "utf8");
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+            .map(match => match[1]).filter(source => source.trim());
+          if (!scripts.length) throw new Error("No inline JavaScript blocks found");
+          const files = [...scripts, fs.readFileSync("keiba-csv.js", "utf8"), fs.readFileSync("keiba-ai-v2.js", "utf8")];
+          files.forEach((source, index) => {
+            const file = "/tmp/keiba-script-" + index + ".js";
+            fs.writeFileSync(file, source);
+            const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+            if (result.status !== 0) {
+              process.stderr.write(result.stderr || result.stdout);
+              process.exit(result.status || 1);
+            }
+          });
+          console.log("Syntax check passed for " + files.length + " JavaScript blocks/files.");
+          NODE
+      - name: Run CSV importer tests
+        run: node --test tests/csv-importer.test.js

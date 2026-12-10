@@ -7,7 +7,7 @@ const csvContext = { window: {}, TextDecoder };
 vm.runInNewContext(csvSource, csvContext);
 const api = csvContext.window.KeibaCSV;
 
-assert.equal(api.version, "1.3");
+assert.equal(api.version, "1.5");
 assert.equal(api.classify("202611_horselist.csv"), "horselist");
 assert.equal(api.classify("202611_horselist_result.csv"), "result");
 assert.equal(api.classify("202611_result-horselist.csv"), "result");
@@ -28,10 +28,10 @@ assert.equal(records[1]["着順"], "2");
     arrayBuffer: async () => Buffer.from(content, "utf8")
   });
   const imported = await api.importFiles([
-    makeFile("202611_horselist.csv", "馬名,着順\n馬A,1"),
-    makeFile("202611_horselist_result.csv", "馬名,着順\n馬B,2"),
-    makeFile("202611_racelist.csv", "競馬場,レース番号\n浦和,1"),
-    makeFile("202611_payback.csv", "競馬場,レース番号\n浦和,1")
+    makeFile("202611_horselist.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n浦和,20261101,1,1,馬A,1"),
+    makeFile("202611_horselist_result.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n浦和,20261101,1,2,馬B,2"),
+    makeFile("202611_racelist.csv", "競馬場,競走年月日,レース番号\n浦和,20261101,1"),
+    makeFile("202611_payback.csv", "競馬場,競走年月日,レース番号\n浦和,20261101,1")
   ]);
   assert.equal(imported.horses.length, 1);
   assert.equal(imported.resultHorses.length, 1);
@@ -169,6 +169,20 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(savedHistory[0].horseDetails[0].name, "馬B", "re-saving stores the latest result");
   console.log("PASS: same-race history replacement and legacy-key deduplication.");
 
+
+  const escapeStart = html.indexOf("function escapeHTML(value){");
+  const escapeEnd = html.indexOf("function saveDraft(){", escapeStart);
+  assert.ok(escapeStart >= 0 && escapeEnd > escapeStart, "HTML escaping helper exists");
+  const escapeContext = {};
+  vm.runInNewContext(html.slice(escapeStart, escapeEnd), escapeContext);
+  assert.equal(
+    vm.runInNewContext('escapeHTML("<img src=x onerror=alert(1)>")', escapeContext),
+    "&lt;img src=x onerror=alert(1)&gt;",
+    "untrusted text is escaped before insertion into HTML"
+  );
+  assert.ok(html.includes('escapeHTML(h.name)'), "horse names are escaped in result tables");
+  assert.ok(html.includes('escapeHTML(x.place)'), "CSV venue names are escaped in race selector options");
+
   const inlineScripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(match => !/\bsrc\s*=/.test(match[1]))
     .map(match => match[2])
@@ -187,20 +201,54 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(recordStats.stats.seconds, 3);
   assert.equal(recordStats.stats.thirds, 5);
 
-  const payoutStart = html.indexOf("function buildPairReturnSummary(rows){");
+  const payoutStart = html.indexOf("function getCurrentRacePaybacks(){");
   const payoutEnd = html.indexOf("function predict(){", payoutStart);
-  assert.ok(payoutStart >= 0 && payoutEnd > payoutStart, "payout calculator exists");
+  assert.ok(payoutStart >= 0 && payoutEnd > payoutStart, "race-specific payout matching and calculator exist");
   const payoutSource = html.slice(payoutStart, payoutEnd);
-  const payoutContext = { racePayback: {
-    "馬複組番1": 1, "馬複組番2": 2, "馬複払戻金（円）": 500,
-    "ワイド組番1馬番1": 1, "ワイド組番1馬番2": 2, "ワイド払戻金1（円）": 300,
-    "ワイド組番2馬番1": 1, "ワイド組番2馬番2": 3, "ワイド払戻金2（円）": 200,
-    "ワイド組番3馬番1": 2, "ワイド組番3馬番2": 3, "ワイド払戻金3（円）": 100
-  }};
+  const payoutContext = {
+    document: { getElementById: id => ({ value: id === "place" ? "水沢" : id === "race" ? "3" : "20261101" }) },
+    racePaybacks: [
+      {
+        "競馬場":"水沢","競走年月日":"20261101","レース番号":"3",
+        "馬複組番1":1,"馬複組番2":2,"馬複払戻金（円）":500,
+        "ワイド組番1馬番1":1,"ワイド組番1馬番2":2,"ワイド払戻金1（円）":300
+      },
+      {
+        "競馬場":"水沢","競走年月日":"20261101","レース番号":"3",
+        "馬複組番1":1,"馬複組番2":3,"馬複払戻金（円）":700,
+        "ワイド組番1馬番1":1,"ワイド組番1馬番2":3,"ワイド払戻金1（円）":400
+      }
+    ],
+    raceContext: { place:"水沢", race:"3", date:"20261101" }
+  };
   vm.runInNewContext(payoutSource, payoutContext);
   const payoutHtml = vm.runInNewContext("buildPairReturnSummary([{predictedRank:1,number:1},{predictedRank:2,number:2},{predictedRank:3,number:3}])", payoutContext);
-  assert.ok(payoutHtml.includes("500円"));
-  assert.ok(payoutHtml.includes("250.0%"));
+  assert.ok(payoutHtml.includes("1,200円"), "quinella payouts aggregate across distinct payout rows");
+  assert.ok(payoutHtml.includes("600.0%"), "quinella return rate uses the two-ticket stake");
+  assert.ok(payoutHtml.includes("700円"), "wide payouts aggregate across distinct payout rows");
+  assert.ok(payoutHtml.includes("350.0%"), "wide return rate uses the two-ticket stake");
+  payoutContext.document.getElementById = id => ({ value: id === "place" ? "浦和" : id === "race" ? "3" : "20261101" });
+  assert.equal(vm.runInNewContext("getCurrentRacePaybacks()", payoutContext), null, "payout rows from another venue must not leak into the selected race");
+  const backupStart = html.indexOf("function normalizeBackupPayload(data){");
+  const backupEnd = html.indexOf("function importAppBackup(){", backupStart);
+  assert.ok(backupStart >= 0 && backupEnd > backupStart, "backup validator exists");
+  const backupContext = {};
+  vm.runInNewContext(html.slice(backupStart, backupEnd), backupContext);
+  const validBackup = {
+    format:"KEIBA_AI_BACKUP", version:1,
+    draft:{horses:[{name:"馬A",ability:7}],raceType:"JRA",place:"東京",race:"11",raceDate:"20261128",raceContext:null},
+    predictions:[{key:"東京|20261128|11",label:"JRA 東京 11R",savedAt:"2026-11-28T10:00:00.000Z",horses:[{name:"馬A",breakdown:{}}]}],
+    validations:[{key:"東京|20261128|11",label:"JRA 東京 11R",savedAt:"2026-11-28T10:00:00.000Z",winnerHit:true,top3Hits:3,rankError:0.5,horseDetails:[{name:"馬A",breakdown:{}}]}]
+  };
+  const normalizedBackup = backupContext.normalizeBackupPayload(validBackup);
+  assert.equal(normalizedBackup.predictions.length, 1, "valid prediction history is accepted");
+  assert.equal(normalizedBackup.validations.length, 1, "valid validation history is accepted");
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,predictions:[{key:"bad",label:"bad",savedAt:"not-a-date",horses:[]}]}), /予想履歴に不正なデータ/);
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,draft:{horses:[{name:""}]}}), /保存中のレースデータ/);
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,validations:[{key:"bad"}]}), /検証履歴に不正なデータ/);
+  const oversizedBackup = {...validBackup,predictions:Array.from({length:101},(_,i)=>({...validBackup.predictions[0],key:"k"+i}))};
+  assert.equal(backupContext.normalizeBackupPayload(oversizedBackup).predictions.length, 100, "restored history is capped at 100 records");
+
   assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
   assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));

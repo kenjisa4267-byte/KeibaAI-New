@@ -1,17 +1,28 @@
-/* KEIBA AI CSV importer v1.2 - result files and Ban'ei exclusion */
+/* KEIBA AI CSV importer v1.5 - strict quote validation, result files, and Ban'ei exclusion */
 (function(){
 "use strict";
 function parseCSV(text){
  text=String(text||"").replace(/^\uFEFF/,"");
- const rows=[];let row=[],cell="",quoted=false;
+ const rows=[];let row=[],cell="",quoted=false,afterQuote=false;
  for(let i=0;i<text.length;i++){
   const c=text[i],n=text[i+1];
-  if(quoted){if(c==='"'&&n==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}
-  else if(c==='"')quoted=true;
-  else if(c===","){row.push(cell.trim());cell="";}
+  if(quoted){
+   if(c==='"'&&n==='"'){cell+='"';i++;}
+   else if(c==='"'){quoted=false;afterQuote=true;}
+   else cell+=c;
+  }else if(afterQuote){
+   if(c===","){row.push(cell.trim());cell="";afterQuote=false;}
+   else if(c==="\n"){row.push(cell.trim());rows.push(row);row=[];cell="";afterQuote=false;}
+   else if(c==="\r"||c===" "||c==="\t")continue;
+   else throw new Error("CSVの閉じ引用符の後に不正な文字があります。");
+  }else if(c==='"'){
+   if(cell.length)throw new Error("CSVの引用符の位置が正しくありません。");
+   quoted=true;
+  }else if(c===","){row.push(cell.trim());cell="";}
   else if(c==="\n"){row.push(cell.trim());rows.push(row);row=[];cell="";}
   else if(c!=="\r")cell+=c;
  }
+ if(quoted)throw new Error("CSVの引用符が閉じられていません。");
  if(cell.length||row.length){row.push(cell.trim());rows.push(row);}
  return rows.filter(r=>r.some(v=>v!==""));
 }
@@ -40,8 +51,11 @@ function normalized(value){
 function rowKey(row,type){
  const get=(...names)=>{for(const name of names){const value=normalized(row[name]);if(value)return value;}return "";};
  const venue=get("競馬場"),date=get("競走年月日"),race=get("レース番号");
+ // 必須キーが欠けた行を部分キーで統合すると、別レース・別馬のデータを誤結合する。
+ if(!venue||!date||!race)return "";
  if(type==="racelist"||type==="payback")return [venue,date,race].join("|");
  const horse=get("馬番","馬名");
+ if(!horse)return "";
  return [venue,date,race,horse].join("|");
 }
 function mergeRecords(records,type){
@@ -57,6 +71,16 @@ function mergeRecords(records,type){
  }
  return Array.from(map.values());
 }
+function deduplicatePaybacks(records){
+ const seen=new Set(),out=[];
+ for(const row of records){
+  const signature=JSON.stringify(Object.keys(row).sort().map(key=>[key,row[key]]));
+  if(seen.has(signature))continue;
+  seen.add(signature);
+  out.push(row);
+ }
+ return out;
+}
 async function importFiles(files){
  const out={horses:[],resultHorses:[],races:[],paybacks:[],counts:{}};
  const buckets={horselist:out.horses,result:out.resultHorses,racelist:out.races,payback:out.paybacks};
@@ -70,8 +94,9 @@ async function importFiles(files){
  out.horses=mergeRecords(out.horses,"horselist");
  out.resultHorses=mergeRecords(out.resultHorses,"result");
  out.races=mergeRecords(out.races,"racelist");
- out.paybacks=mergeRecords(out.paybacks,"payback");
+ // 同一レースに複数の払戻行（同着等）があるため、レース単位では統合せず完全一致行だけを除く。
+ out.paybacks=deduplicatePaybacks(out.paybacks);
  return out;
 }
-window.KeibaCSV={version:"1.3",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
+window.KeibaCSV={version:"1.5",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
 })();
