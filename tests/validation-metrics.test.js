@@ -60,6 +60,11 @@ test("winner hit uses horse number when names are duplicated", () => {
   assert.equal(getHistory()[0].winnerHit, false);
 });
 
+test("validation CSV keeps the actual top-three count column aligned on horse rows", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes('["馬別",x.label,x.savedAt,x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||""'));
+});
+
 test("recent history shows the actual top-three denominator for short fields", () => {
   const { context } = makeContext();
   const rendered = context.renderRaceHistory([
