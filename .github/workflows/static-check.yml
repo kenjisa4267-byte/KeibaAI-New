@@ -2,9 +2,9 @@ name: App static checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, app-completion]
   push:
-    branches: [app-completion]
+    branches: [app-completion, app-completion-mainline-weights]
 
 jobs:
   checks:
@@ -36,4 +36,4 @@ jobs:
           console.log("Syntax check passed for " + files.length + " JavaScript blocks/files.");
           NODE
       - name: Run CSV importer tests
-        run: node --test tests/csv-importer.test.js
+        run: node --test tests/*.test.js
