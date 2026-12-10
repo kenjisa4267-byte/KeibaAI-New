@@ -305,9 +305,14 @@ function parseFinishValue(value){
   const rank=Number(match[1]);
   return Number.isSafeInteger(rank)?rank:null;
 }
-function isKnownNonFinisher(value){
+function getFinishStatus(value){
   const status=String(value??"").normalize("NFKC").replace(/[\s\u3000]/g,"").trim();
-  return ["取消","除外","競走除外","発走除外","中止","競走中止","失格","競走取止","取止"].includes(status);
+  if(["取消","除外","競走除外","発走除外","競走取止","取止"].includes(status))return "withdrawn";
+  if(["中止","競走中止","失格"].includes(status))return "non-finisher";
+  return "unknown";
+}
+function isKnownNonFinisher(value){
+  return getFinishStatus(value)!=="unknown";
 }
 async function importNARCSV(){
   racePaybacks=[];
@@ -455,7 +460,7 @@ async function importNARCSV(){
         jockeyName:String(field(h,"騎手名",15)||""), trainer:String(field(h,"調教師",19)||""),
         carriedWeight:Number.isFinite(weight)?weight:null,
         finish:Number.isFinite(finish)&&finish>0?finish:null,
-        finishStatus:Number.isFinite(finish)&&finish>0?"finished":(isKnownNonFinisher(finishRaw)?"non-finisher":"unknown")
+        finishStatus:Number.isFinite(finish)&&finish>0?"finished":getFinishStatus(finishRaw)
       });
     });
     if(!horses.length){ alert("対象レースは見つかりましたが、馬名を読み取れませんでした。"); return; }
@@ -837,7 +842,11 @@ function buildPairReturnSummary(rows){
 }
 function hasCompleteFinishData(predictionRows){
   return Array.isArray(predictionRows) && predictionRows.length>0 &&
-    predictionRows.every(h=>(Number.isFinite(Number(h.finish))&&Number(h.finish)>0)||h.finishStatus==="non-finisher");
+    predictionRows.every(h=>(Number.isFinite(Number(h.finish))&&Number(h.finish)>0)||h.finishStatus==="non-finisher"||h.finishStatus==="withdrawn");
+}
+function getActivePredictionRows(predictionRows){
+  return (predictionRows||[]).filter(h=>h.finishStatus!=="withdrawn")
+    .map((h,index)=>({...h,predictedRank:index+1}));
 }
 function getFinishedPredictionRows(predictionRows){
   return (predictionRows||[]).filter(h=>Number.isFinite(Number(h.finish))&&Number(h.finish)>0);
@@ -870,11 +879,12 @@ style:h.pace
 );
 const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
 savePredictionSnapshot(predictionRows);
-// 着順が判明した馬だけを照合するが、AI予想順位は全出走馬中の順位を維持する。
-const actualRows=getFinishedPredictionRows(predictionRows);
+// 取消・除外馬を予想対象から外して順位を詰め、競走中止・失格馬は出走馬として残す。
+const activePredictionRows=getActivePredictionRows(predictionRows);
+const actualRows=getFinishedPredictionRows(activePredictionRows);
 const completeFinishData=hasCompleteFinishData(predictionRows);
 const historyHtml = completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
-  ? saveRaceHistoryAndRender(predictionRows, actualRows)
+  ? saveRaceHistoryAndRender(activePredictionRows, actualRows)
   : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
 const currentPaybacks=getCurrentRacePaybacks();
 const currentPayback=currentPaybacks?.length===1?currentPaybacks[0]:null;
