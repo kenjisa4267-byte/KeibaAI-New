@@ -70,7 +70,7 @@ test("top-three coverage uses the number of actual top-three finishers", () => {
   const rendered = context.renderRaceHistory([
     { count: 5, actualTop3Count: 4, top3Hits: 3, winnerHit: true, rankError: 1.5 }
   ]);
-  assert.ok(rendered.includes("50.0%"));
+  assert.ok(rendered.includes("75.0%"));
 });
 
 test("legacy history without actualTop3Count retains a safe denominator fallback", () => {
