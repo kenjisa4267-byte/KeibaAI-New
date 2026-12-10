@@ -777,7 +777,7 @@ function exportRaceHistory() {
     const rows = [["データ種別","レース","保存日時","出走頭数","着順確定頭数","実際の3着以内頭数","距離","天候","馬場","レース名","AI1位的中","上位3頭の3着以内頭数","平均順位誤差","枠番","馬番","馬名","騎手名","負担重量","AI予想順位","実着順","順位差","評価点","全成績評価","競馬場成績評価","距離成績評価","騎手成績評価","実績データ項目数","実績出走回数"]];
     history.forEach(x => {
       rows.push(["レース集計",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"",x.winnerHit ? "的中" : "不的中",x.top3Hits,x.rankError,"","","","","","","","","",""]);
-      (x.horseDetails || []).forEach(h => rows.push(["馬別",x.label,x.savedAt,x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"","","","",h.gate,h.number,h.name,h.jockeyName,h.carriedWeight,h.predictedRank,h.actualFinish,h.rankDifference,h.score,h.breakdown["全成績"]?.score ?? "",h.breakdown["競馬場成績"]?.score ?? "",h.breakdown["距離成績"]?.score ?? "",h.breakdown["騎手成績"]?.score ?? "",h.dataCoverage,h.startsUsed]));
+      (x.horseDetails || []).forEach(h => rows.push(["馬別",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"","","","",h.gate,h.number,h.name,h.jockeyName,h.carriedWeight,h.predictedRank,h.actualFinish,h.rankDifference,h.score,h.breakdown["全成績"]?.score ?? "",h.breakdown["競馬場成績"]?.score ?? "",h.breakdown["距離成績"]?.score ?? "",h.breakdown["騎手成績"]?.score ?? "",h.dataCoverage,h.startsUsed]));
     });
     const csv = String.fromCharCode(0xFEFF) + rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(",")).join(String.fromCharCode(13,10));
     const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
