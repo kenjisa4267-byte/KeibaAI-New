@@ -135,13 +135,19 @@ test("finish rank parser excludes non-finish statuses and malformed decimals", (
   }
 });
 
-test("known non-finisher statuses are classified explicitly", () => {
-  for (const status of ["取消", "除外", "競走除外", "発走除外", "中止", "競走中止", "失格", "競走取止", "取止"]) {
-    assert.equal(finishContext.isKnownNonFinisher(status), true, status);
+test("withdrawals and non-finishers are classified separately", () => {
+  for (const status of ["取消", "除外", "競走除外", "発走除外", "競走取止", "取止"]) {
+    assert.equal(finishContext.getFinishStatus(status), "withdrawn", status);
+  }
+  for (const status of ["中止", "競走中止", "失格"]) {
+    assert.equal(finishContext.getFinishStatus(status), "non-finisher", status);
   }
   for (const status of ["", "未確定", "1着", "4着"]) {
-    assert.equal(finishContext.isKnownNonFinisher(status), false, status);
+    assert.equal(finishContext.getFinishStatus(status), "unknown", status);
   }
+  assert.equal(finishContext.isKnownNonFinisher("取消"), true);
+  assert.equal(finishContext.isKnownNonFinisher("競走中止"), true);
+  assert.equal(finishContext.isKnownNonFinisher("未確定"), false);
 });
 
 const completenessStart = html.indexOf("function hasCompleteFinishData(");
@@ -164,4 +170,31 @@ test("a blank or unknown finish status still blocks race validation", () => {
     { finish: 2, finishStatus: "finished" },
     { finish: null, finishStatus: "unknown" }
   ]), false);
+});
+
+const activeStart = html.indexOf("function getActivePredictionRows(");
+const activeEnd = html.indexOf("function getFinishedPredictionRows(", activeStart);
+assert.ok(activeStart >= 0 && activeEnd > activeStart, "active prediction helper exists");
+const activeContext = {};
+vm.runInNewContext(html.slice(activeStart, activeEnd), activeContext);
+
+test("withdrawn horses are removed and remaining prediction ranks are compacted", () => {
+  const rows = activeContext.getActivePredictionRows([
+    { name: "取消馬", finishStatus: "withdrawn", predictedRank: 1 },
+    { name: "出走馬A", finishStatus: "finished", predictedRank: 2 },
+    { name: "競走中止馬", finishStatus: "non-finisher", predictedRank: 3 },
+    { name: "出走馬B", finishStatus: "finished", predictedRank: 4 }
+  ]);
+  assert.deepEqual(rows.map(h => [h.name, h.predictedRank]), [
+    ["出走馬A", 1], ["競走中止馬", 2], ["出走馬B", 3]
+  ]);
+});
+
+test("explicit withdrawals and non-finishers both allow complete race-status validation", () => {
+  assert.equal(completenessContext.hasCompleteFinishData([
+    { finish: 1, finishStatus: "finished" },
+    { finish: 2, finishStatus: "finished" },
+    { finish: null, finishStatus: "withdrawn" },
+    { finish: null, finishStatus: "non-finisher" }
+  ]), true);
 });
