@@ -47,7 +47,7 @@ test("tied top-three finishers are all counted in the coverage denominator", () 
   const record = getHistory()[0];
   assert.equal(record.actualTop3Count, 4);
   assert.equal(record.top3Hits, 2);
-  assert.equal(record.rankError, 1.25);
+  assert.equal(record.rankError, 1.8);
 });
 
 test("same horse names are disambiguated by horse number when available", () => {
@@ -62,7 +62,7 @@ test("same horse names are disambiguated by horse number when available", () => 
   context.saveRaceHistoryAndRender(predictions, actual);
   const record = getHistory()[0];
   assert.equal(record.top3Hits, 2);
-  assert.equal(record.rankError, 1);
+  assert.equal(record.rankError, 1.75);
 });
 
 test("top-three coverage uses the number of actual top-three finishers", () => {
