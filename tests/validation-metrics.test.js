@@ -1,0 +1,82 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const start = html.indexOf("function saveRaceHistoryAndRender(");
+const end = html.indexOf("function exportRaceHistory()", start);
+assert.ok(start >= 0 && end > start, "validation metric functions exist");
+const source = html.slice(start, end);
+
+function makeContext() {
+  let stored = "[]";
+  const context = {
+    document: { getElementById: id => ({ value: id === "place" ? "東京" : id === "race" ? "11" : "20261201" }) },
+    localStorage: {
+      getItem: () => stored,
+      setItem: (_key, value) => { stored = value; }
+    },
+    KEIBA_HISTORY_KEY: "keibaAI.raceHistory.v1",
+    raceType: "JRA",
+    raceContext: {},
+    syncRaceTypeWithVenue: () => {},
+    escapeHTML: value => String(value),
+    renderRaceHistory: rows => "history:" + rows.length
+  };
+  vm.runInNewContext(source, context);
+  return {
+    context,
+    getHistory: () => JSON.parse(stored)
+  };
+}
+
+test("tied top-three finishers are all counted in the coverage denominator", () => {
+  const { context, getHistory } = makeContext();
+  const predictions = [
+    { name: "同名馬", number: 1, predictedRank: 1, finish: 5, score: 9 },
+    { name: "同名馬", number: 2, predictedRank: 2, finish: 1, score: 8 },
+    { name: "馬C", number: 3, predictedRank: 3, finish: 2, score: 7 },
+    { name: "馬D", number: 4, predictedRank: 4, finish: 3, score: 6 },
+    { name: "馬E", number: 5, predictedRank: 5, finish: 3, score: 5 }
+  ];
+  const actual = predictions.filter(h => h.finish > 0);
+  context.saveRaceHistoryAndRender(predictions, actual);
+  const record = getHistory()[0];
+  assert.equal(record.actualTop3Count, 4);
+  assert.equal(record.top3Hits, 3);
+  assert.equal(record.rankError, 1.5);
+});
+
+test("same horse names are disambiguated by horse number when available", () => {
+  const { context, getHistory } = makeContext();
+  const predictions = [
+    { name: "同名馬", number: 1, predictedRank: 1, finish: 5, score: 9 },
+    { name: "同名馬", number: 2, predictedRank: 2, finish: 1, score: 8 },
+    { name: "馬C", number: 3, predictedRank: 3, finish: 2, score: 7 },
+    { name: "馬D", number: 4, predictedRank: 4, finish: 3, score: 6 }
+  ];
+  const actual = predictions.filter(h => h.finish > 0);
+  context.saveRaceHistoryAndRender(predictions, actual);
+  const record = getHistory()[0];
+  assert.equal(record.top3Hits, 2);
+  assert.equal(record.rankError, 1);
+});
+
+test("top-three coverage uses the number of actual top-three finishers", () => {
+  const { context } = makeContext();
+  const rendered = context.renderRaceHistory([
+    { count: 5, actualTop3Count: 4, top3Hits: 3, winnerHit: true, rankError: 1.5 }
+  ]);
+  assert.ok(rendered.includes("75.0%"));
+});
+
+test("legacy history without actualTop3Count retains a safe denominator fallback", () => {
+  const { context } = makeContext();
+  const rendered = context.renderRaceHistory([
+    { count: 2, top3Hits: 2, winnerHit: true, rankError: 0 }
+  ]);
+  assert.ok(rendered.includes("100.0%"));
+});
