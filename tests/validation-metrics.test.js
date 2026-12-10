@@ -73,7 +73,7 @@ test("either horse in a dead heat for first is counted as the predicted winner",
 
 test("validation CSV keeps the actual top-three count column aligned on horse rows", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  assert.ok(html.includes('["馬別",x.label,x.savedAt,x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||""'));
+  assert.ok(html.includes('["馬別",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||""'));
 });
 
 test("recent history shows the actual top-three denominator for short fields", () => {
