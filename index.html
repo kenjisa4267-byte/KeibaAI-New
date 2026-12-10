@@ -737,7 +737,7 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
       if (normalizedKey) deduped.set(normalizedKey, {...x, key: normalizedKey});
     });
     history = Array.from(deduped.values());
-    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt, count: actualRows.length, actualTop3Count: actualTop3.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(predictedWinner && actualWinners.some(winner => sameHorse(winner, predictedWinner))), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
+    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt, count: predictionRows.length, finishedCount: actualRows.length, actualTop3Count: actualTop3.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(predictedWinner && actualWinners.some(winner => sameHorse(winner, predictedWinner))), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
     const oldIndex = history.findIndex(x => x.key === key);
     if (oldIndex >= 0) history.splice(oldIndex, 1);
     history.push(record);
@@ -774,9 +774,9 @@ function exportRaceHistory() {
   try {
     const history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
     if (!history.length) { alert("保存する検証記録がありません。"); return; }
-    const rows = [["データ種別","レース","保存日時","出走頭数","実際の3着以内頭数","距離","天候","馬場","レース名","AI1位的中","上位3頭の3着以内頭数","平均順位誤差","枠番","馬番","馬名","騎手名","負担重量","AI予想順位","実着順","順位差","評価点","全成績評価","競馬場成績評価","距離成績評価","騎手成績評価","実績データ項目数","実績出走回数"]];
+    const rows = [["データ種別","レース","保存日時","出走頭数","着順確定頭数","実際の3着以内頭数","距離","天候","馬場","レース名","AI1位的中","上位3頭の3着以内頭数","平均順位誤差","枠番","馬番","馬名","騎手名","負担重量","AI予想順位","実着順","順位差","評価点","全成績評価","競馬場成績評価","距離成績評価","騎手成績評価","実績データ項目数","実績出走回数"]];
     history.forEach(x => {
-      rows.push(["レース集計",x.label,x.savedAt,x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"",x.winnerHit ? "的中" : "不的中",x.top3Hits,x.rankError,"","","","","","","","","",""]);
+      rows.push(["レース集計",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"",x.winnerHit ? "的中" : "不的中",x.top3Hits,x.rankError,"","","","","","","","","",""]);
       (x.horseDetails || []).forEach(h => rows.push(["馬別",x.label,x.savedAt,x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"","","","",h.gate,h.number,h.name,h.jockeyName,h.carriedWeight,h.predictedRank,h.actualFinish,h.rankDifference,h.score,h.breakdown["全成績"]?.score ?? "",h.breakdown["競馬場成績"]?.score ?? "",h.breakdown["距離成績"]?.score ?? "",h.breakdown["騎手成績"]?.score ?? "",h.dataCoverage,h.startsUsed]));
     });
     const csv = String.fromCharCode(0xFEFF) + rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(",")).join(String.fromCharCode(13,10));
@@ -878,10 +878,10 @@ style:h.pace
 
 );
 const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
-savePredictionSnapshot(predictionRows);
 // 取消・除外馬を予想対象から外して順位を詰め、競走中止・失格馬は出走馬として残す。
 const activePredictionRows=getActivePredictionRows(predictionRows);
 const actualRows=getFinishedPredictionRows(activePredictionRows);
+savePredictionSnapshot(activePredictionRows);
 const completeFinishData=hasCompleteFinishData(predictionRows);
 const historyHtml = completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
   ? saveRaceHistoryAndRender(activePredictionRows, actualRows)
@@ -898,7 +898,7 @@ const hasMultiplePaybackRows=!!(currentPaybacks&&currentPaybacks.length>1);
 const comparison=actualRows.length>=2
   ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
     (completeFinishData
-      ? "<p>結果入りhorselistの全"+predictionRows.length+"頭で比較しています。</p>"
+      ? "<p>取消・除外を除く出走馬"+activePredictionRows.length+"頭で比較しています。</p>"
       : "<p class='small'>着順が確認できた"+actualRows.length+"頭のみ表示しています。着順不明の馬が残っているため、AI順位は全出走馬中の順位を維持し、検証履歴には保存していません。</p>")+
     "<table><tr><th>実着順</th><th>馬名</th><th>AI予想</th><th>順位差</th></tr>"+
     actualRows.slice().sort((a,b)=>a.finish-b.finish).map(h=>
@@ -921,11 +921,11 @@ document.getElementById("result").innerHTML=
 " "+escapeHTML(document.getElementById("race").value)+"R</p>"+
 (raceContext?"<p class='small'>開催日："+escapeHTML(raceContext.date)+" ／ 距離："+escapeHTML(raceContext.distance||"未取得")+"m ／ 天候："+escapeHTML(raceContext.weather||"未取得")+" ／ 馬場："+escapeHTML(raceContext.track||"未取得")+"</p>":"")+
 "<table class='prediction-table'><tr><th>順位</th><th>馬名</th><th>評価点</th><th>評価根拠</th></tr>"+
-predictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,d])=>label+" "+Number(d.score).toFixed(2)+(d.starts!==null&&d.starts!==undefined?"（"+d.starts+"走）":"")).join("／");return "<tr><td>"+h.predictedRank+"</td><td>"+escapeHTML(h.name)+"</td><td>"+Number(h.score).toFixed(2)+"</td><td>"+escapeHTML(detail||h.evaluation||"評価")+"</td></tr>";}).join("")+"</table>"+
-"<p class='result'>1位候補："+escapeHTML(sorted[0].name)+"</p>"+
-"<p>評価に使用した実績データ："+predictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+predictionRows.length+"頭</p>"+
+activePredictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([label,d])=>label+" "+Number(d.score).toFixed(2)+(d.starts!==null&&d.starts!==undefined?"（"+d.starts+"走）":"")).join("／");return "<tr><td>"+h.predictedRank+"</td><td>"+escapeHTML(h.name)+"</td><td>"+Number(h.score).toFixed(2)+"</td><td>"+escapeHTML(detail||h.evaluation||"評価")+"</td></tr>";}).join("")+"</table>"+
+"<p class='result'>1位候補："+escapeHTML(activePredictionRows[0]?.name||"該当なし")+"</p>"+
+"<p>評価に使用した実績データ："+activePredictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+activePredictionRows.length+"頭</p>"+
 "<p class='small'>穴馬判定は当日オッズ・人気データを取り込んでから対応します。現時点では最低評価馬を穴馬とは判定しません。</p>"+
-comparison+historyHtml+buildPairReturnSummary(predictionRows);
+comparison+historyHtml+buildPairReturnSummary(activePredictionRows);
 }
 </script>
 <script src="keiba-csv.js"></script>
