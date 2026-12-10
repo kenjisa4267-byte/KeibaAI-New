@@ -50,6 +50,24 @@ test("tied top-three finishers are all counted in the coverage denominator", () 
   assert.equal(record.rankError, 1.8);
 });
 
+test("winner hit uses horse number when names are duplicated", () => {
+  const { context, getHistory } = makeContext();
+  const predictions = [
+    { name: "同名馬", number: 1, predictedRank: 1, finish: 2, score: 9 },
+    { name: "同名馬", number: 2, predictedRank: 2, finish: 1, score: 8 }
+  ];
+  context.saveRaceHistoryAndRender(predictions, predictions);
+  assert.equal(getHistory()[0].winnerHit, false);
+});
+
+test("recent history shows the actual top-three denominator for short fields", () => {
+  const { context } = makeContext();
+  const rendered = context.renderRaceHistory([
+    { label: "2頭立て", count: 2, actualTop3Count: 2, top3Hits: 2, winnerHit: true, rankError: 0 }
+  ]);
+  assert.ok(rendered.includes("2/2"));
+});
+
 test("same horse names are disambiguated by horse number when available", () => {
   const { context, getHistory } = makeContext();
   const predictions = [
