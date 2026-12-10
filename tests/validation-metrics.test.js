@@ -134,3 +134,34 @@ test("finish rank parser excludes non-finish statuses and malformed decimals", (
     assert.equal(finishContext.parseFinishValue(status), null, status);
   }
 });
+
+test("known non-finisher statuses are classified explicitly", () => {
+  for (const status of ["取消", "除外", "競走除外", "発走除外", "中止", "競走中止", "失格", "競走取止", "取止"]) {
+    assert.equal(finishContext.isKnownNonFinisher(status), true, status);
+  }
+  for (const status of ["", "未確定", "1着", "4着"]) {
+    assert.equal(finishContext.isKnownNonFinisher(status), false, status);
+  }
+});
+
+const completenessStart = html.indexOf("function hasCompleteFinishData(");
+const completenessEnd = html.indexOf("function getFinishedPredictionRows(", completenessStart);
+assert.ok(completenessStart >= 0 && completenessEnd > completenessStart, "finish completeness function exists");
+const completenessContext = {};
+vm.runInNewContext(html.slice(completenessStart, completenessEnd), completenessContext);
+
+test("a race remains eligible when all non-finishers have explicit statuses", () => {
+  assert.equal(completenessContext.hasCompleteFinishData([
+    { finish: 1, finishStatus: "finished" },
+    { finish: 2, finishStatus: "finished" },
+    { finish: null, finishStatus: "non-finisher" }
+  ]), true);
+});
+
+test("a blank or unknown finish status still blocks race validation", () => {
+  assert.equal(completenessContext.hasCompleteFinishData([
+    { finish: 1, finishStatus: "finished" },
+    { finish: 2, finishStatus: "finished" },
+    { finish: null, finishStatus: "unknown" }
+  ]), false);
+});
