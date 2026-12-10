@@ -220,3 +220,9 @@ test("validation history separates starter count from classified finishers", () 
   assert.equal(record.finishedCount, 2);
   assert.equal(record.horseDetails.length, 3);
 });
+
+test("trifecta result matching uses active starters after withdrawal rank compaction", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes('paybackTop3.map((num,i)=>{const h=activePredictionRows.find(x=>Number(x.number)===num);'));
+  assert.ok(!html.includes('paybackTop3.map((num,i)=>{const h=predictionRows.find(x=>Number(x.number)===num);'));
+});
