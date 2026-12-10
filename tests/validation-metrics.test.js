@@ -80,3 +80,23 @@ test("legacy history without actualTop3Count retains a safe denominator fallback
   ]);
   assert.ok(rendered.includes("100.0%"));
 });
+
+const finishStart = html.indexOf("function parseFinishValue(");
+const finishEnd = html.indexOf("async function importNARCSV()", finishStart);
+assert.ok(finishStart >= 0 && finishEnd > finishStart, "finish rank parser exists");
+const finishContext = {};
+vm.runInNewContext(html.slice(finishStart, finishEnd), finishContext);
+
+test("finish rank parser accepts numeric ranks and tied-finish annotations", () => {
+  assert.equal(finishContext.parseFinishValue("1"), 1);
+  assert.equal(finishContext.parseFinishValue("1.0"), 1);
+  assert.equal(finishContext.parseFinishValue("2着"), 2);
+  assert.equal(finishContext.parseFinishValue("3（同着）"), 3);
+  assert.equal(finishContext.parseFinishValue("4 (降着)"), 4);
+});
+
+test("finish rank parser excludes non-finish statuses and malformed decimals", () => {
+  for (const status of ["", "取消", "除外", "中止", "競走中止", "失格", "1.5", "0", "-1"]) {
+    assert.equal(finishContext.parseFinishValue(status), null, status);
+  }
+});
