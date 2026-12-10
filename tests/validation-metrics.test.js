@@ -198,3 +198,25 @@ test("explicit withdrawals and non-finishers both allow complete race-status val
     { finish: null, finishStatus: "non-finisher" }
   ]), true);
 });
+
+test("withdrawn starters are excluded from payout ranking and displayed prediction rows", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes("buildPairReturnSummary(activePredictionRows)"));
+  assert.ok(html.includes("activePredictionRows.map(h=>{const detail="));
+  assert.ok(html.includes("savePredictionSnapshot(activePredictionRows)"));
+});
+
+test("validation history separates starter count from classified finishers", () => {
+  const { context, getHistory } = makeContext();
+  const starters = [
+    { name: "勝ち馬", number: 2, predictedRank: 1, finish: 1, finishStatus: "finished", score: 8 },
+    { name: "競走中止馬", number: 3, predictedRank: 2, finish: null, finishStatus: "non-finisher", score: 7 },
+    { name: "2着馬", number: 4, predictedRank: 3, finish: 2, finishStatus: "finished", score: 6 }
+  ];
+  const finishers = starters.filter(h => Number(h.finish) > 0);
+  context.saveRaceHistoryAndRender(starters, finishers);
+  const record = getHistory()[0];
+  assert.equal(record.count, 3);
+  assert.equal(record.finishedCount, 2);
+  assert.equal(record.horseDetails.length, 3);
+});
