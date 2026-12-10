@@ -911,7 +911,7 @@ const comparison=actualRows.length>=2
     ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
       "<p>払戻CSVの3連単確定順から、1～3着を照合しています。</p>"+
       "<table><tr><th>実着順</th><th>馬番・馬名</th><th>AI予想順位</th></tr>"+
-      paybackTop3.map((num,i)=>{const h=predictionRows.find(x=>Number(x.number)===num);return "<tr><td>"+(i+1)+"着</td><td>"+num+"番："+(h?escapeHTML(h.name):"馬情報なし")+"</td><td>"+(h?h.predictedRank+"位":"—")+"</td></tr>";}).join("")+
+      paybackTop3.map((num,i)=>{const h=activePredictionRows.find(x=>Number(x.number)===num);return "<tr><td>"+(i+1)+"着</td><td>"+num+"番："+(h?escapeHTML(h.name):"馬情報なし")+"</td><td>"+(h?h.predictedRank+"位":"—")+"</td></tr>";}).join("")+
       "</table><p class='small'>払戻CSVに記録された3連単の着順を利用しています。全頭の着順評価には結果入りhorselistが必要です。</p>"
     : hasMultiplePaybackRows
       ? "<h3>⑥ 予想と実際の着順の照合</h3><p>払戻CSVに複数の3連単組番があります。同着等の可能性があるため、結果入りhorselistで着順を照合してください。</p>"
