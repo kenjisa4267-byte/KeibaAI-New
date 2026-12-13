@@ -916,12 +916,18 @@ function saveRaceHistoryAndRender(predictionRows, actualRows, predictionSnapshot
       return sum + (predicted ? Math.abs(predicted.predictedRank - Number(a.finish)) : 0);
     }, 0) / actualRows.length;
     let history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
-    // 旧履歴の競馬区分違いキーだけを正規化する。新しい版別記録は消さない。
-    history = history.map(x => {
+    // 旧形式（IDなし）の重複だけ統合し、新形式の版別履歴はすべて残す。
+    const legacyByKey = new Map();
+    const versionedHistory = [];
+    history.forEach(x => {
       const parts = String(x.key || "").split("|");
       const normalizedKey = parts.length >= 4 ? parts.slice(-3).join("|") : String(x.key || "");
-      return normalizedKey ? {...x,key:normalizedKey} : x;
+      if (!normalizedKey) return;
+      const normalized = {...x,key:normalizedKey};
+      if (x.id) versionedHistory.push(normalized);
+      else legacyByKey.set(normalizedKey, normalized);
     });
+    history = [...legacyByKey.values(), ...versionedHistory];
     const versionId = key + "|" + savedAt + "|" + (history.length + 1);
     const record = { id:versionId, key, predictionSnapshotId, modelVersion: "keiba-ai-engine-v1", label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt, count: predictionRows.length, finishedCount: actualRows.length, actualTop3Count: actualTop3.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(predictedWinner && actualWinners.some(winner => sameHorse(winner, predictedWinner))), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
     history.push(record);
