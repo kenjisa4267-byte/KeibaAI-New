@@ -85,6 +85,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 
 <button onclick="importNARCSV()">CSV一括登録</button>
 <button type="button" onclick="importAllNARCSVForVenueDate()">選択した競馬場・開催日の全レースを一括予想</button>
+<p id="batchStatus" class="small" aria-live="polite">一括処理の準備ができています。</p>
 <p class="small">競馬場と開催日を指定すると、その日の対象レースを最大20レースまで連続登録・予想し、予想履歴へ保存します。結果CSVに着順があるレースだけ検証履歴にも保存します。</p>
 <div class="card">
 <h2>④ 登録馬一覧</h2>
@@ -496,6 +497,8 @@ async function importAllNARCSVForVenueDate(){
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
   const resultFiles=Array.from(document.getElementById("resultFile").files||[]);
+  const statusEl=document.getElementById("batchStatus");
+  const setStatus=message=>{if(statusEl)statusEl.textContent=message;};
   if(!window.KeibaCSV||!horseFiles.length||!raceFiles.length){
     alert("出走馬CSVとレース情報CSVを選択してください。");return;
   }
@@ -537,6 +540,7 @@ async function importAllNARCSVForVenueDate(){
     });
     if(!available.length){alert("指定日の出走馬データが見つかりません。");return;}
     if(!confirm(place+" "+date+" の "+available.length+"レースを順番に予想し、端末に保存します。よろしいですか？"))return;
+    setStatus("一括処理を開始します。");
     const originalAlert=window.alert;
     let saved=0, skipped=0;
     let validationKeysBefore=new Set();
@@ -546,7 +550,10 @@ async function importAllNARCSVForVenueDate(){
     }catch(e){}
     window.alert=()=>{};
     try{
-      for(const item of available){
+      for(let index=0;index<available.length;index++){
+        const item=available[index];
+        setStatus("処理中："+(index+1)+"/"+available.length+"レース（"+item.race+"R）");
+        await new Promise(resolve=>setTimeout(resolve,0));
         document.getElementById("place").value=item.place;
         document.getElementById("race").value=item.race;
         document.getElementById("raceDate").value=item.date;
@@ -568,9 +575,11 @@ async function importAllNARCSVForVenueDate(){
       const validationsAfter=JSON.parse(localStorage.getItem("keibaAI.raceHistory.v1")||"[]");
       if(Array.isArray(validationsAfter))newValidationCount=validationsAfter.filter(x=>x?.key&&!validationKeysBefore.has(x.key)).length;
     }catch(e){}
+    setStatus("完了："+saved+"レース保存、"+skipped+"レーススキップ");
     alert("一括処理が終了しました。\\n予想保存・更新："+saved+"レース\\nスキップ："+skipped+"レース\\n新規検証履歴："+newValidationCount+"レース\\n\\n結果CSVに確定着順がないレースは予想履歴のみ保存しています。");
 
   }catch(error){
+    setStatus("エラー："+(error?.message||error));
     alert("一括処理を開始できませんでした："+(error?.message||error));
   }
 }
