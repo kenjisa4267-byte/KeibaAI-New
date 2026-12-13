@@ -376,6 +376,11 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));
   assert.ok(html.includes("buildPairReturnSummary"));
+  assert.ok(html.includes('before.slice().reverse().find(x=>x.key===raceKey)'), "batch validation compares against the latest prior version");
+  assert.ok(html.includes('after.slice().reverse().find(x=>x.key===raceKey)'), "batch validation verifies the newly appended version");
+  assert.ok(html.includes("新しい検証バージョンとして履歴に追加します"), "batch completion text matches versioned history behavior");
+  assert.ok(html.includes("最大500バージョン保存されます"), "validation history retention guidance matches the 500-version limit");
+
   assert.ok(html.includes('x.raceName||"","","","",h.gate'), "horse export rows must align with the CSV header columns");
   const csvRowsHelperStart = html.indexOf("function normalizeValidationCSVRows(rows) {");
   const csvRowsHelperEnd = html.indexOf("function exportRaceHistory()", csvRowsHelperStart);
