@@ -536,7 +536,15 @@ async function importAllNARCSVForVenueDate(){
     const available=races.filter(item=>{
       const matches=row=>clean(field(row,"競馬場",1))===clean(place)&&
         digits(field(row,"競走年月日",2))===date&&digits(field(row,"レース番号",3))===item.race;
-      return data.horses.filter(matches).length>=2||data.resultHorses.filter(matches).length>=2;
+      // 出走馬CSVと結果CSVが部分的に分かれていても、統合後に2頭以上なら対象にする。
+      // それぞれ単独の件数だけで判定すると、両CSVに1頭ずつあるレースを誤って除外する。
+      const combined=mergeRaceHorseRows(
+        data.resultHorses,
+        data.horses,
+        matches,
+        h=>digits(field(h,"馬番",6))||clean(field(h,"馬名",7))
+      );
+      return combined.length>=2;
     });
     if(!available.length){alert("指定日の出走馬データが見つかりません。");return;}
     if(!confirm(place+" "+date+" の "+available.length+"レースを順番に予想し、端末に保存します。よろしいですか？")){setStatus("一括処理をキャンセルしました。");return;}
