@@ -497,10 +497,11 @@ async function batchValidateCSVs(){
   }
   const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
   const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
-  const field=(row,name,index)=>{
+  const field=(row,name)=>{
     if(Object.prototype.hasOwnProperty.call(row,name))return row[name];
     const key=Object.keys(row).find(k=>clean(k)===clean(name));
-    return key!==undefined?row[key]:(index!==undefined?Object.values(row)[index]:"");
+    // 一括検証では列位置を推測しない。任意項目が無い場合は空欄として扱う。
+    return key!==undefined?row[key]:"";
   };
   const recordScore=record=>{
     const m=String(record||"").trim().match(/^(\d+)-(\d+)-(\d+)-(\d+)$/);
