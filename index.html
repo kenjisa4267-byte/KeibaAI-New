@@ -643,12 +643,14 @@ async function batchValidateCSVs(){
       // 一括検証も、その時点のAI予想を独立スナップショットとして先に保存する。
       const predictionSnapshotId=savePredictionSnapshot(active);
       const before=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
-      const prior=before.find(x=>x.key===[place,date,raceNo].join("|"));
+      const raceKey=[place,date,raceNo].join("|");
+      const prior=before.slice().reverse().find(x=>x.key===raceKey);
+      const priorId=prior?.id||"";
       const priorSavedAt=prior?.savedAt||"";
       saveRaceHistoryAndRender(active,actual,predictionSnapshotId);
       const after=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
-      const current=after.find(x=>x.key===[place,date,raceNo].join("|"));
-      if(current&&current.savedAt!==priorSavedAt)saved++;
+      const current=after.slice().reverse().find(x=>x.key===raceKey);
+      if(current&&((current.id&&current.id!==priorId)||(!current.id&&current.savedAt!==priorSavedAt)))saved++;
       else failed++;
     }
   }catch(error){
@@ -663,7 +665,7 @@ async function batchValidateCSVs(){
     // 一括処理後も、処理前に表示していた予想結果を消さない。
     if(resultPanel)resultPanel.innerHTML=oldResultHTML;
   }
-  alert("一括検証が完了しました。\n対象レース："+checked+"\n履歴に追加・更新："+saved+"\n結果不足などで対象外："+skipped+"\n保存確認できなかった件数："+failed+"\n\n同じレースは重複登録せず、既存記録を更新します。");
+  alert("一括検証が完了しました。\n対象レース："+checked+"\n履歴に追加・更新："+saved+"\n結果不足などで対象外："+skipped+"\n保存確認できなかった件数："+failed+"\n\n同じレースを再検証した場合も、新しい検証バージョンとして履歴に追加します。");
 }
 
 function addHorse(){
@@ -970,7 +972,7 @@ function renderRaceHistory(history) {
     "<table><tr><th>レース</th><th>1位的中</th><th>上位3頭</th><th>順位誤差</th></tr>" +
     recent.map(x => { const eligibleTop3 = Number.isFinite(Number(x.actualTop3Count)) && Number(x.actualTop3Count) > 0 ? Number(x.actualTop3Count) : Math.min(3, Math.max(0, Number(x.count) || 3)); return "<tr><td>" + escapeHTML(x.label) + "</td><td>" + (x.winnerHit ? "○" : "×") + "</td><td>" + x.top3Hits + "/" + eligibleTop3 + "</td><td>" + Number(x.rankError).toFixed(2) + "</td></tr>"; }).join("") +
     "</table><button type='button' onclick='exportRaceHistory()'>検証記録をCSV保存</button>" +
-    "<p class='small'>記録はこのiPhoneのSafari内に最大100レース保存されます。機種変更・ブラウザデータ消去に備えて、定期的にCSV保存してください。30レース以上のデータを集めるまでは、重みを自動変更しません。</p>";
+    "<p class='small'>検証履歴はこのiPhoneのSafari内に最大500バージョン保存されます。機種変更・ブラウザデータ消去に備えて、定期的にバックアップを保存してください。30レース以上のデータを集めるまでは、重みを自動変更しません。</p>";
 }
 function normalizeValidationCSVRows(rows) {
   if (!Array.isArray(rows) || !rows.length || !Array.isArray(rows[0])) {
