@@ -491,7 +491,7 @@ async function importNARCSV(){
   }
 }
 
-async async function batchValidateCSVs(){
+async async async function batchValidateCSVs(){
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
   const resultFiles=Array.from(document.getElementById("resultFile").files||[]);
@@ -793,7 +793,7 @@ function normalizeBackupPayload(data){
     if(data.draft.raceContext!==null&&data.draft.raceContext!==undefined&&!plain(data.draft.raceContext))throw new Error("レース詳細が正しくありません。");
     draft=data.draft;
   }
-  return {draft,predictions:predictions.slice(-100),validations:validations.slice(-100)};
+  return {draft,predictions:predictions.slice(-100),validations:validations.slice(-500)};
 }
 function importAppBackup(){
   const file=document.getElementById("backupFile")?.files?.[0];
@@ -811,7 +811,7 @@ function importAppBackup(){
         const raw=localStorage.getItem(key);
         if(raw){const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error("現在の履歴データが壊れているため復元を中止しました。");current=parsed;}
         const map=new Map();
-        [...current,...incoming].forEach(item=>{if(item&&typeof item.key==="string"&&item.key)map.set(item.key,item);});
+        [...current,...incoming].forEach(item=>{if(item&&typeof item.key==="string"&&item.key)map.set(item.id||item.key,item);});
         return Array.from(map.values()).slice(-100);
       };
       keys.forEach(key=>{previous[key]=localStorage.getItem(key);});
@@ -916,19 +916,16 @@ function saveRaceHistoryAndRender(predictionRows, actualRows, predictionSnapshot
       return sum + (predicted ? Math.abs(predicted.predictedRank - Number(a.finish)) : 0);
     }, 0) / actualRows.length;
     let history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
-    // 旧版で競馬区分違いとして二重保存された同一レースを統合
-    const deduped = new Map();
-    history.forEach(x => {
+    // 旧履歴の競馬区分違いキーだけを正規化する。新しい版別記録は消さない。
+    history = history.map(x => {
       const parts = String(x.key || "").split("|");
       const normalizedKey = parts.length >= 4 ? parts.slice(-3).join("|") : String(x.key || "");
-      if (normalizedKey) deduped.set(normalizedKey, {...x, key: normalizedKey});
+      return normalizedKey ? {...x,key:normalizedKey} : x;
     });
-    history = Array.from(deduped.values());
-    const record = { key, predictionSnapshotId, modelVersion: "keiba-ai-engine-v1", label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt, count: predictionRows.length, finishedCount: actualRows.length, actualTop3Count: actualTop3.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(predictedWinner && actualWinners.some(winner => sameHorse(winner, predictedWinner))), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
-    const oldIndex = history.findIndex(x => x.key === key);
-    if (oldIndex >= 0) history.splice(oldIndex, 1);
+    const versionId = key + "|" + savedAt + "|" + (history.length + 1);
+    const record = { id:versionId, key, predictionSnapshotId, modelVersion: "keiba-ai-engine-v1", label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt, count: predictionRows.length, finishedCount: actualRows.length, actualTop3Count: actualTop3.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(predictedWinner && actualWinners.some(winner => sameHorse(winner, predictedWinner))), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
     history.push(record);
-    const kept = history.slice(-100);
+    const kept = history.slice(-500);
     localStorage.setItem(KEIBA_HISTORY_KEY, JSON.stringify(kept));
     return renderRaceHistory(kept);
   } catch (error) {
@@ -937,16 +934,24 @@ function saveRaceHistoryAndRender(predictionRows, actualRows, predictionSnapshot
 }
 function renderRaceHistory(history) {
   if (!history.length) return "<h3>⑧ 過去レースの検証記録</h3><p>結果が確定したレースを照合すると、ここに記録されます。</p>";
-  const total = history.length;
-  const winnerRate = history.filter(x => x.winnerHit).length / total * 100;
-  const top3Denominator = history.reduce((sum, x) => {
+  // 版別履歴は全件保持し、画面の精度集計は各レースの最新1件だけを使う。
+  const latestByRace = new Map();
+  history.forEach((item,index)=>{
+    const key=String(item.key||item.id||index);
+    const previous=latestByRace.get(key);
+    if(!previous||String(item.savedAt||"")>=String(previous.savedAt||""))latestByRace.set(key,item);
+  });
+  const currentHistory=Array.from(latestByRace.values());
+  const total = currentHistory.length;
+  const winnerRate = currentHistory.filter(x => x.winnerHit).length / total * 100;
+  const top3Denominator = currentHistory.reduce((sum, x) => {
     const recordedTop3 = Number(x.actualTop3Count);
     return sum + (Number.isFinite(recordedTop3) && recordedTop3 > 0
       ? recordedTop3
       : Math.min(3, Math.max(0, Number(x.count) || 3)));
   }, 0);
-  const top3Rate = history.reduce((sum, x) => sum + x.top3Hits, 0) / (top3Denominator || total * 3) * 100;
-  const avgError = history.reduce((sum, x) => sum + x.rankError, 0) / total;
+  const top3Rate = currentHistory.reduce((sum, x) => sum + x.top3Hits, 0) / (top3Denominator || total * 3) * 100;
+  const avgError = currentHistory.reduce((sum, x) => sum + x.rankError, 0) / total;
   const recent = history.slice(-5).reverse();
   return "<h3>⑦ 過去レースの検証記録</h3><p>検証レース数：" + total + "レース（最大100レース保存）</p>" +
     "<p>AI1位馬が実際に1着だった割合：" + winnerRate.toFixed(1) + "%</p>" +
