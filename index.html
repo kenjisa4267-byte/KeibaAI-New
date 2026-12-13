@@ -580,9 +580,12 @@ async function batchValidateCSVs(){
         track:String(field(race,"馬場",26)||"")};
       racePaybacks=[];
       const before=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
+      const prior=before.find(x=>x.key===[place,date,raceNo].join("|"));
+      const priorSavedAt=prior?.savedAt||"";
       saveRaceHistoryAndRender(active,actual);
       const after=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
-      if(after.some(x=>x.key===[place,date,raceNo].join("|")))saved++;
+      const current=after.find(x=>x.key===[place,date,raceNo].join("|"));
+      if(current&&current.savedAt!==priorSavedAt)saved++;
       else failed++;
     }
   }catch(error){
