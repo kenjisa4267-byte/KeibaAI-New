@@ -88,6 +88,7 @@ async function importFiles(files){
  for(const file of Array.from(files||[])){
   const data=await readFile(file),type=classify(data.name);
   if(type!=="unknown"){
+   out.schemas.push({name:data.name,type,headers:data.headers});
    buckets[type].push(...data.records);
    out.counts[type]=(out.counts[type]||0)+data.records.length;
   }
