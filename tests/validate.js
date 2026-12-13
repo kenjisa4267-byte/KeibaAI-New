@@ -258,6 +258,9 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(batchSource.includes('field(h,"着順",32)'), "batch validation takes finish result from result CSV");
   assert.ok(batchSource.includes("const preRaceHorse=preRaceByHorse.get(horseKey);"), "batch validation never falls back to result-only rows for pre-race features");
   assert.ok(batchSource.includes("batchHorses.length!==preRaceRows.length"), "batch validation rejects races with missing pre-race starter records");
+  assert.ok(batchSource.includes("hasConflictingHorseNames(startersForRace)||hasConflictingHorseNames(resultsForRace)"), "batch validation rejects duplicate horse numbers with conflicting names");
+  assert.ok(batchSource.includes("if(resultNameMismatch){skipped++;continue;}"), "batch validation rejects starter/result horse-name mismatches");
+  assert.ok(batchSource.includes('startersForRace.some(row=>!digits(field(row,"馬番",6))||!clean(field(row,"馬名",7)))'), "batch validation rejects starters missing horse number or name");
 
 
 
