@@ -569,8 +569,9 @@ async function importAllNARCSVForVenueDate(){
             raceContext.race!==item.race){
             skipped++;continue;
           }
-          predict();
-          saved++;
+          const predictionSaved=predict();
+          if(predictionSaved) saved++;
+          else skipped++;
         }catch(raceError){
           skipped++;
           continue;
@@ -784,9 +785,11 @@ function savePredictionSnapshot(rows){
     history=history.slice(-100);
     localStorage.setItem(KEIBA_PREDICTION_KEY,JSON.stringify(history));
     renderPredictionHistory();
+    return true;
   }catch(error){
     const el=document.getElementById("predictionHistory");
     if(el)el.textContent="予想結果は表示されていますが、端末への保存ができませんでした。";
+    return false;
   }
 }
 function renderPredictionHistory(){
@@ -995,7 +998,7 @@ const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
 // 取消・除外馬を予想対象から外して順位を詰め、競走中止・失格馬は出走馬として残す。
 const activePredictionRows=getActivePredictionRows(predictionRows);
 const actualRows=getFinishedPredictionRows(activePredictionRows);
-savePredictionSnapshot(activePredictionRows);
+const snapshotSaved=savePredictionSnapshot(activePredictionRows);
 const completeFinishData=hasCompleteFinishData(predictionRows);
 const historyHtml = completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
   ? saveRaceHistoryAndRender(activePredictionRows, actualRows)
@@ -1040,6 +1043,7 @@ activePredictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([
 "<p>評価に使用した実績データ："+activePredictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+activePredictionRows.length+"頭</p>"+
 "<p class='small'>穴馬判定は当日オッズ・人気データを取り込んでから対応します。現時点では最低評価馬を穴馬とは判定しません。</p>"+
 comparison+historyHtml+buildPairReturnSummary(activePredictionRows);
+return snapshotSaved;
 }
 </script>
 <script src="keiba-csv.js"></script>
