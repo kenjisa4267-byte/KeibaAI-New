@@ -43,20 +43,20 @@ assert.equal(records[1]["着順"], "2");
   const finishStart = html.indexOf("function parseFinishValue(value){");
   const finishEnd = html.indexOf("function isKnownNonFinisher(value){", finishStart);
   assert.ok(finishStart >= 0 && finishEnd > finishStart, "finish-result parser and status classifier exist");
-  const finishParserTestContext = {};
-  vm.runInNewContext(html.slice(finishStart, finishEnd), finishParserTestContext);
-  assert.equal(finishParserTestContext.parseFinishValue("1"), 1);
-  assert.equal(finishParserTestContext.parseFinishValue("2着"), 2);
-  assert.equal(finishParserTestContext.parseFinishValue("3位"), 3);
-  assert.equal(finishParserTestContext.parseFinishValue("1(同着)"), 1);
-  assert.equal(finishParserTestContext.parseFinishValue("取消"), null);
-  assert.equal(finishParserTestContext.parseFinishValue("失格"), null);
-  assert.equal(finishParserTestContext.parseFinishValue(""), null);
-  assert.equal(finishParserTestContext.getFinishStatus("取消"), "withdrawn");
-  assert.equal(finishParserTestContext.getFinishStatus("競走除外"), "withdrawn");
-  assert.equal(finishParserTestContext.getFinishStatus("中止"), "non-finisher");
-  assert.equal(finishParserTestContext.getFinishStatus("失格"), "non-finisher");
-  assert.equal(finishParserTestContext.getFinishStatus("落馬"), "unknown", "unrecognized statuses must not be silently accepted");
+  const finishParserCaseContext = {};
+  vm.runInNewContext(html.slice(finishStart, finishEnd), finishParserCaseContext);
+  assert.equal(finishParserCaseContext.parseFinishValue("1"), 1);
+  assert.equal(finishParserCaseContext.parseFinishValue("2着"), 2);
+  assert.equal(finishParserCaseContext.parseFinishValue("3位"), 3);
+  assert.equal(finishParserCaseContext.parseFinishValue("1(同着)"), 1);
+  assert.equal(finishParserCaseContext.parseFinishValue("取消"), null);
+  assert.equal(finishParserCaseContext.parseFinishValue("失格"), null);
+  assert.equal(finishParserCaseContext.parseFinishValue(""), null);
+  assert.equal(finishParserCaseContext.getFinishStatus("取消"), "withdrawn");
+  assert.equal(finishParserCaseContext.getFinishStatus("競走除外"), "withdrawn");
+  assert.equal(finishParserCaseContext.getFinishStatus("中止"), "non-finisher");
+  assert.equal(finishParserCaseContext.getFinishStatus("失格"), "non-finisher");
+  assert.equal(finishParserCaseContext.getFinishStatus("落馬"), "unknown", "unrecognized statuses must not be silently accepted");
 
   const helperStart = html.indexOf("const LOCAL_FLAT_VENUES=");
   const helperEnd = html.indexOf("async function importCSV()", helperStart);
@@ -137,18 +137,18 @@ assert.equal(records[1]["着順"], "2");
   const finishHelperStart = html.indexOf("function hasCompleteFinishData(");
   const finishHelperEnd = html.indexOf("function predict()", finishHelperStart);
   assert.ok(finishHelperStart >= 0 && finishHelperEnd > finishHelperStart, "full-field result validation helpers exist");
-  const finishParserTestContext = {};
-  vm.runInNewContext(html.slice(finishHelperStart, finishHelperEnd), finishParserTestContext);
+  const finishParserCaseContext = {};
+  vm.runInNewContext(html.slice(finishHelperStart, finishHelperEnd), finishParserCaseContext);
   const fullField = [
     {name:"馬A",predictedRank:1,finish:2},
     {name:"馬B",predictedRank:2,finish:1},
     {name:"馬C",predictedRank:3,finish:null},
     {name:"馬D",predictedRank:4,finish:3}
   ];
-  assert.equal(finishParserTestContext.hasCompleteFinishData(fullField), false, "partial finish data must not qualify as a complete race");
-  const finishedOnly = finishParserTestContext.getFinishedPredictionRows(fullField);
+  assert.equal(finishParserCaseContext.hasCompleteFinishData(fullField), false, "partial finish data must not qualify as a complete race");
+  const finishedOnly = finishParserCaseContext.getFinishedPredictionRows(fullField);
   assert.deepEqual(Array.from(finishedOnly, h => h.predictedRank), [1,2,4], "finished horses retain their original full-field AI ranks");
-  assert.equal(finishParserTestContext.hasCompleteFinishData(fullField.filter(h => h.finish !== null)), true);
+  assert.equal(finishParserCaseContext.hasCompleteFinishData(fullField.filter(h => h.finish !== null)), true);
   assert.ok(html.includes("検証履歴には保存していません。"), "partial results are excluded from validation history");
 
   const historyStart = html.indexOf("function saveRaceHistoryAndRender(");
