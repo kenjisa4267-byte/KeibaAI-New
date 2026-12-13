@@ -539,7 +539,7 @@ async function importAllNARCSVForVenueDate(){
       return data.horses.filter(matches).length>=2||data.resultHorses.filter(matches).length>=2;
     });
     if(!available.length){alert("指定日の出走馬データが見つかりません。");return;}
-    if(!confirm(place+" "+date+" の "+available.length+"レースを順番に予想し、端末に保存します。よろしいですか？"))return;
+    if(!confirm(place+" "+date+" の "+available.length+"レースを順番に予想し、端末に保存します。よろしいですか？")){setStatus("一括処理をキャンセルしました。");return;}
     setStatus("一括処理を開始します。");
     const originalAlert=window.alert;
     let saved=0, skipped=0;
