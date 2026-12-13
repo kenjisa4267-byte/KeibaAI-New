@@ -558,6 +558,29 @@ async function batchValidateCSVs(){
       if((data.conflicts||[]).some(conflict=>conflict.type==="result"&&conflict.key===key)) {skipped++;continue;}
       const matches=h=>clean(field(h,"競馬場",1))===place&&
         digits(field(h,"レース番号",3))===raceNo&&digits(field(h,"競走年月日",2))===date;
+      // 同一レース内で馬番が重複し、馬名が異なるデータは誤結合せず除外する。
+      const startersForRace=data.horses.filter(matches);
+      const resultsForRace=data.resultHorses.filter(matches);
+      const hasConflictingHorseNames=sourceRows=>{
+        const namesByNumber=new Map();
+        for(const row of sourceRows){
+          const number=digits(field(row,"馬番",6));
+          const name=clean(field(row,"馬名",7));
+          if(!number||!name)continue;
+          if(namesByNumber.has(number)&&namesByNumber.get(number)!==name)return true;
+          namesByNumber.set(number,name);
+        }
+        return false;
+      };
+      if(hasConflictingHorseNames(startersForRace)||hasConflictingHorseNames(resultsForRace)){skipped++;continue;}
+      const starterNamesByNumber=new Map(startersForRace.map(row=>[digits(field(row,"馬番",6)),clean(field(row,"馬名",7))]));
+      const resultNameMismatch=resultsForRace.some(row=>{
+        const number=digits(field(row,"馬番",6));
+        const resultName=clean(field(row,"馬名",7));
+        return starterNamesByNumber.has(number)&&resultName&&starterNamesByNumber.get(number)!==resultName;
+      });
+      if(resultNameMismatch){skipped++;continue;}
+      if(startersForRace.some(row=>!digits(field(row,"馬番",6))||!clean(field(row,"馬名",7)))){skipped++;continue;}
       const rows=mergeRaceHorseRows(data.resultHorses,data.horses,matches,
         h=>digits(field(h,"馬番",6))||clean(field(h,"馬名",7)));
       if(rows.length<2){skipped++;continue;}
