@@ -556,20 +556,22 @@ async function batchValidateCSVs(){
         const preRaceHorse=preRaceByHorse.get(horseKey)||h;
         const finishRaw=String(field(h,"着順",32)||"").trim();
         const finish=parseFinishValue(finishRaw);
-        const overall=recordScore(field(h,"全成績",25));
-        const venue=recordScore(field(h,"当競馬場成績",28));
-        const distance=recordScore(field(h,"うち当距離成績",29));
-        const jockey=recordScore(field(h,"騎手成績",18));
+        // AI評価に使う属性・成績はすべて出走前CSVから取得し、結果CSV由来の値を混ぜない。
+        const overall=recordScore(field(preRaceHorse,"全成績",25));
+        const venue=recordScore(field(preRaceHorse,"当競馬場成績",28));
+        const distance=recordScore(field(preRaceHorse,"うち当距離成績",29));
+        const jockey=recordScore(field(preRaceHorse,"騎手成績",18));
         const course=weightedRecord(venue,distance);
         const popularityRaw=String(field(preRaceHorse,"人気")||"").normalize("NFKC");
         const popularityMatch=popularityRaw.match(/\d+/);
         batchHorses.push({
-          name,ability:overall.score,course:course.score,pace:5,jockey:jockey.score,
+          name:String(field(preRaceHorse,"馬名",7)||name).trim(),
+          ability:overall.score,course:course.score,pace:5,jockey:jockey.score,
           popularityRank:popularityMatch?Number(popularityMatch[0]):null,
           performance:{overall:overall.stats,venue:venue.stats,distance:distance.stats,jockey:jockey.stats},
-          gate:Number(field(h,"枠番",4))||0,number:Number(field(h,"馬番",6))||0,
-          jockeyName:String(field(h,"騎手名",15)||""),
-          carriedWeight:Number(String(field(h,"負担重量",17)||"").replace(/[^\d.]/g,""))||null,
+          gate:Number(field(preRaceHorse,"枠番",4))||0,number:Number(field(preRaceHorse,"馬番",6))||0,
+          jockeyName:String(field(preRaceHorse,"騎手名",15)||""),
+          carriedWeight:Number(String(field(preRaceHorse,"負担重量",17)||"").replace(/[^\d.]/g,""))||null,
           finish:Number.isFinite(finish)&&finish>0?finish:null,
           finishStatus:Number.isFinite(finish)&&finish>0?"finished":getFinishStatus(finishRaw)
         });
