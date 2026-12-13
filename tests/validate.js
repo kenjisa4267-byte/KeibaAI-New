@@ -188,6 +188,16 @@ assert.equal(records[1]["着順"], "2");
     .map(match => match[2])
     .filter(source => source.trim());
   inlineScripts.forEach((source, index) => new vm.Script(source, { filename: "index.inline." + index + ".js" }));
+
+  const batchStart = html.indexOf("async function batchValidateCSVs(){");
+  const batchEnd = html.indexOf("function addHorse(){", batchStart);
+  assert.ok(batchStart >= 0 && batchEnd > batchStart, "batch CSV validation action exists");
+  const batchSource = html.slice(batchStart, batchEnd);
+  assert.ok(batchSource.includes("hasCompleteFinishData(batchHorses)"), "batch validation excludes partial result races");
+  assert.ok(batchSource.includes('type==="BAN-EI"'), "batch validation excludes Ban'ei races");
+  assert.ok(batchSource.includes("saveRaceHistoryAndRender(active,actual)"), "batch validation uses the existing deduplicated history saver");
+  assert.ok(batchSource.includes("priorSavedAt"), "batch validation confirms history was actually updated");
+
   new vm.Script(fs.readFileSync("keiba-ai-v2.js", "utf8"), { filename: "keiba-ai-v2.js" });
 
   const recordStart = html.indexOf("const recordScore=(record)=>{");
