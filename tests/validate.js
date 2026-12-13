@@ -42,8 +42,8 @@ assert.equal(records[1]["着順"], "2");
   assert.deepEqual(Array.from(imported.schemas[0].headers), ["競馬場","競走年月日","レース番号","馬番","馬名","着順"]);
   assert.equal(imported.schemas[1].type, "result");
   const conflicting = await api.importFiles([
-    makeFile("202611_horselist_result.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\\n浦和,20261101,1,1,馬A,1"),
-    makeFile("202612_horselist_result.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\\n浦和,20261101,1,1,馬A,2")
+    makeFile("202611_horselist_result.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n浦和,20261101,1,1,馬A,1"),
+    makeFile("202612_horselist_result.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n浦和,20261101,1,1,馬A,2")
   ]);
   assert.equal(conflicting.conflicts.length, 1, "conflicting duplicate finish positions are detected");
   assert.equal(conflicting.conflicts[0].key, "浦和|20261101|1|1");
