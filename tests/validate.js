@@ -199,6 +199,10 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(batchSource.includes("priorSavedAt"), "batch validation confirms history was actually updated");
   assert.ok(batchSource.includes("oldResultHTML"), "batch validation preserves the existing result panel");
   assert.ok(batchSource.includes('field(preRaceHorse,"人気")'), "batch validation uses pre-race popularity rather than result CSV popularity");
+  assert.ok(batchSource.includes('recordScore(field(preRaceHorse,"全成績",25))'), "batch validation takes overall record only from pre-race CSV");
+  assert.ok(batchSource.includes('recordScore(field(preRaceHorse,"当競馬場成績",28))'), "batch validation takes venue record only from pre-race CSV");
+  assert.ok(batchSource.includes('field(preRaceHorse,"騎手名",15)'), "batch validation takes jockey identity only from pre-race CSV");
+  assert.ok(batchSource.includes('field(h,"着順",32)'), "batch validation takes finish result from result CSV");
 
 
 
