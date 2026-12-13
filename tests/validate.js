@@ -274,7 +274,7 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(html.includes("horselistまたはhorselist_result"));
   assert.ok(html.includes("buildPairReturnSummary"));
   assert.ok(html.includes('x.raceName||"","","","",h.gate'), "horse export rows must align with the CSV header columns");
-  const csvRowsHelperStart = html.indexOf("function normalizeValidationCSVRows(rows){");
+  const csvRowsHelperStart = html.indexOf("function normalizeValidationCSVRows(rows) {");
   const csvRowsHelperEnd = html.indexOf("function exportRaceHistory()", csvRowsHelperStart);
   assert.ok(csvRowsHelperStart >= 0 && csvRowsHelperEnd > csvRowsHelperStart, "validation CSV row-width normalizer exists");
   const csvRowsContext = {};
