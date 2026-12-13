@@ -149,6 +149,20 @@ assert.equal(records[1]["着順"], "2");
   const finishedOnly = finishParserCaseContext.getFinishedPredictionRows(fullField);
   assert.deepEqual(Array.from(finishedOnly, h => h.predictedRank), [1,2,4], "finished horses retain their original full-field AI ranks");
   assert.equal(finishParserCaseContext.hasCompleteFinishData(fullField.filter(h => h.finish !== null)), true);
+
+  const withWithdrawn = [
+    {name:"馬A",finish:1,finishStatus:"finished"},
+    {name:"馬B",finish:null,finishStatus:"withdrawn"},
+    {name:"馬C",finish:2,finishStatus:"finished"},
+    {name:"馬D",finish:null,finishStatus:"non-finisher"}
+  ];
+  assert.equal(finishParserCaseContext.hasCompleteFinishData(withWithdrawn), true, "withdrawals and known non-finishers count as resolved statuses");
+  const activeAfterScratch = finishParserCaseContext.getActivePredictionRows(withWithdrawn.map((h,i)=>({...h,predictedRank:i+1})));
+  assert.deepEqual(Array.from(activeAfterScratch, h=>h.name), ["馬A","馬C","馬D"], "withdrawn horses are removed from the active prediction field");
+  assert.deepEqual(Array.from(activeAfterScratch, h=>h.predictedRank), [1,2,3], "active prediction ranks are compressed after withdrawals");
+  assert.deepEqual(Array.from(finishParserCaseContext.getFinishedPredictionRows(activeAfterScratch), h=>h.name), ["馬A","馬C"], "only horses with numeric finish positions enter finish-order metrics");
+  assert.equal(finishParserCaseContext.hasCompleteFinishData(withWithdrawn.map(h=>({...h,finishStatus:"unknown"}))), false, "unknown missing finish states invalidate the race");
+
   assert.ok(html.includes("検証履歴には保存していません。"), "partial results are excluded from validation history");
 
   const historyStart = html.indexOf("function saveRaceHistoryAndRender(");
