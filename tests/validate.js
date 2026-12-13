@@ -248,7 +248,8 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(savedSnapshots[0].horses[0].predictedRank,1,"saved prediction rank is stored");
   assert.equal(savedSnapshots[0].modelVersion,"keiba-ai-engine-v1","model version is recorded");
   assert.ok(html.includes("saveRaceHistoryAndRender(active,actual,predictionSnapshotId)"),"batch validation links its saved prediction snapshot");
-\n  console.log("PASS: same-race history replacement and legacy-key deduplication.");
+
+  console.log("PASS: same-race history replacement and legacy-key deduplication.");
 
 
   const escapeStart = html.indexOf("function escapeHTML(value){");
