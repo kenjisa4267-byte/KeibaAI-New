@@ -544,9 +544,16 @@ async function batchValidateCSVs(){
       const rows=mergeRaceHorseRows(data.resultHorses,data.horses,matches,
         h=>digits(field(h,"馬番",6))||clean(field(h,"馬名",7)));
       if(rows.length<2){skipped++;continue;}
+      // 人気順位は結果CSVで上書きされる前の出走馬CSVからのみ取得する。
+      const preRaceRows=data.horses.filter(matches);
+      const preRaceByHorse=new Map(preRaceRows.map(h=>[
+        digits(field(h,"馬番",6))||clean(field(h,"馬名",7)),h
+      ]));
       const batchHorses=[];
       rows.forEach(h=>{
         const name=String(field(h,"馬名",7)||"").trim();if(!name)return;
+        const horseKey=digits(field(h,"馬番",6))||clean(field(h,"馬名",7));
+        const preRaceHorse=preRaceByHorse.get(horseKey)||h;
         const finishRaw=String(field(h,"着順",32)||"").trim();
         const finish=parseFinishValue(finishRaw);
         const overall=recordScore(field(h,"全成績",25));
@@ -554,7 +561,7 @@ async function batchValidateCSVs(){
         const distance=recordScore(field(h,"うち当距離成績",29));
         const jockey=recordScore(field(h,"騎手成績",18));
         const course=weightedRecord(venue,distance);
-        const popularityRaw=finishRaw?"":String(field(h,"人気")||"").normalize("NFKC");
+        const popularityRaw=String(field(preRaceHorse,"人気")||"").normalize("NFKC");
         const popularityMatch=popularityRaw.match(/\d+/);
         batchHorses.push({
           name,ability:overall.score,course:course.score,pace:5,jockey:jockey.score,
