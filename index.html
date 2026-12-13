@@ -553,7 +553,9 @@ async function batchValidateCSVs(){
       rows.forEach(h=>{
         const name=String(field(h,"馬名",7)||"").trim();if(!name)return;
         const horseKey=digits(field(h,"馬番",6))||clean(field(h,"馬名",7));
-        const preRaceHorse=preRaceByHorse.get(horseKey)||h;
+        const preRaceHorse=preRaceByHorse.get(horseKey);
+        // 結果CSVにだけ存在する馬を予想対象へ混ぜない。出走前データが無ければこのレースは後段で除外する。
+        if(!preRaceHorse)return;
         const finishRaw=String(field(h,"着順",32)||"").trim();
         const finish=parseFinishValue(finishRaw);
         // AI評価に使う属性・成績はすべて出走前CSVから取得し、結果CSV由来の値を混ぜない。
@@ -576,7 +578,7 @@ async function batchValidateCSVs(){
           finishStatus:Number.isFinite(finish)&&finish>0?"finished":getFinishStatus(finishRaw)
         });
       });
-      if(batchHorses.length<2||!hasCompleteFinishData(batchHorses)){skipped++;continue;}
+      if(batchHorses.length<2||batchHorses.length!==preRaceRows.length||!hasCompleteFinishData(batchHorses)){skipped++;continue;}
       const predicted=window.KeibaAI.predict(batchHorses.map(h=>({...h,recent:h.ability,popularityRank:h.popularityRank,style:h.pace})));
       const predictionRows=predicted.map((h,i)=>({...h,predictedRank:i+1}));
       const active=getActivePredictionRows(predictionRows);
