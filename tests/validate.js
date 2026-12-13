@@ -37,7 +37,7 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(imported.resultHorses.length, 1);
   assert.equal(imported.resultHorses[0]["着順"], "2", "separate result CSV must be imported alongside base starters");
   assert.equal(imported.races.length, 1);
-  assert.equal(imported.paybacks.length, 1);
+  assert.equal(imported.paybacks.length, 1);\n  assert.equal(imported.schemas.length, 4, "import retains a header schema for every selected source file");\n  assert.deepEqual(Array.from(imported.schemas[0].headers), ["競馬場","競走年月日","レース番号","馬番","馬名","着順"]);\n  assert.equal(imported.schemas[1].type, "result");
 
   const html = fs.readFileSync("index.html", "utf8");
   assert.match(html, /async function batchValidateCSVs\(\)/, "batch CSV validation must be async because it awaits file import");
@@ -231,7 +231,7 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(batchSource.includes("hasRequiredHeaders(data.races"), "batch validation requires race CSV headers");
   assert.ok(batchSource.includes("hasRequiredHeaders(data.resultHorses"), "batch validation requires result CSV headers");
   assert.ok(batchSource.includes('"着順"],"結果CSV"'), "batch validation requires an explicit finish-position column");
-  assert.ok(batchSource.includes("const missing=required.filter"), "missing CSV columns are reported rather than guessed by position");
+  assert.ok(batchSource.includes("const missing=required.filter"), "missing CSV columns are reported rather than guessed by position");\n  assert.ok(batchSource.includes("(data.schemas||[]).filter(schema=>schema.type===type)"), "every selected CSV file schema is checked independently before merged rows are validated");
   assert.ok(batchSource.includes('type==="BAN-EI"'), "batch validation excludes Ban'ei races");
   assert.ok(batchSource.includes("saveRaceHistoryAndRender(active,actual)"), "batch validation uses the existing deduplicated history saver");
   assert.ok(batchSource.includes("priorSavedAt"), "batch validation confirms history was actually updated");
