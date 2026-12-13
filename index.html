@@ -844,7 +844,7 @@ function savePredictionSnapshot(rows){
     const savedAt=new Date().toISOString();
     const key=[place,date||savedAt,raceNo].join("|");
     // 同一レースを再予想しても過去の予想を上書きせず、保存ごとに別IDで残す。
-    const snapshotId=key+"|"+savedAt;
+    const snapshotId=key+"|"+savedAt+"|"+(history.length+1);
     const snapshot={
       id:snapshotId,key,label:raceType+" "+place+" "+raceNo+"R ("+(date||"日付なし")+")",
       savedAt,modelVersion:"keiba-ai-engine-v1",raceContext:JSON.parse(JSON.stringify(raceContext||{})),
