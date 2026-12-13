@@ -40,6 +40,24 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(imported.paybacks.length, 1);
 
   const html = fs.readFileSync("index.html", "utf8");
+  const finishStart = html.indexOf("function parseFinishValue(value){");
+  const finishEnd = html.indexOf("function isKnownNonFinisher(value){", finishStart);
+  assert.ok(finishStart >= 0 && finishEnd > finishStart, "finish-result parser and status classifier exist");
+  const finishContext = {};
+  vm.runInNewContext(html.slice(finishStart, finishEnd), finishContext);
+  assert.equal(finishContext.parseFinishValue("1"), 1);
+  assert.equal(finishContext.parseFinishValue("2着"), 2);
+  assert.equal(finishContext.parseFinishValue("3位"), 3);
+  assert.equal(finishContext.parseFinishValue("1(同着)"), 1);
+  assert.equal(finishContext.parseFinishValue("取消"), null);
+  assert.equal(finishContext.parseFinishValue("失格"), null);
+  assert.equal(finishContext.parseFinishValue(""), null);
+  assert.equal(finishContext.getFinishStatus("取消"), "withdrawn");
+  assert.equal(finishContext.getFinishStatus("競走除外"), "withdrawn");
+  assert.equal(finishContext.getFinishStatus("中止"), "non-finisher");
+  assert.equal(finishContext.getFinishStatus("失格"), "non-finisher");
+  assert.equal(finishContext.getFinishStatus("落馬"), "unknown", "unrecognized statuses must not be silently accepted");
+
   const helperStart = html.indexOf("const LOCAL_FLAT_VENUES=");
   const helperEnd = html.indexOf("async function importCSV()", helperStart);
   assert.ok(helperStart >= 0 && helperEnd > helperStart, "venue helper block exists");
