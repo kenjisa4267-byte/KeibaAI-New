@@ -555,6 +555,7 @@ async function batchValidateCSVs(){
       const key=[place,date,raceNo].join("|");
       if(!place||!date||!raceNo||!type||type==="BAN-EI"||seen.has(key))continue;
       seen.add(key);checked++;
+      if((data.conflicts||[]).some(conflict=>conflict.type==="result"&&conflict.key===key)) {skipped++;continue;}
       const matches=h=>clean(field(h,"競馬場",1))===place&&
         digits(field(h,"レース番号",3))===raceNo&&digits(field(h,"競走年月日",2))===date;
       const rows=mergeRaceHorseRows(data.resultHorses,data.horses,matches,
