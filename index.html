@@ -491,7 +491,7 @@ async function importNARCSV(){
   }
 }
 
-async function batchValidateCSVs(){
+async async function batchValidateCSVs(){
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
   const resultFiles=Array.from(document.getElementById("resultFile").files||[]);
@@ -843,6 +843,7 @@ function savePredictionSnapshot(rows){
     const date=(document.getElementById("raceDate")?.value||"").replace(/[^\d]/g,"");
     const savedAt=new Date().toISOString();
     const key=[place,date||savedAt,raceNo].join("|");
+    let history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
     // 同一レースを再予想しても過去の予想を上書きせず、保存ごとに別IDで残す。
     const snapshotId=key+"|"+savedAt+"|"+(history.length+1);
     const snapshot={
@@ -850,7 +851,6 @@ function savePredictionSnapshot(rows){
       savedAt,modelVersion:"keiba-ai-engine-v1",raceContext:JSON.parse(JSON.stringify(raceContext||{})),
       horses:rows.map(h=>({name:h.name,number:h.number??"",gate:h.gate??"",jockeyName:h.jockeyName||"",score:h.score,predictedRank:h.predictedRank,breakdown:JSON.parse(JSON.stringify(h.breakdown||{})),ability:h.ability,course:h.course,jockey:h.jockey,popularityRank:h.popularityRank,performance:h.performance||null}))
     };
-    let history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
     history.push(snapshot);
     history=history.slice(-100);
     localStorage.setItem(KEIBA_PREDICTION_KEY,JSON.stringify(history));
