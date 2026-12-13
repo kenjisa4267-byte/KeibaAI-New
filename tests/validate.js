@@ -218,14 +218,14 @@ assert.equal(records[1]["着順"], "2");
 
   assert.equal(savedHistory[0].predictionSnapshotId, null, "legacy validation records remain readable without snapshot IDs");
 
+  const firstVersionId=savedHistory[0].id;
   const revisedPrediction = [{name:"馬B",predictedRank:1,finish:1,score:9.5,number:2}];
   const revisedActual = [{name:"馬B",predictedRank:1,finish:1,score:9.5,number:2}];
   vm.runInNewContext("saveRaceHistoryAndRender(historyPrediction,historyActual)", {...historyContext, historyPrediction:revisedPrediction, historyActual:revisedActual});
   savedHistory = JSON.parse(historyStore.value);
-  assert.equal(savedHistory.length, 1, "re-saving the same race replaces rather than duplicates it");
-  assert.equal(savedHistory[0].horseDetails[0].name, "馬B", "re-saving stores the latest result");
-  const secondVersion=JSON.parse(historyStore.value)[0];
-  assert.notEqual(secondVersion.id, savedHistory[0].id, "revalidation creates a separate immutable version");
+  assert.equal(savedHistory.length, 2, "revalidation preserves both versions of the same race");
+  assert.equal(savedHistory[1].horseDetails[0].name, "馬B", "new validation version stores its own result");
+  assert.notEqual(savedHistory[1].id, firstVersionId, "revalidation creates a separate immutable version");
 
   
   const snapshotStart=html.indexOf("function savePredictionSnapshot(rows){");
