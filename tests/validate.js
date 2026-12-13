@@ -38,8 +38,37 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(imported.resultHorses[0]["着順"], "2", "separate result CSV must be imported alongside base starters");
   assert.equal(imported.races.length, 1);
   assert.equal(imported.paybacks.length, 1);
+  assert.equal(imported.schemas.length, 4, "import retains a header schema for every selected source file");
+  assert.deepEqual(Array.from(imported.schemas[0].headers), ["競馬場","競走年月日","レース番号","馬番","馬名","着順"]);
+  assert.equal(imported.schemas[1].type, "result");
+  const conflicting = await api.importFiles([
+    makeFile("202611_horselist_result.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n浦和,20261101,1,1,馬A,1"),
+    makeFile("202612_horselist_result.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n浦和,20261101,1,1,馬A,2")
+  ]);
+  assert.equal(conflicting.conflicts.length, 1, "conflicting duplicate finish positions are detected");
+  assert.equal(conflicting.conflicts[0].key, "浦和|20261101|1|1");
+
 
   const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /async function batchValidateCSVs\(\)/, "batch CSV validation must be async because it awaits file import");
+  const finishStart = html.indexOf("function parseFinishValue(value){");
+  const finishEnd = html.indexOf("function isKnownNonFinisher(value){", finishStart);
+  assert.ok(finishStart >= 0 && finishEnd > finishStart, "finish-result parser and status classifier exist");
+  const finishValueParserContext = {};
+  vm.runInNewContext(html.slice(finishStart, finishEnd), finishValueParserContext);
+  assert.equal(finishValueParserContext.parseFinishValue("1"), 1);
+  assert.equal(finishValueParserContext.parseFinishValue("2着"), 2);
+  assert.equal(finishValueParserContext.parseFinishValue("3位"), 3);
+  assert.equal(finishValueParserContext.parseFinishValue("1(同着)"), 1);
+  assert.equal(finishValueParserContext.parseFinishValue("取消"), null);
+  assert.equal(finishValueParserContext.parseFinishValue("失格"), null);
+  assert.equal(finishValueParserContext.parseFinishValue(""), null);
+  assert.equal(finishValueParserContext.getFinishStatus("取消"), "withdrawn");
+  assert.equal(finishValueParserContext.getFinishStatus("競走除外"), "withdrawn");
+  assert.equal(finishValueParserContext.getFinishStatus("中止"), "non-finisher");
+  assert.equal(finishValueParserContext.getFinishStatus("失格"), "non-finisher");
+  assert.equal(finishValueParserContext.getFinishStatus("落馬"), "unknown", "unrecognized statuses must not be silently accepted");
+
   const helperStart = html.indexOf("const LOCAL_FLAT_VENUES=");
   const helperEnd = html.indexOf("async function importCSV()", helperStart);
   assert.ok(helperStart >= 0 && helperEnd > helperStart, "venue helper block exists");
@@ -85,6 +114,16 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(mergedPreservingBase[0].weight, "56", "blank result cells must not erase base weight");
   assert.equal(mergedPreservingBase[0].finish, "1", "nonblank result cells must override base values");
   assert.equal(mergedPartial.find(x => x.number === "2").finish, "", "missing result stays missing, not fabricated");
+  const mergedNameMismatch = mergeContext.mergeRaceHorseRows(
+    [{race:"today",number:"1",name:"別の馬",finish:"1"}],
+    [{race:"today",number:"1",name:"馬A",finish:""}],
+    sameRace,
+    horseKey
+  );
+  assert.equal(mergedNameMismatch.length, 1, "same horse number with a different name must not create a duplicate");
+  assert.equal(mergedNameMismatch[0].name, "馬A", "mismatched result name must not replace the starter name");
+  assert.equal(mergedNameMismatch[0].finish, "", "mismatched result finish must not be attached");
+
   const mergedWithExtra = mergeContext.mergeRaceHorseRows(
     [{race:"today",number:"1",name:"馬A",finish:"1"},{race:"today",number:"3",name:"馬C",finish:"2"}],
     [{race:"today",number:"1",name:"馬A",finish:""},{race:"today",number:"2",name:"馬B",finish:""}],
@@ -119,18 +158,32 @@ assert.equal(records[1]["着順"], "2");
   const finishHelperStart = html.indexOf("function hasCompleteFinishData(");
   const finishHelperEnd = html.indexOf("function predict()", finishHelperStart);
   assert.ok(finishHelperStart >= 0 && finishHelperEnd > finishHelperStart, "full-field result validation helpers exist");
-  const finishContext = {};
-  vm.runInNewContext(html.slice(finishHelperStart, finishHelperEnd), finishContext);
+  const finishParserCaseContext = {};
+  vm.runInNewContext(html.slice(finishHelperStart, finishHelperEnd), finishParserCaseContext);
   const fullField = [
     {name:"馬A",predictedRank:1,finish:2},
     {name:"馬B",predictedRank:2,finish:1},
     {name:"馬C",predictedRank:3,finish:null},
     {name:"馬D",predictedRank:4,finish:3}
   ];
-  assert.equal(finishContext.hasCompleteFinishData(fullField), false, "partial finish data must not qualify as a complete race");
-  const finishedOnly = finishContext.getFinishedPredictionRows(fullField);
+  assert.equal(finishParserCaseContext.hasCompleteFinishData(fullField), false, "partial finish data must not qualify as a complete race");
+  const finishedOnly = finishParserCaseContext.getFinishedPredictionRows(fullField);
   assert.deepEqual(Array.from(finishedOnly, h => h.predictedRank), [1,2,4], "finished horses retain their original full-field AI ranks");
-  assert.equal(finishContext.hasCompleteFinishData(fullField.filter(h => h.finish !== null)), true);
+  assert.equal(finishParserCaseContext.hasCompleteFinishData(fullField.filter(h => h.finish !== null)), true);
+
+  const withWithdrawn = [
+    {name:"馬A",finish:1,finishStatus:"finished"},
+    {name:"馬B",finish:null,finishStatus:"withdrawn"},
+    {name:"馬C",finish:2,finishStatus:"finished"},
+    {name:"馬D",finish:null,finishStatus:"non-finisher"}
+  ];
+  assert.equal(finishParserCaseContext.hasCompleteFinishData(withWithdrawn), true, "withdrawals and known non-finishers count as resolved statuses");
+  const activeAfterScratch = finishParserCaseContext.getActivePredictionRows(withWithdrawn.map((h,i)=>({...h,predictedRank:i+1})));
+  assert.deepEqual(Array.from(activeAfterScratch, h=>h.name), ["馬A","馬C","馬D"], "withdrawn horses are removed from the active prediction field");
+  assert.deepEqual(Array.from(activeAfterScratch, h=>h.predictedRank), [1,2,3], "active prediction ranks are compressed after withdrawals");
+  assert.deepEqual(Array.from(finishParserCaseContext.getFinishedPredictionRows(activeAfterScratch), h=>h.name), ["馬A","馬C"], "only horses with numeric finish positions enter finish-order metrics");
+  assert.equal(finishParserCaseContext.hasCompleteFinishData(withWithdrawn.map(h=>({...h,finishStatus:"unknown"}))), false, "unknown missing finish states invalidate the race");
+
   assert.ok(html.includes("検証履歴には保存していません。"), "partial results are excluded from validation history");
 
   const historyStart = html.indexOf("function saveRaceHistoryAndRender(");
@@ -158,15 +211,44 @@ assert.equal(records[1]["着順"], "2");
   const historyActual = [{name:"馬A",predictedRank:1,finish:1,score:9,number:1}];
   vm.runInNewContext("saveRaceHistoryAndRender(historyPrediction,historyActual)", {...historyContext, historyPrediction, historyActual});
   let savedHistory = JSON.parse(historyStore.value);
-  assert.equal(savedHistory.length, 1, "legacy and current keys for one race collapse into one record");
+  assert.equal(savedHistory.length, 2, "duplicate legacy keys collapse while the new version is appended");
   assert.equal(savedHistory[0].key, "東京|20261128|11");
-  assert.equal(savedHistory[0].winnerHit, true);
+  assert.equal(savedHistory[0].label, "older record", "the latest legacy duplicate is retained");
+  assert.ok(savedHistory[1].id, "new validation records receive a unique version ID");
+  assert.equal(savedHistory[1].winnerHit, true);
+  assert.equal(savedHistory[1].predictionSnapshotId, null, "new records without a prediction link remain readable");
+
+  const firstVersionId=savedHistory[1].id;
   const revisedPrediction = [{name:"馬B",predictedRank:1,finish:1,score:9.5,number:2}];
   const revisedActual = [{name:"馬B",predictedRank:1,finish:1,score:9.5,number:2}];
   vm.runInNewContext("saveRaceHistoryAndRender(historyPrediction,historyActual)", {...historyContext, historyPrediction:revisedPrediction, historyActual:revisedActual});
   savedHistory = JSON.parse(historyStore.value);
-  assert.equal(savedHistory.length, 1, "re-saving the same race replaces rather than duplicates it");
-  assert.equal(savedHistory[0].horseDetails[0].name, "馬B", "re-saving stores the latest result");
+  assert.equal(savedHistory.length, 3, "revalidation preserves both versions alongside one legacy record");
+  assert.equal(savedHistory[2].horseDetails[0].name, "馬B", "new validation version stores its own result");
+  assert.notEqual(savedHistory[2].id, firstVersionId, "revalidation creates a separate immutable version");
+
+  
+  const snapshotStart=html.indexOf("function savePredictionSnapshot(rows){");
+  const snapshotEnd=html.indexOf("function renderPredictionHistory(){",snapshotStart);
+  assert.ok(snapshotStart>=0&&snapshotEnd>snapshotStart,"prediction snapshot saver exists");
+  const snapshotStore={value:"[]"};
+  const snapshotContext={
+    document:{getElementById:id=>({value:id==="place"?"東京":id==="race"?"11":"20261128"})},
+    localStorage:{getItem:()=>snapshotStore.value,setItem:(_key,value)=>{snapshotStore.value=value;}},
+    KEIBA_PREDICTION_KEY:"keibaAI.predictionHistory.v1",raceType:"JRA",raceContext:{distance:"1600"},
+    renderPredictionHistory:()=>{}
+  };
+  vm.runInNewContext(html.slice(snapshotStart,snapshotEnd),snapshotContext);
+  const snapshotRows=[{name:"馬A",number:1,score:9,predictedRank:1,ability:8,breakdown:{base:8}}];
+  const snapshotOne=vm.runInNewContext("savePredictionSnapshot(snapshotRows)",{...snapshotContext,snapshotRows});
+  const snapshotTwo=vm.runInNewContext("savePredictionSnapshot(snapshotRows)",{...snapshotContext,snapshotRows});
+  const savedSnapshots=JSON.parse(snapshotStore.value);
+  assert.equal(savedSnapshots.length,2,"repeated predictions for the same race are preserved as separate snapshots");
+  assert.notEqual(snapshotOne,snapshotTwo,"each saved prediction has a distinct snapshot ID");
+  assert.equal(savedSnapshots[0].horses[0].predictedRank,1,"saved prediction rank is stored");
+  assert.equal(savedSnapshots[0].modelVersion,"keiba-ai-engine-v1","model version is recorded");
+  assert.ok(html.includes("saveRaceHistoryAndRender(active,actual,predictionSnapshotId)"),"batch validation links its saved prediction snapshot");
+
   console.log("PASS: same-race history replacement and legacy-key deduplication.");
 
 
@@ -188,6 +270,39 @@ assert.equal(records[1]["着順"], "2");
     .map(match => match[2])
     .filter(source => source.trim());
   inlineScripts.forEach((source, index) => new vm.Script(source, { filename: "index.inline." + index + ".js" }));
+
+  const batchStart = html.indexOf("async function batchValidateCSVs(){");
+  const batchEnd = html.indexOf("function addHorse(){", batchStart);
+  assert.ok(batchStart >= 0 && batchEnd > batchStart, "batch CSV validation action exists");
+  const batchSource = html.slice(batchStart, batchEnd);
+  assert.ok(batchSource.includes("hasCompleteFinishData(batchHorses)"), "batch validation excludes partial result races");
+  assert.ok(batchSource.includes("hasRequiredHeaders(data.horses"), "batch validation requires starter CSV headers");
+  assert.ok(batchSource.includes("hasRequiredHeaders(data.races"), "batch validation requires race CSV headers");
+  assert.ok(batchSource.includes("hasRequiredHeaders(data.resultHorses"), "batch validation requires result CSV headers");
+  assert.ok(batchSource.includes('"着順"],"結果CSV"'), "batch validation requires an explicit finish-position column");
+  assert.ok(batchSource.includes("const missing=required.filter"), "missing CSV columns are reported rather than guessed by position");
+  const batchFieldStart=batchSource.indexOf("const field=(row,name)=>{");
+  const batchFieldEnd=batchSource.indexOf("const recordScore=",batchFieldStart);
+  assert.ok(batchFieldStart>=0&&batchFieldEnd>batchFieldStart,"batch field accessor exists");
+  assert.ok(!batchSource.slice(batchFieldStart,batchFieldEnd).includes("Object.values(row)"),"batch validation never falls back to positional columns");
+  assert.ok(batchSource.includes("(data.schemas||[]).filter(schema=>schema.type===type)"), "every selected CSV file schema is checked independently before merged rows are validated");
+  assert.ok(batchSource.includes('type==="BAN-EI"'), "batch validation excludes Ban'ei races");
+  assert.ok(batchSource.includes("saveRaceHistoryAndRender(active,actual,predictionSnapshotId)"), "batch validation uses the existing deduplicated history saver");
+  assert.ok(batchSource.includes("hasNewValidationVersion(before,after,raceKey)"), "batch validation verifies that a new history version was saved");
+  assert.ok(batchSource.includes("oldResultHTML"), "batch validation preserves the existing result panel");
+  assert.ok(batchSource.includes('field(preRaceHorse,"人気")'), "batch validation uses pre-race popularity rather than result CSV popularity");
+  assert.ok(batchSource.includes('recordScore(field(preRaceHorse,"全成績",25))'), "batch validation takes overall record only from pre-race CSV");
+  assert.ok(batchSource.includes('recordScore(field(preRaceHorse,"当競馬場成績",28))'), "batch validation takes venue record only from pre-race CSV");
+  assert.ok(batchSource.includes('field(preRaceHorse,"騎手名",15)'), "batch validation takes jockey identity only from pre-race CSV");
+  assert.ok(batchSource.includes('field(h,"着順",32)'), "batch validation takes finish result from result CSV");
+  assert.ok(batchSource.includes("const preRaceHorse=preRaceByHorse.get(horseKey);"), "batch validation never falls back to result-only rows for pre-race features");
+  assert.ok(batchSource.includes("batchHorses.length!==preRaceRows.length"), "batch validation rejects races with missing pre-race starter records");
+  assert.ok(batchSource.includes("hasConflictingHorseNames(startersForRace)||hasConflictingHorseNames(resultsForRace)"), "batch validation rejects duplicate horse numbers with conflicting names");
+  assert.ok(batchSource.includes("if(resultNameMismatch){skipped++;continue;}"), "batch validation rejects starter/result horse-name mismatches");
+  assert.ok(batchSource.includes('startersForRace.some(row=>!digits(field(row,"馬番",6))||!clean(field(row,"馬名",7)))'), "batch validation rejects starters missing horse number or name");
+
+
+
   new vm.Script(fs.readFileSync("keiba-ai-v2.js", "utf8"), { filename: "keiba-ai-v2.js" });
 
   const recordStart = html.indexOf("const recordScore=(record)=>{");
@@ -248,12 +363,51 @@ assert.equal(records[1]["着順"], "2");
   assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,validations:[{key:"bad"}]}), /検証履歴に不正なデータ/);
   const oversizedBackup = {...validBackup,predictions:Array.from({length:101},(_,i)=>({...validBackup.predictions[0],key:"k"+i}))};
   assert.equal(backupContext.normalizeBackupPayload(oversizedBackup).predictions.length, 100, "restored history is capped at 100 records");
+  const oversizedValidations = {...validBackup,validations:Array.from({length:501},(_,i)=>({...validBackup.validations[0],key:"race"+i,id:"version"+i,savedAt:"2026-11-28T10:00:00.000Z"}))};
+  assert.equal(backupContext.normalizeBackupPayload(oversizedValidations).validations.length, 500, "versioned validation history is capped at 500 records");
+  assert.ok(html.includes('merge("keibaAI.predictionHistory.v1",data.predictions,100)'), "backup restore preserves the 100 prediction limit");
+  assert.ok(html.includes('merge("keibaAI.raceHistory.v1",data.validations,500)'), "backup restore preserves up to 500 validation versions");
+  assert.ok(html.includes('map.set(identity,item)'), "backup merge uses a stable per-version identity");
+  assert.ok(html.includes('x.id||"",x.modelVersion||"",x.predictionSnapshotId||""]));'), "horse CSV rows include validation version metadata");
+  assert.ok(html.includes('x.id||"",x.modelVersion||"",x.predictionSnapshotId||""]);'), "summary CSV rows include validation version metadata");
+
 
   assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
   assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));
   assert.ok(html.includes("buildPairReturnSummary"));
+  assert.ok(html.includes("function hasNewValidationVersion(before,after,raceKey){"), "batch version detection is isolated for direct tests");
+  const versionCheckStart = html.indexOf("function hasNewValidationVersion(before,after,raceKey){");
+  const versionCheckEnd = html.indexOf("async function batchValidateCSVs(){", versionCheckStart);
+  assert.ok(versionCheckStart >= 0 && versionCheckEnd > versionCheckStart, "batch version check helper exists");
+  const versionCheckContext = {};
+  vm.runInNewContext(html.slice(versionCheckStart, versionCheckEnd), versionCheckContext);
+  const raceKey = "大井|20261101|1";
+  const firstVersion = {key:raceKey,id:"v1",savedAt:"2026-11-01T10:00:00.000Z"};
+  const secondVersion = {key:raceKey,id:"v2",savedAt:"2026-11-01T10:01:00.000Z"};
+  assert.equal(versionCheckContext.hasNewValidationVersion([firstVersion],[firstVersion,secondVersion],raceKey), true, "a newly appended version counts as saved");
+  assert.equal(versionCheckContext.hasNewValidationVersion([firstVersion],[firstVersion],raceKey), false, "an unchanged version is not counted as saved");
+  assert.equal(versionCheckContext.hasNewValidationVersion([{key:raceKey,savedAt:"old"}],[{key:raceKey,savedAt:"new"}],raceKey), true, "legacy history without IDs uses its timestamp");
+
+  assert.ok(html.includes("新しい検証バージョンとして履歴に追加します"), "batch completion text matches versioned history behavior");
+  assert.ok(html.includes("最大500バージョン保存されます"), "validation history retention guidance matches the 500-version limit");
+
   assert.ok(html.includes('x.raceName||"","","","",h.gate'), "horse export rows must align with the CSV header columns");
+  const csvRowsHelperStart = html.indexOf("function normalizeValidationCSVRows(rows) {");
+  const csvRowsHelperEnd = html.indexOf("function exportRaceHistory()", csvRowsHelperStart);
+  assert.ok(csvRowsHelperStart >= 0 && csvRowsHelperEnd > csvRowsHelperStart, "validation CSV row-width normalizer exists");
+  const csvRowsContext = {};
+  vm.runInNewContext(html.slice(csvRowsHelperStart, csvRowsHelperEnd), csvRowsContext);
+  const normalizedCSVRows = csvRowsContext.normalizeValidationCSVRows([
+    ["列A","列B","列C","列D"],
+    ["レース集計","東京11R","2026-12-13"],
+    ["馬別","東京11R","2026-12-13","馬A"]
+  ]);
+  assert.deepEqual(Array.from(normalizedCSVRows, row => row.length), [4,4,4], "every exported row has exactly the header width");
+  assert.equal(normalizedCSVRows[1][3], "", "short summary rows are padded with empty trailing cells");
+  assert.equal(normalizedCSVRows[2][3], "馬A", "horse columns are preserved while normalizing");
+  assert.throws(() => csvRowsContext.normalizeValidationCSVRows([["A","B"],["too","many","columns"]]), /列数が見出しと一致しません/, "over-wide rows fail rather than silently truncate");
+
   assert.ok(!html.includes("finish===1) w=Math.max(0,w-1)"), "current result must not be subtracted from pre-race records");
   console.log("PASS: CSV parsing/import, result-file classification, Ban'ei exclusion, venue classification, and JavaScript syntax.");
 })().catch(error => {
