@@ -282,11 +282,11 @@ assert.equal(records[1]["着順"], "2");
   const normalizedCSVRows = csvRowsContext.normalizeValidationCSVRows([
     ["列A","列B","列C","列D"],
     ["レース集計","東京11R","2026-12-13"],
-    ["馬別","東京11R","2026-12-13","1","馬A"]
+    ["馬別","東京11R","2026-12-13","馬A"]
   ]);
   assert.deepEqual(Array.from(normalizedCSVRows, row => row.length), [4,4,4], "every exported row has exactly the header width");
   assert.equal(normalizedCSVRows[1][3], "", "short summary rows are padded with empty trailing cells");
-  assert.equal(normalizedCSVRows[2][4], "馬A", "horse columns are preserved while normalizing");
+  assert.equal(normalizedCSVRows[2][3], "馬A", "horse columns are preserved while normalizing");
   assert.throws(() => csvRowsContext.normalizeValidationCSVRows([["A","B"],["too","many","columns"]]), /列数が見出しと一致しません/, "over-wide rows fail rather than silently truncate");
 
   assert.ok(!html.includes("finish===1) w=Math.max(0,w-1)"), "current result must not be subtracted from pre-race records");
