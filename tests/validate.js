@@ -378,6 +378,18 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(html.includes("buildPairReturnSummary"));
   assert.ok(html.includes('before.slice().reverse().find(x=>x.key===raceKey)'), "batch validation compares against the latest prior version");
   assert.ok(html.includes('after.slice().reverse().find(x=>x.key===raceKey)'), "batch validation verifies the newly appended version");
+  const versionCheckStart = html.indexOf("function hasNewValidationVersion(before,after,raceKey){");
+  const versionCheckEnd = html.indexOf("async function batchValidateCSVs(){", versionCheckStart);
+  assert.ok(versionCheckStart >= 0 && versionCheckEnd > versionCheckStart, "batch version check helper exists");
+  const versionCheckContext = {};
+  vm.runInNewContext(html.slice(versionCheckStart, versionCheckEnd), versionCheckContext);
+  const raceKey = "大井|20261101|1";
+  const firstVersion = {key:raceKey,id:"v1",savedAt:"2026-11-01T10:00:00.000Z"};
+  const secondVersion = {key:raceKey,id:"v2",savedAt:"2026-11-01T10:01:00.000Z"};
+  assert.equal(versionCheckContext.hasNewValidationVersion([firstVersion],[firstVersion,secondVersion],raceKey), true, "a newly appended version counts as saved");
+  assert.equal(versionCheckContext.hasNewValidationVersion([firstVersion],[firstVersion],raceKey), false, "an unchanged version is not counted as saved");
+  assert.equal(versionCheckContext.hasNewValidationVersion([{key:raceKey,savedAt:"old"}],[{key:raceKey,savedAt:"new"}],raceKey), true, "legacy history without IDs uses its timestamp");
+
   assert.ok(html.includes("新しい検証バージョンとして履歴に追加します"), "batch completion text matches versioned history behavior");
   assert.ok(html.includes("最大500バージョン保存されます"), "validation history retention guidance matches the 500-version limit");
 
