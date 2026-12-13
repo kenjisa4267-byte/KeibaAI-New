@@ -465,6 +465,13 @@ async function importNARCSV(){
         finishStatus:Number.isFinite(finish)&&finish>0?"finished":getFinishStatus(finishRaw)
       });
     });
+    // 人気順位はレース内で1位から頭数分まで重複なく揃う場合だけ採用する。
+    // CSVの全馬が1番人気など不整合な値を持つ場合、誤った加点を避けて全馬分を無効化する。
+    const popularityRanks=horses.map(h=>h.popularityRank);
+    const validPopularity=popularityRanks.length>=2 &&
+      popularityRanks.every(rank=>Number.isInteger(rank)&&rank>=1&&rank<=horses.length) &&
+      new Set(popularityRanks).size===horses.length;
+    if(!validPopularity) horses.forEach(h=>{h.popularityRank=null;});
     if(!horses.length){ alert("対象レースは見つかりましたが、馬名を読み取れませんでした。"); return; }
     document.getElementById("place").value=field(selectedRace,"競馬場",1)||placeInput;
     document.getElementById("race").value=raceKey;
@@ -477,7 +484,7 @@ async function importNARCSV(){
       field(selectedRace,"天候",25)?"天候："+field(selectedRace,"天候",25):"",
       field(selectedRace,"馬場",26)?"馬場："+field(selectedRace,"馬場",26):""
     ].filter(Boolean).join("／");
-    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n結果CSV："+(resultFiles.length?"読み込み済み（"+resultFiles.length+"件）":"未選択")+"\n払戻CSV："+(paybackFiles.length?"読み込み済み（"+paybackFiles.length+"件）":"未選択"));
+    alert(raceInfo+"\n"+horses.length+"頭を登録しました。\n人気順位："+(validPopularity?"有効":"不整合のため全馬分を除外")+"\n結果CSV："+(resultFiles.length?"読み込み済み（"+resultFiles.length+"件）":"未選択")+"\n払戻CSV："+(paybackFiles.length?"読み込み済み（"+paybackFiles.length+"件）":"未選択"));
   }catch(error){
     alert("CSV読み込みエラー："+(error?.message||error));
   }
