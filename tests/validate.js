@@ -198,6 +198,8 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(batchSource.includes("saveRaceHistoryAndRender(active,actual)"), "batch validation uses the existing deduplicated history saver");
   assert.ok(batchSource.includes("priorSavedAt"), "batch validation confirms history was actually updated");
   assert.ok(batchSource.includes("oldResultHTML"), "batch validation preserves the existing result panel");
+  assert.ok(batchSource.includes('field(preRaceHorse,"人気")'), "batch validation uses pre-race popularity rather than result CSV popularity");
+
 
 
   new vm.Script(fs.readFileSync("keiba-ai-v2.js", "utf8"), { filename: "keiba-ai-v2.js" });
