@@ -114,6 +114,16 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(mergedPreservingBase[0].weight, "56", "blank result cells must not erase base weight");
   assert.equal(mergedPreservingBase[0].finish, "1", "nonblank result cells must override base values");
   assert.equal(mergedPartial.find(x => x.number === "2").finish, "", "missing result stays missing, not fabricated");
+  const mergedNameMismatch = mergeContext.mergeRaceHorseRows(
+    [{race:"today",number:"1",name:"別の馬",finish:"1"}],
+    [{race:"today",number:"1",name:"馬A",finish:""}],
+    sameRace,
+    horseKey
+  );
+  assert.equal(mergedNameMismatch.length, 1, "same horse number with a different name must not create a duplicate");
+  assert.equal(mergedNameMismatch[0].name, "馬A", "mismatched result name must not replace the starter name");
+  assert.equal(mergedNameMismatch[0].finish, "", "mismatched result finish must not be attached");
+
   const mergedWithExtra = mergeContext.mergeRaceHorseRows(
     [{race:"today",number:"1",name:"馬A",finish:"1"},{race:"today",number:"3",name:"馬C",finish:"2"}],
     [{race:"today",number:"1",name:"馬A",finish:""},{race:"today",number:"2",name:"馬B",finish:""}],
