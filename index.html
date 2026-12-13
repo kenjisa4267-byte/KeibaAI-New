@@ -485,7 +485,7 @@ async function importNARCSV(){
 
 async function importAllNARCSVForVenueDate(){
   const place=document.getElementById("place").value.trim();
-  const date=(document.getElementById("raceDate")?.value||"").replace(/[^\\d]/g,"");
+  const date=(document.getElementById("raceDate")?.value||"").replace(/[^\d]/g,"");
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
   if(!window.KeibaCSV||!horseFiles.length||!raceFiles.length){
@@ -498,8 +498,8 @@ async function importAllNARCSVForVenueDate(){
   if(kind!=="地方"&&kind!=="JRA"){
     alert("JRAまたは地方の平地競走の競馬場名を入力してください。ばんえい競馬は対象外です。");return;
   }
-  const clean=value=>String(value??"").normalize("NFKC").replace(/[\\s\\u3000\\uFEFF]/g,"").trim();
-  const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\\.0+$/,"").replace(/\\D/g,"");
+  const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
+  const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\\.0+$/,"").replace(/\D/g,"");
   const field=(row,name,index)=>{
     if(Object.prototype.hasOwnProperty.call(row,name))return row[name];
     const key=Object.keys(row).find(k=>clean(k)===clean(name));
