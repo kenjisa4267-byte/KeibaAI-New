@@ -554,17 +554,27 @@ async function importAllNARCSVForVenueDate(){
         const item=available[index];
         setStatus("処理中："+(index+1)+"/"+available.length+"レース（"+item.race+"R）");
         await new Promise(resolve=>setTimeout(resolve,0));
+        // 前レースの馬データを残したまま読込に失敗すると、誤ったレースとして予想する危険がある。
+        // 各レースの開始時に一度クリアし、今回のCSVから読めた馬だけを予想する。
+        horses=[];
+        raceContext=null;
+        racePaybacks=[];
         document.getElementById("place").value=item.place;
         document.getElementById("race").value=item.race;
         document.getElementById("raceDate").value=item.date;
-        await importNARCSV();
-        if(!Array.isArray(horses)||horses.length<2||!raceContext||
-          raceContext.place!==clean(item.place)||raceContext.date!==item.date||
-          raceContext.race!==item.race){
-          skipped++;continue;
+        try{
+          await importNARCSV();
+          if(!Array.isArray(horses)||horses.length<2||!raceContext||
+            raceContext.place!==clean(item.place)||raceContext.date!==item.date||
+            raceContext.race!==item.race){
+            skipped++;continue;
+          }
+          predict();
+          saved++;
+        }catch(raceError){
+          skipped++;
+          continue;
         }
-        predict();
-        saved++;
       }
     }finally{
       window.alert=originalAlert;
