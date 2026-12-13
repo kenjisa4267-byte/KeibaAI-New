@@ -520,6 +520,8 @@ async function batchValidateCSVs(){
   const oldRace=document.getElementById("race").value;
   const oldDate=document.getElementById("raceDate")?.value||"";
   const oldType=raceType,oldContext=raceContext,oldPaybacks=racePaybacks;
+  const resultPanel=document.getElementById("result");
+  const oldResultHTML=resultPanel?.innerHTML||"";
   let checked=0,saved=0,skipped=0,failed=0;
   try{
     const data=await window.KeibaCSV.importFiles([...horseFiles,...raceFiles,...resultFiles]);
@@ -597,9 +599,8 @@ async function batchValidateCSVs(){
     if(document.getElementById("raceDate"))document.getElementById("raceDate").value=oldDate;
     raceType=oldType;raceContext=oldContext;racePaybacks=oldPaybacks;
     showHorses();
-    const history=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
-    const target=document.getElementById("result");
-    if(target)target.innerHTML=renderRaceHistory(history);
+    // 一括処理後も、処理前に表示していた予想結果を消さない。
+    if(resultPanel)resultPanel.innerHTML=oldResultHTML;
   }
   alert("一括検証が完了しました。\n対象レース："+checked+"\n履歴に追加・更新："+saved+"\n結果不足などで対象外："+skipped+"\n保存確認できなかった件数："+failed+"\n\n同じレースは重複登録せず、既存記録を更新します。");
 }
