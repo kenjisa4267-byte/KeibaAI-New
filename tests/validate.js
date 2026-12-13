@@ -40,6 +40,7 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(imported.paybacks.length, 1);
 
   const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /async function batchValidateCSVs\(\)/, "batch CSV validation must be async because it awaits file import");
   const finishStart = html.indexOf("function parseFinishValue(value){");
   const finishEnd = html.indexOf("function isKnownNonFinisher(value){", finishStart);
   assert.ok(finishStart >= 0 && finishEnd > finishStart, "finish-result parser and status classifier exist");
