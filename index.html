@@ -491,6 +491,13 @@ async function importNARCSV(){
   }
 }
 
+function hasNewValidationVersion(before,after,raceKey){
+  const prior=before.slice().reverse().find(x=>x.key===raceKey);
+  const priorId=prior?.id||"";
+  const priorSavedAt=prior?.savedAt||"";
+  const current=after.slice().reverse().find(x=>x.key===raceKey);
+  return !!(current&&((current.id&&current.id!==priorId)||(!current.id&&current.savedAt!==priorSavedAt)));
+}
 async function batchValidateCSVs(){
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
@@ -644,13 +651,9 @@ async function batchValidateCSVs(){
       const predictionSnapshotId=savePredictionSnapshot(active);
       const before=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
       const raceKey=[place,date,raceNo].join("|");
-      const prior=before.slice().reverse().find(x=>x.key===raceKey);
-      const priorId=prior?.id||"";
-      const priorSavedAt=prior?.savedAt||"";
       saveRaceHistoryAndRender(active,actual,predictionSnapshotId);
       const after=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
-      const current=after.slice().reverse().find(x=>x.key===raceKey);
-      if(current&&((current.id&&current.id!==priorId)||(!current.id&&current.savedAt!==priorSavedAt)))saved++;
+      if(hasNewValidationVersion(before,after,raceKey))saved++;
       else failed++;
     }
   }catch(error){
