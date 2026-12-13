@@ -273,26 +273,34 @@ function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
   const entries=(baseRows||[]).filter(matchesRace);
   if(!completed.length) return entries;
   if(!entries.length) return completed;
+  const normalizeName=value=>String(value??"").normalize("NFKC").replace(/[\\s\\u3000]/g,"").trim();
   const resultByKey=new Map();
   completed.forEach(row=>{
     const key=String(getHorseKey(row)||"").trim();
-    if(key) resultByKey.set(key,row);
+    if(key&&!resultByKey.has(key)) resultByKey.set(key,row);
   });
+  const baseKeys=new Set(entries.map(row=>String(getHorseKey(row)||"").trim()).filter(Boolean));
   const seen=new Set();
   const merged=entries.map(row=>{
     const key=String(getHorseKey(row)||"").trim();
     if(!key) return row;
     seen.add(key);
     if(!resultByKey.has(key)) return row;
+    const result=resultByKey.get(key);
+    const baseName=normalizeName(row.name??row["馬名"]);
+    const resultName=normalizeName(result.name??result["馬名"]);
+    // 馬番が同じでも馬名が異なる結果は、別馬の着順として結合しない。
+    if(!baseName||!resultName||baseName!==resultName) return row;
     const mergedRow={...row};
-    Object.entries(resultByKey.get(key)).forEach(([field,value])=>{
+    Object.entries(result).forEach(([field,value])=>{
       if(value!==null&&value!==undefined&&String(value).trim()!=="") mergedRow[field]=value;
     });
     return mergedRow;
   });
   completed.forEach(row=>{
     const key=String(getHorseKey(row)||"").trim();
-    if(key&&!seen.has(key)){merged.push(row);seen.add(key);}
+    // 出走馬CSVに同じ馬番がある場合、馬名不一致の結果行を追加して二重登録しない。
+    if(key&&!seen.has(key)&&!baseKeys.has(key)){merged.push(row);seen.add(key);}
   });
   return merged;
 }
