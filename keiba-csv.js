@@ -35,7 +35,8 @@ async function readFile(file){
  const buf=await file.arrayBuffer();let text;
  try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf);}
  catch(e){text=new TextDecoder("shift_jis").decode(buf);}
- const rows=parseCSV(text);\n return {name:file.name,headers:rows[0]||[],records:toRecords(text)};
+ const rows=parseCSV(text);
+ return {name:file.name,headers:rows[0]||[],records:toRecords(text)};
 }
 function classify(filename){
  const name=String(filename||"").toLowerCase().replace(/\\/g,"/").split("/").pop();
