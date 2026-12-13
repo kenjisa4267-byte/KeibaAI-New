@@ -37,7 +37,10 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(imported.resultHorses.length, 1);
   assert.equal(imported.resultHorses[0]["着順"], "2", "separate result CSV must be imported alongside base starters");
   assert.equal(imported.races.length, 1);
-  assert.equal(imported.paybacks.length, 1);\n  assert.equal(imported.schemas.length, 4, "import retains a header schema for every selected source file");\n  assert.deepEqual(Array.from(imported.schemas[0].headers), ["競馬場","競走年月日","レース番号","馬番","馬名","着順"]);\n  assert.equal(imported.schemas[1].type, "result");
+  assert.equal(imported.paybacks.length, 1);
+  assert.equal(imported.schemas.length, 4, "import retains a header schema for every selected source file");
+  assert.deepEqual(Array.from(imported.schemas[0].headers), ["競馬場","競走年月日","レース番号","馬番","馬名","着順"]);
+  assert.equal(imported.schemas[1].type, "result");
 
   const html = fs.readFileSync("index.html", "utf8");
   assert.match(html, /async function batchValidateCSVs\(\)/, "batch CSV validation must be async because it awaits file import");
