@@ -435,7 +435,7 @@ async function importNARCSV(){
     selectedHorses.forEach(h=>{
       const name=String(field(h,"馬名",7)||"").trim();
       if(!name) return;
-      const finishRaw=String(field(h,"着順",32)||"").trim();
+      const finishRaw=String(field(h,"着順")||"").trim();
       const currentFinish=parseFinishValue(finishRaw);
       // 着順欄が埋まっている過去結果行の「人気」は確定後の順位の可能性があるため、予想特徴量に使わない。
       const importedPopularity=finishRaw?"":String(field(h,"人気")||"").normalize("NFKC");
