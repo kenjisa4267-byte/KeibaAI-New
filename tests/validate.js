@@ -214,13 +214,36 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(savedHistory.length, 1, "legacy and current keys for one race collapse into one record");
   assert.equal(savedHistory[0].key, "東京|20261128|11");
   assert.equal(savedHistory[0].winnerHit, true);
+  assert.equal(savedHistory[0].predictionSnapshotId, null, "legacy validation records remain readable without snapshot IDs");
+
   const revisedPrediction = [{name:"馬B",predictedRank:1,finish:1,score:9.5,number:2}];
   const revisedActual = [{name:"馬B",predictedRank:1,finish:1,score:9.5,number:2}];
   vm.runInNewContext("saveRaceHistoryAndRender(historyPrediction,historyActual)", {...historyContext, historyPrediction:revisedPrediction, historyActual:revisedActual});
   savedHistory = JSON.parse(historyStore.value);
   assert.equal(savedHistory.length, 1, "re-saving the same race replaces rather than duplicates it");
   assert.equal(savedHistory[0].horseDetails[0].name, "馬B", "re-saving stores the latest result");
-  console.log("PASS: same-race history replacement and legacy-key deduplication.");
+  
+  const snapshotStart=html.indexOf("function savePredictionSnapshot(rows){");
+  const snapshotEnd=html.indexOf("function renderPredictionHistory(){",snapshotStart);
+  assert.ok(snapshotStart>=0&&snapshotEnd>snapshotStart,"prediction snapshot saver exists");
+  const snapshotStore={value:"[]"};
+  const snapshotContext={
+    document:{getElementById:id=>({value:id==="place"?"東京":id==="race"?"11":"20261128"})},
+    localStorage:{getItem:()=>snapshotStore.value,setItem:(_key,value)=>{snapshotStore.value=value;}},
+    KEIBA_PREDICTION_KEY:"keibaAI.predictionHistory.v1",raceType:"JRA",raceContext:{distance:"1600"},
+    renderPredictionHistory:()=>{}
+  };
+  vm.runInNewContext(html.slice(snapshotStart,snapshotEnd),snapshotContext);
+  const snapshotRows=[{name:"馬A",number:1,score:9,predictedRank:1,ability:8,breakdown:{base:8}}];
+  const snapshotOne=vm.runInNewContext("savePredictionSnapshot(snapshotRows)",{...snapshotContext,snapshotRows});
+  const snapshotTwo=vm.runInNewContext("savePredictionSnapshot(snapshotRows)",{...snapshotContext,snapshotRows});
+  const savedSnapshots=JSON.parse(snapshotStore.value);
+  assert.equal(savedSnapshots.length,2,"repeated predictions for the same race are preserved as separate snapshots");
+  assert.notEqual(snapshotOne,snapshotTwo,"each saved prediction has a distinct snapshot ID");
+  assert.equal(savedSnapshots[0].horses[0].predictedRank,1,"saved prediction rank is stored");
+  assert.equal(savedSnapshots[0].modelVersion,"keiba-ai-engine-v1","model version is recorded");
+  assert.ok(html.includes("saveRaceHistoryAndRender(active,actual,predictionSnapshotId)"),"batch validation links its saved prediction snapshot");
+\n  console.log("PASS: same-race history replacement and legacy-key deduplication.");
 
 
   const escapeStart = html.indexOf("function escapeHTML(value){");
