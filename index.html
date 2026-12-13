@@ -526,16 +526,20 @@ async function batchValidateCSVs(){
   try{
     const data=await window.KeibaCSV.importFiles([...horseFiles,...raceFiles,...resultFiles]);
     // 列名が欠けたCSVを列番号の推測で読み込まない。必要な見出しを先に確認する。
-    const hasRequiredHeaders=(rows,required,label)=>{
+    const hasRequiredHeaders=(rows,required,label,type)=>{
       if(!Array.isArray(rows)||!rows.length){alert(label+"にデータ行がありません。");return false;}
-      const headers=new Set(Object.keys(rows[0]).map(clean));
-      const missing=required.filter(name=>!headers.has(clean(name)));
-      if(missing.length){alert(label+"の列名を確認できません。\n不足："+missing.join("、")+"\n正しい見出し行のCSVを選択してください。");return false;}
+      const schemas=(data.schemas||[]).filter(schema=>schema.type===type);
+      if(!schemas.length){alert(label+"のCSV見出しを確認できません。");return false;}
+      for(const schema of schemas){
+        const headers=new Set((schema.headers||[]).map(clean));
+        const missing=required.filter(name=>!headers.has(clean(name)));
+        if(missing.length){alert(label+"（"+schema.name+"）の列名を確認できません。\n不足："+missing.join("、")+"\n正しい見出し行のCSVを選択してください。");return false;}
+      }
       return true;
     };
-    if(!hasRequiredHeaders(data.horses,["競馬場","競走年月日","レース番号","枠番","馬番","馬名","全成績","当競馬場成績","うち当距離成績","騎手成績"],"出走馬CSV"))return;
-    if(!hasRequiredHeaders(data.races,["競馬場","競走年月日","レース番号"],"レース情報CSV"))return;
-    if(!hasRequiredHeaders(data.resultHorses,["競馬場","競走年月日","レース番号","馬番","馬名","着順"],"結果CSV"))return;
+    if(!hasRequiredHeaders(data.horses,["競馬場","競走年月日","レース番号","枠番","馬番","馬名","全成績","当競馬場成績","うち当距離成績","騎手成績"],"出走馬CSV","horselist"))return;
+    if(!hasRequiredHeaders(data.races,["競馬場","競走年月日","レース番号"],"レース情報CSV","racelist"))return;
+    if(!hasRequiredHeaders(data.resultHorses,["競馬場","競走年月日","レース番号","馬番","馬名","着順"],"結果CSV","result"))return;
     const races=data.races.slice().sort((a,b)=>
       digits(field(a,"競走年月日",2)).localeCompare(digits(field(b,"競走年月日",2)))||
       clean(field(a,"競馬場",1)).localeCompare(clean(field(b,"競馬場",1)),"ja")||
