@@ -363,6 +363,14 @@ assert.equal(records[1]["着順"], "2");
   assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,validations:[{key:"bad"}]}), /検証履歴に不正なデータ/);
   const oversizedBackup = {...validBackup,predictions:Array.from({length:101},(_,i)=>({...validBackup.predictions[0],key:"k"+i}))};
   assert.equal(backupContext.normalizeBackupPayload(oversizedBackup).predictions.length, 100, "restored history is capped at 100 records");
+  const oversizedValidations = {...validBackup,validations:Array.from({length:501},(_,i)=>({...validBackup.validations[0],key:"race"+i,id:"version"+i,savedAt:"2026-11-28T10:00:00.000Z"}))};
+  assert.equal(backupContext.normalizeBackupPayload(oversizedValidations).validations.length, 500, "versioned validation history is capped at 500 records");
+  assert.ok(html.includes('merge("keibaAI.predictionHistory.v1",data.predictions,100)'), "backup restore preserves the 100 prediction limit");
+  assert.ok(html.includes('merge("keibaAI.raceHistory.v1",data.validations,500)'), "backup restore preserves up to 500 validation versions");
+  assert.ok(html.includes('map.set(identity,item)'), "backup merge uses a stable per-version identity");
+  assert.ok(html.includes('x.id||"",x.modelVersion||"",x.predictionSnapshotId||""]));'), "horse CSV rows include validation version metadata");
+  assert.ok(html.includes('x.id||"",x.modelVersion||"",x.predictionSnapshotId||""]);'), "summary CSV rows include validation version metadata");
+
 
   assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
   assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
