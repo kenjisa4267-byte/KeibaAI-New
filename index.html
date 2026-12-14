@@ -838,11 +838,11 @@ function exportPredictionHistory(){
   try{
     const history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
     if(!history.length){alert("保存した予想がありません。");return;}
-    const rows=[["レース","保存日時","予想順位","馬番","馬名","評価点","騎手名","全成績","競馬場成績","距離成績","騎手成績","距離・コース適性","人気度"]];
+    const rows=[["レース","保存日時","予想順位","馬番","馬名","評価点","騎手名","全成績・能力","競馬場成績","距離成績","騎手評価","距離・コース適性","人気度"]];
     history.forEach(x=>(x.horses||[]).forEach(h=>rows.push([
       x.label,x.savedAt,h.predictedRank,h.number,h.name,h.score,h.jockeyName,
-      h.breakdown["全成績"]?.score??"",h.breakdown["競馬場成績"]?.score??"",
-      h.breakdown["距離成績"]?.score??"",h.breakdown["騎手成績"]?.score??"",
+      h.breakdown["全成績・能力"]?.score??"",h.breakdown["競馬場成績"]?.score??"",
+      h.breakdown["距離成績"]?.score??"",h.breakdown["騎手評価"]?.score??"",
       h.breakdown["距離・コース適性"]?.score??"",h.breakdown["人気度"]?.score??""
     ])));
     const csv=String.fromCharCode(0xFEFF)+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join(String.fromCharCode(13,10));
