@@ -17,3 +17,22 @@ test("validation CSV does not use obsolete factor labels", () => {
   assert.doesNotMatch(html, /h\.breakdown\["全成績"\]\?\.score/);
   assert.doesNotMatch(html, /h\.breakdown\["騎手成績"\]\?\.score/);
 });
+
+test("prediction CSV exports all six current model factors", () => {
+  const start = html.indexOf("function exportPredictionHistory()");
+  const end = html.indexOf("\n}\n", start);
+  assert.ok(start >= 0 && end > start, "prediction export function must exist");
+  const exporter = html.slice(start, end);
+  for (const label of ["全成績・能力", "競馬場成績", "距離成績", "騎手評価", "距離・コース適性", "人気度"]) {
+    assert.ok(exporter.includes(label), "prediction CSV must include " + label);
+    assert.ok(exporter.includes('h.breakdown["' + label + '"]?.score'), "prediction CSV must read " + label + " from the matching factor key");
+  }
+});
+
+test("prediction CSV does not read obsolete factor labels", () => {
+  const start = html.indexOf("function exportPredictionHistory()");
+  const end = html.indexOf("\n}\n", start);
+  const exporter = html.slice(start, end);
+  assert.doesNotMatch(exporter, /h\.breakdown\["全成績"\]/);
+  assert.doesNotMatch(exporter, /h\.breakdown\["騎手成績"\]/);
+});
