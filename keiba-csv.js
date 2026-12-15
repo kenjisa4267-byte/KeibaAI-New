@@ -35,7 +35,8 @@ async function readFile(file){
  const buf=await file.arrayBuffer();let text;
  try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf);}
  catch(e){text=new TextDecoder("shift_jis").decode(buf);}
- return {name:file.name,records:toRecords(text)};
+ const rows=parseCSV(text);
+ return {name:file.name,headers:rows[0]||[],records:toRecords(text)};
 }
 function classify(filename){
  const name=String(filename||"").toLowerCase().replace(/\\/g,"/").split("/").pop();
@@ -101,11 +102,12 @@ function deduplicatePaybacks(records){
  return out;
 }
 async function importFiles(files){
- const out={horses:[],resultHorses:[],races:[],paybacks:[],counts:{},conflicts:[]};
+ const out={horses:[],resultHorses:[],races:[],paybacks:[],counts:{},schemas:[],conflicts:[]};
  const buckets={horselist:out.horses,result:out.resultHorses,racelist:out.races,payback:out.paybacks};
  for(const file of Array.from(files||[])){
   const data=await readFile(file),type=classify(data.name);
   if(type!=="unknown"){
+   out.schemas.push({name:data.name,type,headers:data.headers});
    buckets[type].push(...data.records);
    out.counts[type]=(out.counts[type]||0)+data.records.length;
   }
@@ -117,5 +119,5 @@ async function importFiles(files){
  out.paybacks=deduplicatePaybacks(out.paybacks);
  return out;
 }
-window.KeibaCSV={version:"1.6",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords,getConflictedRaceKeys};
+window.KeibaCSV={version:"1.7",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords,getConflictedRaceKeys};
 })();
