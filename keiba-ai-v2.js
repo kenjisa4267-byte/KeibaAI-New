@@ -12,6 +12,15 @@
     const performanceRate = (wins + seconds * 0.65 + thirds * 0.35) / starts;
     return { starts, wins, seconds, thirds, fourths, winRate: wins / starts, top3Rate: (wins + seconds + thirds) / starts, rawScore: clamp(4 + 6 * performanceRate) };
   }
+  function parseBestTime(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return null;
+    const match = raw.match(/^(?:(?:良|稍|重|不良))?(\\d+):(\\d{1,2}(?:\\.\\d+)?)$/);
+    if (!match) return null;
+    const minutes = Number(match[1]), seconds = Number(match[2]);
+    if (!Number.isFinite(minutes) || !Number.isFinite(seconds) || seconds >= 60) return null;
+    return round(minutes * 60 + seconds);
+  }
   function adjustedScore(stats) {
     if (!stats || !stats.starts) return null;
     const reliability = stats.starts / (stats.starts + 5);
@@ -48,7 +57,7 @@
   window.KeibaAI = {
     version: "3.0",
     weights: { overall: 0.25, venue: 0.05, distance: 0.20, jockey: 0.25, course: 0.15, popularity: 0.10 },
-    parseRecord, adjustedScore, popularityScore,
+    parseRecord, parseBestTime, adjustedScore, popularityScore,
     predict: function (horses) {
       if (!Array.isArray(horses) || horses.length < 2) return [];
       const results = horses.map(horse => {
