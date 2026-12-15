@@ -91,7 +91,14 @@ assert.equal(records[1]["着順"], "2");
     sameRace,
     horseKey
   );
-  assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2","3"]);
+  assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2"], "result-only horses must not be added to the pre-race starter population");
+  const resultOnlyRace = mergeContext.mergeRaceHorseRows(
+    [{race:"today",number:"1",name:"馬A",finish:"1"},{race:"today",number:"2",name:"馬B",finish:"2"}],
+    [],
+    sameRace,
+    horseKey
+  );
+  assert.equal(resultOnlyRace.length, 0, "a result CSV without starter rows must never create a prediction field");
 
   const mismatchedResult = mergeContext.mergeRaceHorseRows(
     [{race:"today",number:"1",name:"別馬",finish:"1"}],
