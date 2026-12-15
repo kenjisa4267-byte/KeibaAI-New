@@ -868,7 +868,7 @@ async function batchValidateCSVs(){
     alert("一括検証を中断しました："+(fatalError?.message||fatalError));
     return;
   }
-  const cancelled=batchValidationCancelled;
+  const cancelled=batchValidationCancelled&&processed<races.length;
   const unprocessed=cancelled?Math.max(0,races.length-processed):0;
   setStatus((cancelled?"中止：":"完了：")+checked+"レース確認、保存"+saved+"件、除外"+skipped+"件"+(cancelled?"、未処理"+unprocessed+"レース":"")+"、保存失敗"+failed+"件。");
   alert((cancelled?"一括検証を中止しました。":"一括検証が完了しました。")+"\\n対象："+checked+"レース\\n保存："+saved+"件\\n除外："+skipped+"件"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n保存失敗："+failed+"件");
