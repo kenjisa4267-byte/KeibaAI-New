@@ -72,3 +72,38 @@ test("when no result rows exist, entry CSV historic finish fields are not treate
   assert.equal(rows[0]["タイム"], "");
   assert.equal(rows[0]["上がり3F"], "");
 });
+
+test("validation eligibility requires every active runner to have a finish or official non-finisher status", () => {
+  const vm = require("node:vm");
+  const start = html.indexOf("function hasCompleteFinishData");
+  const end = html.indexOf("\nfunction getActivePredictionRows", start);
+  const gate = vm.runInNewContext(html.slice(start, end) + "; hasCompleteFinishData");
+  assert.equal(gate([{ finish:1 }, { finish:2 }, { finish:3 }]), true);
+  assert.equal(gate([{ finish:1 }, { finish:null }]), false);
+  assert.equal(gate([{ finish:1 }, { finish:null, finishStatus:"unknown" }]), false);
+  assert.equal(gate([{ finish:1 }, { finish:null, finishStatus:"withdrawn" }]), true);
+  assert.equal(gate([{ finish:1 }, { finish:null, finishStatus:"non-finisher" }]), true);
+  assert.equal(gate([]), false);
+});
+
+test("partial result CSV cannot create a complete validation record", () => {
+  const vm = require("node:vm");
+  const mergeStart = html.indexOf("function mergeRaceHorseRows");
+  const mergeEnd = html.indexOf("\nfunction getAmbiguousRaceDates", mergeStart);
+  const gateStart = html.indexOf("function hasCompleteFinishData");
+  const gateEnd = html.indexOf("\nfunction getActivePredictionRows", gateStart);
+  const merge = vm.runInNewContext(html.slice(mergeStart, mergeEnd) + "; mergeRaceHorseRows");
+  const gate = vm.runInNewContext(html.slice(gateStart, gateEnd) + "; hasCompleteFinishData");
+  const entrants = [
+    { number:"1", "着順":"1" },
+    { number:"2", "着順":"2" },
+    { number:"3", "着順":"3" }
+  ];
+  const result = [{ number:"1", "着順":"2" }];
+  const rows = merge(result, entrants, () => true, row => row.number)
+    .map(row => ({ finish: Number(row["着順"])>0 ? Number(row["着順"]) : null, finishStatus:"unknown" }));
+  assert.equal(rows[0].finish, 2);
+  assert.equal(rows[1].finish, null);
+  assert.equal(rows[2].finish, null);
+  assert.equal(gate(rows), false);
+});
