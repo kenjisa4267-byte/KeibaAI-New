@@ -18,6 +18,15 @@ testRunner("model uses the requested six weights summing to 100 percent", () => 
   assert.equal(Object.values(ai.weights).reduce((a, b) => a + b, 0), 1);
 });
 
+testRunner("NAR best-time parser converts minute-second strings and rejects result-time formats", () => {
+  assert.equal(ai.parseBestTime("1:28.0"), 88);
+  assert.equal(ai.parseBestTime("良1:28.3"), 88.3);
+  assert.equal(ai.parseBestTime("稍2:03.5"), 123.5);
+  assert.equal(ai.parseBestTime(""), null);
+  assert.equal(ai.parseBestTime("2397"), null);
+  assert.equal(ai.parseBestTime("1:60.0"), null);
+  assert.equal(ai.parseBestTime("1:28.0秒"), null);
+});
 testRunner("popularity rank is converted by field size and invalid ranks are neutral", () => {
   assert.equal(ai.popularityScore(1, 10), 10);
   assert.equal(ai.popularityScore(10, 10), 1);
