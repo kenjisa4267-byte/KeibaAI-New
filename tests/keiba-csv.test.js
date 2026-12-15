@@ -148,3 +148,27 @@ test("importFiles reports conflicts from result and race-list files and keeps ot
   assert.deepEqual(Array.from(result.races, race => race.レース番号), ["11", "12"]);
   assert.equal(result.horses.length, 2);
 });
+
+test("conflicted race key helper maps horse-level and race-level conflicts to the same race", () => {
+  const keys = csv.getConflictedRaceKeys([
+    { type:"horselist", key:" 大井 | 2026/11/18 | 011 | 3" },
+    { type:"result", key:"大井|20261118|11|3" },
+    { type:"racelist", key:"園田|20261118|12" },
+    { type:"horselist", key:"大井|20261118" },
+    { type:"horselist", key:"|||1" }
+  ]);
+  assert.equal(keys.size, 2);
+  assert.equal(keys.has("大井|20261118|11"), true);
+  assert.equal(keys.has("園田|20261118|12"), true);
+  assert.equal(keys.has("大井|20261118|12"), false);
+});
+
+test("conflicted race key helper normalizes full-width digits and ignores incomplete keys", () => {
+  const keys = csv.getConflictedRaceKeys([
+    { key:"大井|２０２６１１１８|１１|馬名" },
+    { key:"大井||１１|馬名" },
+    { key:"|20261118|11|馬名" }
+  ]);
+  assert.equal(keys.size, 1);
+  assert.equal(keys.has("大井|20261118|11"), true);
+});
