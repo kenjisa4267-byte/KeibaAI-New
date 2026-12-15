@@ -58,6 +58,21 @@ testRunner("course factor uses explicit manual/course data when provided, otherw
   assert.equal(csvHorse.breakdown["距離・コース適性"].available, false);
   assert.equal(manualHorse.breakdown["距離・コース適性"].score, 8);
 });
+testRunner("NAR left/right records and best-time evidence are retained without changing score weights", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes('const leftTurn=recordScore(field(h,"ダート左成績",26));'));
+  assert.ok(html.includes('const rightTurn=recordScore(field(h,"ダート右成績",27));'));
+  assert.ok(html.includes('const bestTime=String(field(h,"最高タイム",30)||"").trim();'));
+  assert.ok(html.includes('const goodTrackBestTime=String(field(h,"最高タイム良馬場",31)||"").trim();'));
+  assert.ok(html.includes("leftTurn:leftTurn.stats"));
+  assert.ok(html.includes("rightTurn:rightTurn.stats"));
+  assert.ok(html.includes("bestTime,"));
+  assert.ok(html.includes("goodTrackBestTime"));
+  assert.deepEqual({ ...ai.weights }, {
+    overall: 0.25, venue: 0.05, distance: 0.20,
+    jockey: 0.25, course: 0.15, popularity: 0.10
+  });
+});
 testRunner("course aptitude and popularity appear in the explanation breakdown", () => {
   const rows = ai.predict([
     { name: "A", ability: 7, course: 8, jockey: 6, popularityRank: 1 },
