@@ -41,3 +41,34 @@ test("entry finish fields are cleared even when no result row matches", () => {
   assert.match(merge, /if\(key&&resultByKey\.has\(key\)\)/);
   assert.doesNotMatch(merge, /if\(!completed\.length\) return entries/);
 });
+
+test("row merge keeps finish data only for matching result CSV horses", () => {
+  const vm = require("node:vm");
+  const start = html.indexOf("function mergeRaceHorseRows");
+  const end = html.indexOf("\nfunction getAmbiguousRaceDates", start);
+  const mergeRows = vm.runInNewContext(html.slice(start, end) + "; mergeRaceHorseRows");
+  const entries = [
+    { number:"1", name:"Horse A", "着順":"3", "タイム":"1:40.0", "人気":"2" },
+    { number:"2", name:"Horse B", "着順":"1", "タイム":"1:39.0", "人気":"1" }
+  ];
+  const results = [
+    { number:"1", name:"Horse A", "着順":"2", "タイム":"1:39.5" }
+  ];
+  const rows = mergeRows(results, entries, () => true, row => row.number);
+  assert.equal(rows[0]["着順"], "2");
+  assert.equal(rows[0]["タイム"], "1:39.5");
+  assert.equal(rows[1]["着順"], "");
+  assert.equal(rows[1]["タイム"], "");
+  assert.equal(rows[1]["人気"], "1");
+});
+
+test("when no result rows exist, entry CSV historic finish fields are not treated as current results", () => {
+  const vm = require("node:vm");
+  const start = html.indexOf("function mergeRaceHorseRows");
+  const end = html.indexOf("\nfunction getAmbiguousRaceDates", start);
+  const mergeRows = vm.runInNewContext(html.slice(start, end) + "; mergeRaceHorseRows");
+  const rows = mergeRows([], [{ number:"1", "着順":"1", "タイム":"1:20.0", "上がり3F":"36.1" }], () => true, row => row.number);
+  assert.equal(rows[0]["着順"], "");
+  assert.equal(rows[0]["タイム"], "");
+  assert.equal(rows[0]["上がり3F"], "");
+});
