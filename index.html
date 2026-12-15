@@ -657,7 +657,7 @@ async function importAllNARCSVForVenueDate(){
     const cancelled=batchImportCancelled;
     const unprocessed=Math.max(0,available.length-saved-skipped);
     setStatus((cancelled?"中止：":"完了：")+saved+"レース保存、"+skipped+"レーススキップ"+(cancelled?"、未処理："+unprocessed+"レース":""));
-    alert((cancelled?"一括処理を中止しました。":"一括処理が終了しました。")+"\\n予想保存・更新："+saved+"レース\\nスキップ："+skipped+"レース"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n新規・更新検証履歴："+newValidationCount+"レース"+(conflictedRaceCount?"\\nCSVの値が食い違い除外："+conflictedRaceCount+"レース":"")+"\\n\\n結果CSVに確定着順がないレースは予想履歴のみ保存しています。");
+    alert((cancelled?"一括処理を中止しました。":"一括処理が終了しました。")+"\n予想保存・更新："+saved+"レース\nスキップ："+skipped+"レース"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n新規・更新検証履歴："+newValidationCount+"レース"+(conflictedRaceCount?"\nCSVの値が食い違い除外："+conflictedRaceCount+"レース":"")+"\n\n結果CSVに確定着順がないレースは予想履歴のみ保存しています。");
 
   }catch(error){
     batchImportRunning=false;
