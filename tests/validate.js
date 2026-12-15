@@ -246,6 +246,10 @@ assert.equal(records[1]["着順"], "2");
   assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,predictions:[{key:"bad",label:"bad",savedAt:"not-a-date",horses:[]}]}), /予想履歴に不正なデータ/);
   assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,draft:{horses:[{name:""}]}}), /保存中のレースデータ/);
   assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,validations:[{key:"bad"}]}), /検証履歴に不正なデータ/);
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,validations:[{...validBackup.validations[0],top3Hits:-1}]}), /検証履歴に不正なデータ/, "negative top-three hits are rejected");
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,validations:[{...validBackup.validations[0],top3Hits:4}]}), /検証履歴に不正なデータ/, "more than three top-three hits are rejected");
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,validations:[{...validBackup.validations[0],top3Hits:1.5}]}), /検証履歴に不正なデータ/, "fractional top-three hits are rejected");
+  assert.throws(() => backupContext.normalizeBackupPayload({...validBackup,validations:[{...validBackup.validations[0],rankError:-0.1}]}), /検証履歴に不正なデータ/, "negative rank error is rejected");
   const oversizedBackup = {...validBackup,predictions:Array.from({length:101},(_,i)=>({...validBackup.predictions[0],key:"k"+i}))};
   assert.equal(backupContext.normalizeBackupPayload(oversizedBackup).predictions.length, 100, "restored history is capped at 100 records");
 
