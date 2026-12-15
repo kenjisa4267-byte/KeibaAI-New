@@ -22,6 +22,10 @@ testRunner("NAR best-time parser converts minute-second strings and rejects resu
   assert.equal(ai.parseBestTime("1:28.0"), 88);
   assert.equal(ai.parseBestTime("良1:28.3"), 88.3);
   assert.equal(ai.parseBestTime("稍2:03.5"), 123.5);
+  assert.equal(ai.parseBestTime("重1:28.1"), 88.1);
+  assert.equal(ai.parseBestTime("不良1:28.2"), 88.2);
+  assert.equal(ai.parseBestTime("0:59.9"), 59.9);
+  assert.equal(ai.parseBestTime("12:00.0"), 720);
   assert.equal(ai.parseBestTime(""), null);
   assert.equal(ai.parseBestTime("2397"), null);
   assert.equal(ai.parseBestTime("1:60.0"), null);
