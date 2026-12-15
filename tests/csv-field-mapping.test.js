@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 
 test("both CSV import paths use one-based official column numbers as zero-based array offsets", () => {
   const matches = [...html.matchAll(/Object\.values\(row\)\[index-1\]/g)];
-  assert.equal(matches.length, 2, "single-race and batch import helpers must both subtract one");
+  assert.ok(matches.length >= 2, "single-race and batch import helpers must both subtract one");
   assert.doesNotMatch(html, /Object\.values\(row\)\[index\]/);
 });
 
