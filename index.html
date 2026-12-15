@@ -242,7 +242,7 @@ async function loadRaceChoices(){
     const get=(row,name,index)=>{
       if(Object.prototype.hasOwnProperty.call(row,name)) return row[name];
       const key=Object.keys(row).find(k=>clean(k)===clean(name));
-      return key!==undefined?row[key]:(index!==undefined?Object.values(row)[index]:"");
+      return key!==undefined?row[key]:(index!==undefined?Object.values(row)[index-1]??"":"");
     };
     const unique=new Map();
     data.races.forEach(row=>{
@@ -353,7 +353,7 @@ async function importNARCSV(){
     const field=(row,name,index)=>{
       if(Object.prototype.hasOwnProperty.call(row,name)) return row[name];
       const key=Object.keys(row).find(k=>clean(k)===clean(name));
-      return key!==undefined ? row[key] : (index!==undefined ? Object.values(row)[index] : "");
+      return key!==undefined ? row[key] : (index!==undefined ? Object.values(row)[index-1]??"" : "");
     };
     const placeKey=clean(placeInput), raceKey=digits(raceInput);
     const selectedVenueType=venueType(placeKey);
