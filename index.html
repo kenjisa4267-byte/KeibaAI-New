@@ -89,6 +89,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <p id="batchStatus" class="small" aria-live="polite">一括処理の準備ができています。</p>
 <p class="small">競馬場と開催日を指定すると、その日の対象レースを最大20レースまで連続登録・予想し、予想履歴へ保存します。結果CSVに着順があるレースだけ検証履歴にも保存します。</p>
 <button id="batchValidateButton" type="button" onclick="batchValidateCSVs()">結果付きCSVから複数レースを一括検証</button>
+<button id="batchValidateCancelButton" type="button" onclick="cancelBatchValidation()" disabled>一括検証を中止</button>
 <p id="batchValidateStatus" class="small" aria-live="polite">一括検証の準備ができています。出走馬CSV・レース情報CSV・結果CSVを選択してください。</p>
 <p class="small">結果が全頭分そろったレースだけを検証履歴に保存します。ばんえい競馬とCSVの矛盾があるレースは除外します。</p>
 <div class="card">
@@ -127,6 +128,15 @@ let racePaybacks=[];
 let raceContext=null;
 let batchImportRunning=false;
 let batchImportCancelled=false;
+let batchValidationCancelled=false;
+
+function cancelBatchValidation(){
+  const button=document.getElementById("batchValidateButton");
+  if(!button?.disabled)return;
+  batchValidationCancelled=true;
+  const status=document.getElementById("batchValidateStatus");
+  if(status)status.textContent="中止要求を受け付けました。現在のレース処理後に停止します。";
+}
 
 function cancelBatchImport(){
   if(!batchImportRunning)return;
@@ -662,6 +672,7 @@ async function batchValidateCSVs(){
   const statusEl=document.getElementById("batchValidateStatus");
   const setStatus=message=>{if(statusEl)statusEl.textContent=message;};
   const button=document.getElementById("batchValidateButton");
+  const cancelButton=document.getElementById("batchValidateCancelButton");
   if(button?.disabled)return;
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
@@ -700,8 +711,12 @@ async function batchValidateCSVs(){
   const oldType=raceType,oldContext=raceContext,oldPaybacks=racePaybacks;
   const resultPanel=document.getElementById("result");
   const oldResultHTML=resultPanel?.innerHTML||"";
-  let checked=0,saved=0,skipped=0,failed=0;
+  let checked=0,saved=0,skipped=0,failed=0,processed=0;
+  let races=[];
+  let fatalError=null;
+  batchValidationCancelled=false;
   if(button)button.disabled=true;
+  if(cancelButton)cancelButton.disabled=false;
   try{
     const data=await window.KeibaCSV.importFiles([...horseFiles,...raceFiles,...resultFiles]);
     const hasRequiredHeaders=(rows,required,label,type)=>{
@@ -719,13 +734,15 @@ async function batchValidateCSVs(){
     hasRequiredHeaders(data.races,["競馬場","競走年月日","レース番号"],"レース情報CSV","racelist");
     hasRequiredHeaders(data.resultHorses,["競馬場","競走年月日","レース番号","馬番","馬名","着順"],"結果CSV","result");
     const conflictedRaceKeys=window.KeibaCSV.getConflictedRaceKeys(data.conflicts);
-    const races=data.races.slice().sort((a,b)=>
+    races=data.races.slice().sort((a,b)=>
       digits(field(a,"競走年月日")).localeCompare(digits(field(b,"競走年月日")))||
       clean(field(a,"競馬場")).localeCompare(clean(field(b,"競馬場")),"ja")||
       Number(digits(field(a,"レース番号")))-Number(digits(field(b,"レース番号")))
     );
     const seen=new Set();
     for(const race of races){
+      if(batchValidationCancelled)break;
+      processed++;
       const place=clean(field(race,"競馬場"));
       const date=digits(field(race,"競走年月日"));
       const raceNo=digits(field(race,"レース番号"));
@@ -734,6 +751,9 @@ async function batchValidateCSVs(){
       if(!place||!date||!raceNo||!type||type==="BAN-EI"||seen.has(raceKey))continue;
       seen.add(raceKey);
       checked++;
+      setStatus("検証中："+checked+"レース目："+place+" "+raceNo+"R");
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(batchValidationCancelled)break;
       if(conflictedRaceKeys.has(raceKey)){skipped++;continue;}
       const matches=row=>clean(field(row,"競馬場"))===place&&
         digits(field(row,"競走年月日"))===date&&digits(field(row,"レース番号"))===raceNo;
@@ -831,7 +851,7 @@ async function batchValidateCSVs(){
       await new Promise(resolve=>setTimeout(resolve,0));
     }
   }catch(error){
-    alert("一括検証を中断しました："+(error?.message||error));
+    fatalError=error;
   }finally{
     document.getElementById("place").value=oldPlace;
     document.getElementById("race").value=oldRace;
