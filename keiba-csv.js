@@ -84,8 +84,8 @@ function getConflictedRaceKeys(conflicts){
   const parts=String(conflict?.key||"").split("|");
   if(parts.length<3)continue;
   const venue=normalized(parts[0]);
-  const date=normalized(parts[1]).replace(/\\.0+$/,"").replace(/\\D/g,"");
-  const race=normalized(parts[2]).replace(/\\.0+$/,"").replace(/\\D/g,"");
+  const date=normalized(parts[1]).replace(/\.0+$/,"").replace(/\D/g,"");
+  const race=normalized(parts[2]).replace(/\.0+$/,"").replace(/\D/g,"");
   if(venue&&date&&race)keys.add([venue,date,race].join("|"));
  }
  return keys;
