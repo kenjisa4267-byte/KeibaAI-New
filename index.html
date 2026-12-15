@@ -292,7 +292,6 @@ function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
   });
   const merged=entries.map(row=>{
     const key=String(getHorseKey(row)||"").trim();
-    if(key) seen.add(key);
     const mergedRow={...row};
     // 出走馬CSV側に残った過去の着順等は、今回の結果CSVで確認できない限り検証に使わない。
     ["着順","タイム","着差","上がり3F"].forEach(field=>{ if(field in mergedRow) mergedRow[field]=""; });
