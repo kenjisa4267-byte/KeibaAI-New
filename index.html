@@ -282,7 +282,6 @@ function selectRaceHorseRows(resultRows, baseRows, matchesRace){
 function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
   const completed=(resultRows||[]).filter(matchesRace);
   const entries=(baseRows||[]).filter(matchesRace);
-  if(!completed.length) return entries;
   if(!entries.length) return completed;
   const resultByKey=new Map();
   completed.forEach(row=>{
@@ -292,16 +291,15 @@ function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
   const seen=new Set();
   const merged=entries.map(row=>{
     const key=String(getHorseKey(row)||"").trim();
-    if(!key) return row;
-    seen.add(key);
-    if(!resultByKey.has(key)) return row;
+    if(key) seen.add(key);
     const mergedRow={...row};
-    // 結果CSVが選択されている場合、出走馬CSV側に残っている着順等を検証結果として流用しない。
-    // 結果CSVの同一馬行に確定値がある項目だけを上書きし、空欄は未確定として扱う。
+    // 出走馬CSV側に残った過去の着順等は、今回の結果CSVで確認できない限り検証に使わない。
     ["着順","タイム","着差","上がり3F"].forEach(field=>{ if(field in mergedRow) mergedRow[field]=""; });
-    Object.entries(resultByKey.get(key)).forEach(([field,value])=>{
-      if(value!==null&&value!==undefined&&String(value).trim()!=="") mergedRow[field]=value;
-    });
+    if(key&&resultByKey.has(key)){
+      Object.entries(resultByKey.get(key)).forEach(([field,value])=>{
+        if(value!==null&&value!==undefined&&String(value).trim()!=="") mergedRow[field]=value;
+      });
+    }
     return mergedRow;
   });
   completed.forEach(row=>{
