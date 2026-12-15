@@ -15,7 +15,7 @@
   function parseBestTime(value) {
     const raw = String(value || "").trim();
     if (!raw) return null;
-    const match = raw.match(/^(?:(?:良|稍|重|不良))?(\\d+):(\\d{1,2}(?:\\.\\d+)?)$/);
+    const match = raw.match(/^(?:(?:良|稍|重|不良))?(\d+):(\d{1,2}(?:\.\d+)?)$/);
     if (!match) return null;
     const minutes = Number(match[1]), seconds = Number(match[2]);
     if (!Number.isFinite(minutes) || !Number.isFinite(seconds) || seconds >= 60) return null;
