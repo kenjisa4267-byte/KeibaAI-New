@@ -357,6 +357,12 @@ async function importNARCSV(){
       return key!==undefined ? row[key] : (index!==undefined ? Object.values(row)[index-1]??"" : "");
     };
     const placeKey=clean(placeInput), raceKey=digits(raceInput);
+    const conflictRaceKeys=new Set((data.conflicts||[]).map(conflict=>{
+      const parts=String(conflict.key||"").split("|");
+      return parts.length>=3?[clean(parts[0]),digits(parts[1]),digits(parts[2])].join("|"):"";
+    }).filter(Boolean));
+    const selectedConflictKey=[placeKey,dateInput||"",raceKey].join("|");
+
     const selectedVenueType=venueType(placeKey);
     if(selectedVenueType==="BAN-EI"){alert("ばんえい競馬は対象外です。平地競走の競馬場を選択してください。");return;}
     if(!selectedVenueType){alert("競馬場名を判定できません。JRAまたは地方競馬の平地競走の競馬場名を確認してください。");return;}
@@ -402,6 +408,12 @@ async function importNARCSV(){
       return;
     }
     const selectedRace=matchingRaces[0];
+    const selectedDateForConflict=digits(field(selectedRace,"競走年月日",2));
+    if(conflictRaceKeys.has([placeKey,selectedDateForConflict,raceKey].join("|"))){
+      alert("選択したレースのCSVに、同じ馬の項目が異なる値で登録された行があります。誤ったデータで予想しないため、このレースの取込を中止しました。CSVの元データを確認してください。");
+      return;
+    }
+
     raceContext={place:placeKey,race:raceKey,date:digits(field(selectedRace,"競走年月日",2)),name:String(field(selectedRace,"レース名",6)||""),distance:String(field(selectedRace,"距離",24)||""),weather:String(field(selectedRace,"天候",25)||""),track:String(field(selectedRace,"馬場",26)||"")};
     // 競馬場名からJRA/地方を判定
     setType(selectedVenueType);
@@ -548,6 +560,11 @@ async function importAllNARCSVForVenueDate(){
       ...resultFiles,
       ...Array.from(document.getElementById("paybackFile").files||[])];
     const data=await window.KeibaCSV.importFiles(allFiles);
+    const conflictRaceKeys=new Set((data.conflicts||[]).map(conflict=>{
+      const parts=String(conflict.key||"").split("|");
+      return parts.length>=3?[clean(parts[0]),digits(parts[1]),digits(parts[2])].join("|"):"";
+    }).filter(Boolean));
+
     const races=[...new Map(data.races.filter(row=>
       clean(field(row,"競馬場",1))===clean(place)&&digits(field(row,"競走年月日",2))===date
     ).map(row=>{
@@ -557,7 +574,10 @@ async function importAllNARCSVForVenueDate(){
       .sort((a,b)=>Number(a.race)-Number(b.race));
     if(!races.length){alert("指定した競馬場・開催日のレースがCSVにありません。");return;}
     if(races.length>20){alert("対象が"+races.length+"レースあります。一括処理は安全のため最大20レースです。開催日・競馬場を確認してください。");return;}
+    const conflictedRaceCount=races.filter(item=>conflictRaceKeys.has([clean(place),date,item.race].join("|"))).length;
     const available=races.filter(item=>{
+      if(conflictRaceKeys.has([clean(place),date,item.race].join("|")))return false;
+
       const matches=row=>clean(field(row,"競馬場",1))===clean(place)&&
         digits(field(row,"競走年月日",2))===date&&digits(field(row,"レース番号",3))===item.race;
       // 出走馬CSVと結果CSVが部分的に分かれていても、統合後に2頭以上なら対象にする。
@@ -570,7 +590,7 @@ async function importAllNARCSVForVenueDate(){
       );
       return combined.length>=2;
     });
-    if(!available.length){alert("指定日の出走馬データが見つかりません。");return;}
+    if(!available.length){alert("指定日の出走馬データが見つかりません。"+(conflictedRaceCount?"\\nCSV内の値が食い違うため除外したレース："+conflictedRaceCount+"件":""));return;}
     if(batchImportRunning){alert("一括処理は既に実行中です。");return;}
     if(!confirm(place+" "+date+" の "+available.length+"レースを順番に予想し、端末に保存します。よろしいですか？")){setStatus("一括処理を開始前にキャンセルしました。");return;}
     batchImportRunning=true;
@@ -629,7 +649,7 @@ async function importAllNARCSVForVenueDate(){
     const cancelled=batchImportCancelled;
     const unprocessed=Math.max(0,available.length-saved-skipped);
     setStatus((cancelled?"中止：":"完了：")+saved+"レース保存、"+skipped+"レーススキップ"+(cancelled?"、未処理："+unprocessed+"レース":""));
-    alert((cancelled?"一括処理を中止しました。":"一括処理が終了しました。")+"\\n予想保存・更新："+saved+"レース\\nスキップ："+skipped+"レース"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n新規検証履歴："+newValidationCount+"レース\\n\\n結果CSVに確定着順がないレースは予想履歴のみ保存しています。");
+    alert((cancelled?"一括処理を中止しました。":"一括処理が終了しました。")+"\\n予想保存・更新："+saved+"レース\\nスキップ："+skipped+"レース"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n新規検証履歴："+newValidationCount+"レース"+(conflictedRaceCount?"\\nCSVの値が食い違い除外："+conflictedRaceCount+"レース":"")+"\\n\\n結果CSVに確定着順がないレースは予想履歴のみ保存しています。");
 
   }catch(error){
     batchImportRunning=false;
