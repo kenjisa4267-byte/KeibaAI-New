@@ -528,7 +528,7 @@ async function importAllNARCSVForVenueDate(){
   const field=(row,name,index)=>{
     if(Object.prototype.hasOwnProperty.call(row,name))return row[name];
     const key=Object.keys(row).find(k=>clean(k)===clean(name));
-    return key!==undefined?row[key]:(index!==undefined?Object.values(row)[index]:"");
+    return key!==undefined?row[key]:(index!==undefined?Object.values(row)[index-1]??"":"");
   };
   try{
     const allFiles=[...horseFiles,...raceFiles,
