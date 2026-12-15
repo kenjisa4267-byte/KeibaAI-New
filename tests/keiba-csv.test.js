@@ -69,10 +69,10 @@ test("CSV merge fills blank values without flagging a conflict", () => {
 test("importFiles exposes conflicts so the app can block affected races", async () => {
   const files = [
     { name: "horselist_a.csv", arrayBuffer: async () => new TextEncoder().encode(
-      "競馬場,競走年月日,レース番号,馬番,馬名,騎手名\\n大井,20261118,11,1,A,騎手X\\n"
+      "競馬場,競走年月日,レース番号,馬番,馬名,騎手名\n大井,20261118,11,1,A,騎手X\n"
     ).buffer },
     { name: "horselist_b.csv", arrayBuffer: async () => new TextEncoder().encode(
-      "競馬場,競走年月日,レース番号,馬番,馬名,騎手名\\n大井,20261118,11,1,A,騎手Y\\n"
+      "競馬場,競走年月日,レース番号,馬番,馬名,騎手名\n大井,20261118,11,1,A,騎手Y\n"
     ).buffer }
   ];
   const result = await csv.importFiles(files);
