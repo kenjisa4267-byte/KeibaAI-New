@@ -78,6 +78,18 @@ function mergeRecords(records,type,conflicts){
  }
  return Array.from(map.values());
 }
+function getConflictedRaceKeys(conflicts){
+ const keys=new Set();
+ for(const conflict of Array.from(conflicts||[])){
+  const parts=String(conflict?.key||"").split("|");
+  if(parts.length<3)continue;
+  const venue=normalized(parts[0]);
+  const date=normalized(parts[1]).replace(/\\.0+$/,"").replace(/\\D/g,"");
+  const race=normalized(parts[2]).replace(/\\.0+$/,"").replace(/\\D/g,"");
+  if(venue&&date&&race)keys.add([venue,date,race].join("|"));
+ }
+ return keys;
+}
 function deduplicatePaybacks(records){
  const seen=new Set(),out=[];
  for(const row of records){
@@ -105,5 +117,5 @@ async function importFiles(files){
  out.paybacks=deduplicatePaybacks(out.paybacks);
  return out;
 }
-window.KeibaCSV={version:"1.5",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
+window.KeibaCSV={version:"1.6",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords,getConflictedRaceKeys};
 })();
