@@ -32,3 +32,12 @@ test("result CSV is the sole source of current finish data during row merge", ()
   assert.match(merge, /\["着順","タイム","着差","上がり3F"\]\.forEach\(field=>\{ if\(field in mergedRow\) mergedRow\[field\]=""; \}\)/);
   assert.match(merge, /resultByKey\.get\(key\)/);
 });
+
+test("entry finish fields are cleared even when no result row matches", () => {
+  const start = html.indexOf("function mergeRaceHorseRows");
+  const end = html.indexOf("\nfunction getAmbiguousRaceDates", start);
+  const merge = html.slice(start, end);
+  assert.match(merge, /const mergedRow=\{\.\.\.row\}/);
+  assert.match(merge, /if\(key&&resultByKey\.has\(key\)\)/);
+  assert.doesNotMatch(merge, /if\(!completed\.length\) return entries/);
+});
