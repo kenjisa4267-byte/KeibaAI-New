@@ -302,7 +302,7 @@ function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
       const baseName=normalizeHorseName(row.name??row["馬名"]);
       const resultName=normalizeHorseName(result.name??result["馬名"]);
       // 馬番が同じでも馬名が異なる結果は、別馬の着順として結合しない。
-      if(baseName&&resultName&&baseName===resultName){
+      if(!baseName||!resultName||baseName===resultName){
         Object.entries(result).forEach(([field,value])=>{
           if(value!==null&&value!==undefined&&String(value).trim()!=="") mergedRow[field]=value;
         });
