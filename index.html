@@ -754,10 +754,10 @@ async function batchValidateCSVs(){
       for(const row of results){
         const number=digits(field(row,"馬番"));
         const name=clean(field(row,"馬名"));
-        if(!number||!name){resultMismatch=true;break;}
+        if(!number||!name||!namesByNumber.has(number)){resultMismatch=true;break;}
         if(resultNamesByNumber.has(number)&&resultNamesByNumber.get(number)!==name){resultMismatch=true;break;}
         resultNamesByNumber.set(number,name);
-        if(namesByNumber.has(number)&&namesByNumber.get(number)!==name){resultMismatch=true;break;}
+        if(namesByNumber.get(number)!==name){resultMismatch=true;break;}
       }
       if(resultMismatch){skipped++;continue;}
       const merged=mergeRaceHorseRows(data.resultHorses,data.horses,matches,
