@@ -742,18 +742,18 @@ async function batchValidateCSVs(){
     const seen=new Set();
     for(const race of races){
       if(batchValidationCancelled)break;
-      processed++;
       const place=clean(field(race,"競馬場"));
       const date=digits(field(race,"競走年月日"));
       const raceNo=digits(field(race,"レース番号"));
       const type=venueType(place);
       const raceKey=[place,date,raceNo].join("|");
+      setStatus("検証中："+(processed+1)+"/"+races.length+"レース："+place+" "+raceNo+"R");
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(batchValidationCancelled)break;
+      processed++;
       if(!place||!date||!raceNo||!type||type==="BAN-EI"||seen.has(raceKey))continue;
       seen.add(raceKey);
       checked++;
-      setStatus("検証中："+checked+"レース目："+place+" "+raceNo+"R");
-      await new Promise(resolve=>setTimeout(resolve,0));
-      if(batchValidationCancelled)break;
       if(conflictedRaceKeys.has(raceKey)){skipped++;continue;}
       const matches=row=>clean(field(row,"競馬場"))===place&&
         digits(field(row,"競走年月日"))===date&&digits(field(row,"レース番号"))===raceNo;
