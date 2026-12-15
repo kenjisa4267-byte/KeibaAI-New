@@ -318,7 +318,7 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(batchValidationSource.includes("if(!preRace)"),"batch validation refuses result-only horses without pre-race features");
   assert.ok(batchValidationSource.includes("if(batchValidationCancelled)break"),"batch validation can stop between races");
   assert.ok(batchValidationSource.includes("if(fatalError)"),"batch validation reports fatal errors without claiming success");
-  assert.ok(html.includes("onclick=\\"cancelBatchValidation()\\""),"batch validation cancel control is connected");
+  assert.ok(html.includes('onclick="cancelBatchValidation()"'),"batch validation cancel control is connected");
   assert.ok(batchValidationSource.includes("hasCompleteFinishData(horsesForRace)"),"batch validation requires complete finish statuses");
   assert.ok(batchValidationSource.includes('type==="BAN-EI"'),"batch validation excludes Ban'ei");
   assert.ok(batchValidationSource.includes("savePredictionSnapshot(active)"),"batch validation stores the pre-race prediction snapshot");
