@@ -282,15 +282,14 @@ function selectRaceHorseRows(resultRows, baseRows, matchesRace){
 function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
   const completed=(resultRows||[]).filter(matchesRace);
   const entries=(baseRows||[]).filter(matchesRace);
-  if(!entries.length) return completed;
+  // 予想対象の母集団は出走馬CSVとする。結果CSVだけの行から馬を追加すると、確定後情報の漏洩につながる。
+  if(!entries.length) return [];
   const normalizeHorseName=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000]/g,"").trim();
   const resultByKey=new Map();
   completed.forEach(row=>{
     const key=String(getHorseKey(row)||"").trim();
     if(key&&!resultByKey.has(key)) resultByKey.set(key,row);
   });
-  const baseKeys=new Set(entries.map(row=>String(getHorseKey(row)||"").trim()).filter(Boolean));
-  const seen=new Set();
   const merged=entries.map(row=>{
     const key=String(getHorseKey(row)||"").trim();
     if(key) seen.add(key);
@@ -309,11 +308,6 @@ function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
       }
     }
     return mergedRow;
-  });
-  completed.forEach(row=>{
-    const key=String(getHorseKey(row)||"").trim();
-    // 出走馬CSVに同じ馬番がある場合、馬名不一致の結果行を追加して二重登録しない。
-    if(key&&!seen.has(key)&&!baseKeys.has(key)){merged.push(row);seen.add(key);}
   });
   return merged;
 }
