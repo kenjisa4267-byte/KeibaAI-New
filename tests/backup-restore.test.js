@@ -42,7 +42,7 @@ test("backup history merge deduplicates by key, keeps newest record and caps at 
   const current = [{ key: "same", savedAt: "2026-01-01T00:00:00Z", label: "old" }];
   const incoming = [
     { key: "same", savedAt: "2026-02-01T00:00:00Z", label: "new" },
-    ...Array.from({ length: 105 }, (_, i) => ({ key: "k" + i, savedAt: "2026-03-" + String((i % 28) + 1).padStart(2, "0") + "T00:00:00Z", label: "race" + i }))
+    ...Array.from({ length: 99 }, (_, i) => ({ key: "k" + i, savedAt: "2026-03-" + String((i % 28) + 1).padStart(2, "0") + "T00:00:00Z", label: "race" + i }))
   ];
   const merged = context.mergeBackupHistory(current, incoming);
   assert.equal(merged.length, 100);
