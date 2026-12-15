@@ -768,7 +768,7 @@ function normalizeBackupPayload(data){
     return {...item,key:item.key,label:item.label.slice(0,500),horses};
   });
   const validations=data.validations.map(item=>{
-    if(!plain(item)||typeof item.key!=="string"||!item.key||item.key.length>500||typeof item.label!=="string"||!validDate(item.savedAt)||typeof item.winnerHit!=="boolean"||!Number.isFinite(Number(item.top3Hits))||!Number.isFinite(Number(item.rankError))||!Array.isArray(item.horseDetails)||item.horseDetails.length>100)throw new Error("検証履歴に不正なデータがあります。");
+    if(!plain(item)||typeof item.key!=="string"||!item.key||item.key.length>500||typeof item.label!=="string"||!validDate(item.savedAt)||typeof item.winnerHit!=="boolean"||!Number.isInteger(Number(item.top3Hits))||Number(item.top3Hits)<0||Number(item.top3Hits)>3||!Number.isFinite(Number(item.rankError))||Number(item.rankError)<0||!Array.isArray(item.horseDetails)||item.horseDetails.length>100)throw new Error("検証履歴に不正なデータがあります。");
     if(item.horseDetails.some(h=>!validHorse(h)||!plain(h.breakdown||{})))throw new Error("検証履歴の馬データが正しくありません。");
     return {...item,label:item.label.slice(0,500),horseDetails:item.horseDetails};
   });
