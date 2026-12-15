@@ -394,19 +394,19 @@ async function importNARCSV(){
       const dates = [...new Set(unique.map(x => x.date))].sort();
       const sameVenue = unique.filter(x => x.place === placeKey);
       const samples = (sameVenue.length ? sameVenue : unique).slice(0,18)
-        .map(x => x.place+" "+x.date+" "+x.race+"R").join("\\n");
+        .map(x => x.place+" "+x.date+" "+x.race+"R").join("\n");
       const reason = !venues.includes(placeKey)
         ? "入力した競馬場はCSVにありません。"
         : (!sameVenue.some(x => x.race === raceKey)
           ? "その競馬場に指定レース番号がありません。"
           : "競馬場とレース番号はありますが、開催日が一致しません。");
-      alert("指定レースが見つかりません。\\n"+reason+
-        "\\n入力："+placeKey+"・"+raceKey+"R・"+(dateInput||"日付指定なし")+
-        "\\n\\nCSVの収録競馬場："+venues.join("、")+
-        "\\n収録開催日："+dates.slice(0,12).join("、")+
+      alert("指定レースが見つかりません。\n"+reason+
+        "\n入力："+placeKey+"・"+raceKey+"R・"+(dateInput||"日付指定なし")+
+        "\n\nCSVの収録競馬場："+venues.join("、")+
+        "\n収録開催日："+dates.slice(0,12).join("、")+
         (dates.length>12?" ほか":"")+
-        "\\n\\nCSV内の候補（最大18件）：\\n"+samples+
-        "\\n\\n表示された候補に合わせて競馬場・開催日・レース番号を入力してください。");
+        "\n\nCSV内の候補（最大18件）：\n"+samples+
+        "\n\n表示された候補に合わせて競馬場・開催日・レース番号を入力してください。");
       return;
     }
     const ambiguousDates=getAmbiguousRaceDates(
@@ -598,7 +598,7 @@ async function importAllNARCSVForVenueDate(){
       );
       return combined.length>=2;
     });
-    if(!available.length){alert("指定日の出走馬データが見つかりません。"+(conflictedRaceCount?"\\nCSV内の値が食い違うため除外したレース："+conflictedRaceCount+"件":""));return;}
+    if(!available.length){alert("指定日の出走馬データが見つかりません。"+(conflictedRaceCount?"\nCSV内の値が食い違うため除外したレース："+conflictedRaceCount+"件":""));return;}
     if(batchImportRunning){alert("一括処理は既に実行中です。");return;}
     if(!confirm(place+" "+date+" の "+available.length+"レースを順番に予想し、端末に保存します。よろしいですか？")){setStatus("一括処理を開始前にキャンセルしました。");return;}
     batchImportRunning=true;
@@ -871,7 +871,7 @@ async function batchValidateCSVs(){
   const cancelled=batchValidationCancelled&&processed<races.length;
   const unprocessed=cancelled?Math.max(0,races.length-processed):0;
   setStatus((cancelled?"中止：":"完了：")+checked+"レース確認、保存"+saved+"件、除外"+skipped+"件"+(cancelled?"、未処理"+unprocessed+"レース":"")+"、保存失敗"+failed+"件。");
-  alert((cancelled?"一括検証を中止しました。":"一括検証が完了しました。")+"\\n対象："+checked+"レース\\n保存："+saved+"件\\n除外："+skipped+"件"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n保存失敗："+failed+"件");
+  alert((cancelled?"一括検証を中止しました。":"一括検証が完了しました。")+"\n対象："+checked+"レース\n保存："+saved+"件\n除外："+skipped+"件"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n保存失敗："+failed+"件");
 }
 
 function addHorse(){
