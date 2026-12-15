@@ -59,7 +59,7 @@ test("batch validation saves only complete, conflict-free races and restores the
     place:{value:"旧競馬場"},race:{value:"9"},raceDate:{value:"20251231"},
     result:{innerHTML:"既存の予想表示"},
     batchValidateStatus:{textContent:"準備中"},
-    batchValidateButton:{disabled:false}
+    batchValidateButton:{disabled:false},batchValidateCancelButton:{disabled:true}
   };
   const store = new Map();
   const savedPredictions=[];
@@ -115,6 +115,7 @@ test("batch validation saves only complete, conflict-free races and restores the
   assert.equal(elements.raceDate.value,"20251231","selected date is restored after batch validation");
   assert.equal(elements.result.innerHTML,"既存の予想表示","existing prediction panel is preserved");
   assert.equal(elements.batchValidateButton.disabled,false,"batch validation button is re-enabled");
-  assert.match(elements.batchValidateStatus.textContent,/対象3レース、保存1件、除外2件/);
+  assert.equal(elements.batchValidateCancelButton.disabled,true,"batch validation cancel button is disabled after completion");
+  assert.match(elements.batchValidateStatus.textContent,/完了：3レース確認、保存1件、除外2件/);
   assert.match(alerts.at(-1),/保存：1件/);
 });
