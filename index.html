@@ -452,9 +452,13 @@ async function importNARCSV(){
       const importedPopularity=finishRaw?"":String(field(h,"人気")||"").normalize("NFKC");
       const importedPopularityRank=(importedPopularity.match(/\d+/)||[])[0]?Number((importedPopularity.match(/\d+/)||[])[0]):null;
       const overall=recordScore(field(h,"全成績",25));
+      const leftTurn=recordScore(field(h,"ダート左成績",26));
+      const rightTurn=recordScore(field(h,"ダート右成績",27));
       const venue=recordScore(field(h,"当競馬場成績",28));
       const distance=recordScore(field(h,"うち当距離成績",29));
       const jockeyRecord=recordScore(field(h,"騎手成績",18));
+      const bestTime=String(field(h,"最高タイム",30)||"").trim();
+      const goodTrackBestTime=String(field(h,"最高タイム良馬場",31)||"").trim();
       // Venue and same-distance records are already separate weighted factors. Do not reuse them as a third course factor.
       const courseRecord={score:5.5,known:false};
       const weight=Number(String(field(h,"負担重量",17)||"").replace(/[^\d.]/g,""));
@@ -466,9 +470,13 @@ async function importNARCSV(){
         paceDataAvailable:false,
         performance:{
           overall:overall.stats,
+          leftTurn:leftTurn.stats,
+          rightTurn:rightTurn.stats,
           venue:venue.stats,
           distance:distance.stats,
-          jockey:jockeyRecord.stats
+          jockey:jockeyRecord.stats,
+          bestTime,
+          goodTrackBestTime
         },
         gate:Number(field(h,"枠番",4))||0, number:Number(field(h,"馬番",6))||0,
         jockeyName:String(field(h,"騎手名",15)||""), trainer:String(field(h,"調教師",19)||""),
