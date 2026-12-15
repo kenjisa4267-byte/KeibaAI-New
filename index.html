@@ -860,10 +860,18 @@ async function batchValidateCSVs(){
     showHorses();
     if(resultPanel)resultPanel.innerHTML=oldResultHTML;
     if(button)button.disabled=false;
+    if(cancelButton)cancelButton.disabled=true;
     renderPredictionHistory();
   }
-  setStatus("完了：対象"+checked+"レース、保存"+saved+"件、除外"+skipped+"件、保存失敗"+failed+"件。");
-  alert("一括検証が完了しました。\\n対象："+checked+"レース\\n保存："+saved+"件\\n除外："+skipped+"件\\n保存失敗："+failed+"件");
+  if(fatalError){
+    setStatus("エラー："+(fatalError?.message||fatalError));
+    alert("一括検証を中断しました："+(fatalError?.message||fatalError));
+    return;
+  }
+  const cancelled=batchValidationCancelled;
+  const unprocessed=cancelled?Math.max(0,races.length-processed):0;
+  setStatus((cancelled?"中止：":"完了：")+checked+"レース確認、保存"+saved+"件、除外"+skipped+"件"+(cancelled?"、未処理"+unprocessed+"レース":"")+"、保存失敗"+failed+"件。");
+  alert((cancelled?"一括検証を中止しました。":"一括検証が完了しました。")+"\\n対象："+checked+"レース\\n保存："+saved+"件\\n除外："+skipped+"件"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n保存失敗："+failed+"件");
 }
 
 function addHorse(){
