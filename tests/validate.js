@@ -233,6 +233,30 @@ assert.equal(records[1]["着順"], "2");
   const backupEnd = html.indexOf("function importAppBackup(){", backupStart);
   assert.ok(backupStart >= 0 && backupEnd > backupStart, "backup validator exists");
   const backupContext = {};
+  vm.runInNewContext(html.slice(html.indexOf("function sortBackupHistory(records){"), backupStart) + html.slice(backupStart, backupEnd), backupContext);
+  const mergeBackupHistory = backupContext.mergeBackupHistory;
+  const mergedBackupHistory = mergeBackupHistory(
+    [
+      {key:"race-a",savedAt:"2026-11-28T10:00:00.000Z",label:"current old"},
+      {key:"race-b",savedAt:"2026-11-29T10:00:00.000Z",label:"current"}
+    ],
+    [
+      {key:"race-a",savedAt:"2026-11-27T10:00:00.000Z",label:"stale backup"},
+      {key:"race-b",savedAt:"2026-11-30T10:00:00.000Z",label:"new backup"},
+      {key:"race-c",savedAt:"2026-12-01T10:00:00.000Z",label:"new race"}
+    ]
+  );
+  assert.equal(mergedBackupHistory.length,3,"backup merge retains distinct current and incoming races");
+  assert.equal(mergedBackupHistory.find(x=>x.key==="race-a").label,"current old","older backup duplicate cannot overwrite newer current data");
+  assert.equal(mergedBackupHistory.find(x=>x.key==="race-b").label,"new backup","newer backup duplicate replaces older current data");
+  assert.deepEqual(Array.from(mergedBackupHistory,x=>x.key),["race-a","race-b","race-c"],"merged history is ordered by savedAt");
+  const cappedMerge = mergeBackupHistory(
+    Array.from({length:100},(_,i)=>({key:"old-"+i,savedAt:new Date(Date.UTC(2026,0,1,0,i)).toISOString()})),
+    [{key:"latest",savedAt:"2026-12-01T00:00:00.000Z"}]
+  );
+  assert.equal(cappedMerge.length,100,"merged history remains capped at 100 records");
+  assert.equal(cappedMerge[99].key,"latest","100-record cap keeps the newest records");
+  assert.ok(!cappedMerge.some(x=>x.key==="old-0"),"oldest record is evicted before newer records");
   vm.runInNewContext(html.slice(backupStart, backupEnd), backupContext);
   const validBackup = {
     format:"KEIBA_AI_BACKUP", version:1,
