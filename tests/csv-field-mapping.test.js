@@ -23,3 +23,12 @@ test("named header takes priority over positional fallback", () => {
   const row = { "馬名":"ヘッダー優先", "別項目":"誤った値" };
   assert.equal(row["馬名"], "ヘッダー優先");
 });
+
+test("result CSV is the sole source of current finish data during row merge", () => {
+  const start = html.indexOf("function mergeRaceHorseRows");
+  const end = html.indexOf("\nfunction getAmbiguousRaceDates", start);
+  assert.ok(start >= 0 && end > start, "race row merge helper must exist");
+  const merge = html.slice(start, end);
+  assert.match(merge, /\["着順","タイム","着差","上がり3F"\]\.forEach\(field=>\{ if\(field in mergedRow\) mergedRow\[field\]=""; \}\)/);
+  assert.match(merge, /resultByKey\.get\(key\)/);
+});
