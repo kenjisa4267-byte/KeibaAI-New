@@ -94,8 +94,8 @@ assert.equal(records[1]["着順"], "2");
   assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2","3"]);
 
   const mismatchedResult = mergeContext.mergeRaceHorseRows(
-    [{race:"today",number:"1",name:"馬A",finish:""}],
     [{race:"today",number:"1",name:"別馬",finish:"1"}],
+    [{race:"today",number:"1",name:"馬A",finish:""}],
     sameRace,
     horseKey
   );
@@ -104,8 +104,8 @@ assert.equal(records[1]["着順"], "2");
   assert.equal(mismatchedResult[0].finish, "", "a different horse's finish must not be copied");
 
   const normalizedNameMatch = mergeContext.mergeRaceHorseRows(
-    [{race:"today",number:"2",name:"Ａ 馬",finish:""}],
     [{race:"today",number:"2",name:"A馬",finish:"2"}],
+    [{race:"today",number:"2",name:"Ａ 馬",finish:""}],
     sameRace,
     horseKey
   );
