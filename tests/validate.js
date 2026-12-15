@@ -93,6 +93,24 @@ assert.equal(records[1]["着順"], "2");
   );
   assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2","3"]);
 
+  const mismatchedResult = mergeContext.mergeRaceHorseRows(
+    [{race:"today",number:"1",name:"馬A",finish:""}],
+    [{race:"today",number:"1",name:"別馬",finish:"1"}],
+    sameRace,
+    horseKey
+  );
+  assert.equal(mismatchedResult.length, 1, "same horse number with a different name must not append a duplicate result horse");
+  assert.equal(mismatchedResult[0].name, "馬A", "the original starter identity must be preserved");
+  assert.equal(mismatchedResult[0].finish, "", "a different horse's finish must not be copied");
+
+  const normalizedNameMatch = mergeContext.mergeRaceHorseRows(
+    [{race:"today",number:"2",name:"Ａ 馬",finish:""}],
+    [{race:"today",number:"2",name:"A馬",finish:"2"}],
+    sameRace,
+    horseKey
+  );
+  assert.equal(normalizedNameMatch[0].finish, "2", "Unicode width and spacing normalization should still allow a genuine horse match");
+
   const dateHelperStart = html.indexOf("function getAmbiguousRaceDates(");
   const dateHelperEnd = html.indexOf("async function importNARCSV()", dateHelperStart);
   assert.ok(dateHelperStart >= 0 && dateHelperEnd > dateHelperStart, "ambiguous race-date guard exists");
