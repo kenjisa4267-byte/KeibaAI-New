@@ -320,6 +320,8 @@ assert.equal(records[1]["着順"], "2");
   assert.ok(batchValidationSource.includes('type==="BAN-EI"'),"batch validation excludes Ban'ei");
   assert.ok(batchValidationSource.includes("savePredictionSnapshot(active)"),"batch validation stores the pre-race prediction snapshot");
   assert.ok(batchValidationSource.includes("saveRaceHistoryAndRender(active,actual)"),"batch validation stores the prediction-result comparison");
+  assert.ok(html.includes("const validationSavedAtBefore=new Map()"),"batch prediction records existing validation timestamps");
+  assert.ok(html.includes("x.savedAt!==validationSavedAtBefore.get(x.key)"),"batch prediction counts updated as well as newly created validation records");
   assert.ok(!batchValidationSource.includes("Object.values(row)"),"batch validation never guesses columns by position");
 
   assert.ok(html.includes('x.raceName||"","","","",h.gate'), "horse export rows must align with the CSV header columns");
