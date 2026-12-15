@@ -455,7 +455,8 @@ async function importNARCSV(){
       const venue=recordScore(field(h,"当競馬場成績",28));
       const distance=recordScore(field(h,"うち当距離成績",29));
       const jockeyRecord=recordScore(field(h,"騎手成績",18));
-      const courseRecord=weightedRecord(venue,distance);
+      // Venue and same-distance records are already separate weighted factors. Do not reuse them as a third course factor.
+      const courseRecord={score:5.5,known:false};
       const weight=Number(String(field(h,"負担重量",17)||"").replace(/[^\d.]/g,""));
       const finish=currentFinish;
       horses.push({
