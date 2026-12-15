@@ -40,6 +40,24 @@ testRunner("popularity at ten percent has a maximum full-range contribution of 0
   assert.ok(Math.abs(favorite.score - neutral.score) <= 0.45);
   assert.ok(Math.abs(favorite.score - outsider.score) <= 0.90);
 });
+testRunner("NAR CSV course factor stays neutral instead of duplicating venue and distance records", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes("const courseRecord={score:5.5,known:false};"));
+  assert.ok(html.includes("course:courseRecord.score"));
+  assert.ok(!html.includes("const courseRecord=weightedRecord(venue,distance);"));
+});
+testRunner("course factor uses explicit manual/course data when provided, otherwise neutral fallback", () => {
+  const rows = ai.predict([
+    { name: "CSV馬A", ability: 6, course: 5.5, jockey: 6,
+      performance: { venue: ai.parseRecord("4-2-1-3"), distance: ai.parseRecord("3-1-1-2") } },
+    { name: "手入力馬B", ability: 6, course: 8, jockey: 6 }
+  ]);
+  const csvHorse = rows.find(x => x.name === "CSV馬A");
+  const manualHorse = rows.find(x => x.name === "手入力馬B");
+  assert.equal(csvHorse.breakdown["距離・コース適性"].score, 5.5);
+  assert.equal(csvHorse.breakdown["距離・コース適性"].available, false);
+  assert.equal(manualHorse.breakdown["距離・コース適性"].score, 8);
+});
 testRunner("course aptitude and popularity appear in the explanation breakdown", () => {
   const rows = ai.predict([
     { name: "A", ability: 7, course: 8, jockey: 6, popularityRank: 1 },
