@@ -18,7 +18,7 @@ test("CSV merge keeps identical horse numbers isolated by venue, date, and race"
     { 競馬場: "大井", 競走年月日: "20261119", レース番号: "11", 馬番: "1", 馬名: "D" }
   ], "horselist");
   assert.equal(rows.length, 4);
-  assert.deepEqual(rows.map(row => row.馬名), ["A", "B", "C", "D"]);
+  assert.deepEqual(Array.from(rows, row => row.馬名), ["A", "B", "C", "D"]);
 });
 
 test("CSV merge drops horse rows without a complete race identity instead of using a partial key", () => {
