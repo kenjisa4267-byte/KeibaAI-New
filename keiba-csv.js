@@ -58,15 +58,22 @@ function rowKey(row,type){
  if(!horse)return "";
  return [venue,date,race,horse].join("|");
 }
-function mergeRecords(records,type){
+function mergeRecords(records,type,conflicts){
  const map=new Map();
  for(const row of records){
   const key=rowKey(row,type);
-  if(!key.split("|").some(Boolean))continue;
+  if(!key)continue;
   if(!map.has(key)){map.set(key,{...row});continue;}
   const prior=map.get(key);
   for(const [name,value] of Object.entries(row)){
-   if(value!==null&&value!==undefined&&String(value).trim()!=="")prior[name]=value;
+   if(value===null||value===undefined||String(value).trim()==="")continue;
+   const incoming=String(value).trim();
+   const existing=String(prior[name]??"").trim();
+   if(existing&&existing!==incoming){
+    if(conflicts)conflicts.push({type,key,field:name,values:[existing,incoming]});
+    continue;
+   }
+   if(!existing)prior[name]=value;
   }
  }
  return Array.from(map.values());
@@ -82,7 +89,7 @@ function deduplicatePaybacks(records){
  return out;
 }
 async function importFiles(files){
- const out={horses:[],resultHorses:[],races:[],paybacks:[],counts:{}};
+ const out={horses:[],resultHorses:[],races:[],paybacks:[],counts:{},conflicts:[]};
  const buckets={horselist:out.horses,result:out.resultHorses,racelist:out.races,payback:out.paybacks};
  for(const file of Array.from(files||[])){
   const data=await readFile(file),type=classify(data.name);
@@ -91,9 +98,9 @@ async function importFiles(files){
    out.counts[type]=(out.counts[type]||0)+data.records.length;
   }
  }
- out.horses=mergeRecords(out.horses,"horselist");
- out.resultHorses=mergeRecords(out.resultHorses,"result");
- out.races=mergeRecords(out.races,"racelist");
+ out.horses=mergeRecords(out.horses,"horselist",out.conflicts);
+ out.resultHorses=mergeRecords(out.resultHorses,"result",out.conflicts);
+ out.races=mergeRecords(out.races,"racelist",out.conflicts);
  // 同一レースに複数の払戻行（同着等）があるため、レース単位では統合せず完全一致行だけを除く。
  out.paybacks=deduplicatePaybacks(out.paybacks);
  return out;
