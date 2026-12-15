@@ -747,6 +747,22 @@ function exportAppBackup(){
     document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(error){alert("バックアップを作成できませんでした："+(error?.message||error));}
 }
+function sortBackupHistory(records){
+  return records.map((item,index)=>({item,index,time:Date.parse(item?.savedAt)||0}))
+    .sort((a,b)=>a.time-b.time||a.index-b.index)
+    .slice(-100).map(entry=>entry.item);
+}
+function mergeBackupHistory(current,incoming){
+  const map=new Map();
+  [...current,...incoming].forEach((item,index)=>{
+    if(!item||typeof item.key!=="string"||!item.key)return;
+    const previous=map.get(item.key);
+    const currentTime=Date.parse(previous?.savedAt)||0;
+    const nextTime=Date.parse(item.savedAt)||0;
+    if(!previous||nextTime>=currentTime)map.set(item.key,{item,index});
+  });
+  return sortBackupHistory(Array.from(map.values()).map(entry=>entry.item));
+}
 function normalizeBackupPayload(data){
   const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
   const validDate=value=>typeof value==="string"&&value.length<=40&&!Number.isNaN(Date.parse(value));
@@ -780,7 +796,7 @@ function normalizeBackupPayload(data){
     if(data.draft.raceContext!==null&&data.draft.raceContext!==undefined&&!plain(data.draft.raceContext))throw new Error("レース詳細が正しくありません。");
     draft=data.draft;
   }
-  return {draft,predictions:predictions.slice(-100),validations:validations.slice(-100)};
+  return {draft,predictions:sortBackupHistory(predictions),validations:sortBackupHistory(validations)};
 }
 function importAppBackup(){
   const file=document.getElementById("backupFile")?.files?.[0];
@@ -797,9 +813,7 @@ function importAppBackup(){
         let current=[];
         const raw=localStorage.getItem(key);
         if(raw){const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error("現在の履歴データが壊れているため復元を中止しました。");current=parsed;}
-        const map=new Map();
-        [...current,...incoming].forEach(item=>{if(item&&typeof item.key==="string"&&item.key)map.set(item.key,item);});
-        return Array.from(map.values()).slice(-100);
+        return mergeBackupHistory(current,incoming);
       };
       keys.forEach(key=>{previous[key]=localStorage.getItem(key);});
       const next={
