@@ -598,10 +598,10 @@ async function importAllNARCSVForVenueDate(){
     setStatus("一括処理を開始します。中止ボタンで現在のレース終了後に停止できます。");
     const originalAlert=window.alert;
     let saved=0, skipped=0;
-    let validationKeysBefore=new Set();
+    const validationSavedAtBefore=new Map();
     try{
       const oldValidations=JSON.parse(localStorage.getItem("keibaAI.raceHistory.v1")||"[]");
-      if(Array.isArray(oldValidations))validationKeysBefore=new Set(oldValidations.map(x=>x?.key).filter(Boolean));
+      if(Array.isArray(oldValidations))oldValidations.forEach(x=>{if(x?.key)validationSavedAtBefore.set(x.key,x.savedAt||"");});
     }catch(e){}
     window.alert=()=>{};
     try{
@@ -642,12 +642,12 @@ async function importAllNARCSVForVenueDate(){
     let newValidationCount=0;
     try{
       const validationsAfter=JSON.parse(localStorage.getItem("keibaAI.raceHistory.v1")||"[]");
-      if(Array.isArray(validationsAfter))newValidationCount=validationsAfter.filter(x=>x?.key&&!validationKeysBefore.has(x.key)).length;
+      if(Array.isArray(validationsAfter))newValidationCount=validationsAfter.filter(x=>x?.key&&x.savedAt&&x.savedAt!==validationSavedAtBefore.get(x.key)).length;
     }catch(e){}
     const cancelled=batchImportCancelled;
     const unprocessed=Math.max(0,available.length-saved-skipped);
     setStatus((cancelled?"中止：":"完了：")+saved+"レース保存、"+skipped+"レーススキップ"+(cancelled?"、未処理："+unprocessed+"レース":""));
-    alert((cancelled?"一括処理を中止しました。":"一括処理が終了しました。")+"\\n予想保存・更新："+saved+"レース\\nスキップ："+skipped+"レース"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n新規検証履歴："+newValidationCount+"レース"+(conflictedRaceCount?"\\nCSVの値が食い違い除外："+conflictedRaceCount+"レース":"")+"\\n\\n結果CSVに確定着順がないレースは予想履歴のみ保存しています。");
+    alert((cancelled?"一括処理を中止しました。":"一括処理が終了しました。")+"\\n予想保存・更新："+saved+"レース\\nスキップ："+skipped+"レース"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n新規・更新検証履歴："+newValidationCount+"レース"+(conflictedRaceCount?"\\nCSVの値が食い違い除外："+conflictedRaceCount+"レース":"")+"\\n\\n結果CSVに確定着順がないレースは予想履歴のみ保存しています。");
 
   }catch(error){
     batchImportRunning=false;
