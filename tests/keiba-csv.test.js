@@ -132,15 +132,15 @@ test("importFiles reports conflicts from result and race-list files and keeps ot
   });
   const files = [
     makeFile("horselist_a.csv",
-      "競馬場,競走年月日,レース番号,馬番,馬名\\n大井,20261118,11,1,A\\n大井,20261118,12,1,B\\n"),
+      "競馬場,競走年月日,レース番号,馬番,馬名\n大井,20261118,11,1,A\n大井,20261118,12,1,B\n"),
     makeFile("horselist_result_a.csv",
-      "競馬場,競走年月日,レース番号,馬番,馬名,着順\\n大井,20261118,11,1,A,1\\n"),
+      "競馬場,競走年月日,レース番号,馬番,馬名,着順\n大井,20261118,11,1,A,1\n"),
     makeFile("horselist_result_b.csv",
-      "競馬場,競走年月日,レース番号,馬番,馬名,着順\\n大井,20261118,11,1,A,2\\n"),
+      "競馬場,競走年月日,レース番号,馬番,馬名,着順\n大井,20261118,11,1,A,2\n"),
     makeFile("racelist_a.csv",
-      "競馬場,競走年月日,レース番号,距離\\n大井,20261118,11,1600\\n大井,20261118,12,1200\\n"),
+      "競馬場,競走年月日,レース番号,距離\n大井,20261118,11,1600\n大井,20261118,12,1200\n"),
     makeFile("racelist_b.csv",
-      "競馬場,競走年月日,レース番号,距離\\n大井,20261118,11,1800\\n")
+      "競馬場,競走年月日,レース番号,距離\n大井,20261118,11,1800\n")
   ];
   const result = await csv.importFiles(files);
   assert.equal(result.conflicts.length, 2);
