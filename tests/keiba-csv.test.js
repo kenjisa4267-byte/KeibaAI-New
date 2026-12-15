@@ -80,3 +80,71 @@ test("importFiles exposes conflicts so the app can block affected races", async 
   assert.equal(result.conflicts[0].type, "horselist");
   assert.equal(result.conflicts[0].key, "大井|20261118|11|1");
 });
+
+
+test("CSV merge reports horse identity conflicts when the same horse number has a different name", () => {
+  const conflicts = [];
+  const rows = csv.mergeRecords([
+    { 競馬場: "大井", 競走年月日: "20261118", レース番号: "11", 馬番: "1", 馬名: "A" },
+    { 競馬場: "大井", 競走年月日: "20261118", レース番号: "11", 馬番: "1", 馬名: "B" }
+  ], "horselist", conflicts);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].馬名, "A");
+  assert.equal(conflicts.length, 1);
+  assert.equal(conflicts[0].field, "馬名");
+});
+
+test("CSV merge reports result conflicts and race-list conflicts separately", () => {
+  const resultConflicts = [];
+  const resultRows = csv.mergeRecords([
+    { 競馬場: "大井", 競走年月日: "20261118", レース番号: "11", 馬番: "1", 馬名: "A", 着順: "1" },
+    { 競馬場: "大井", 競走年月日: "20261118", レース番号: "11", 馬番: "1", 馬名: "A", 着順: "2" }
+  ], "result", resultConflicts);
+  assert.equal(resultRows[0].着順, "1");
+  assert.equal(resultConflicts.length, 1);
+  assert.equal(resultConflicts[0].type, "result");
+  const raceConflicts = [];
+  const raceRows = csv.mergeRecords([
+    { 競馬場: "大井", 競走年月日: "20261118", レース番号: "11", 距離: "1600" },
+    { 競馬場: "大井", 競走年月日: "20261118", レース番号: "11", 距離: "1800" }
+  ], "racelist", raceConflicts);
+  assert.equal(raceRows[0].距離, "1600");
+  assert.equal(raceConflicts.length, 1);
+  assert.equal(raceConflicts[0].type, "racelist");
+  assert.equal(raceConflicts[0].key, "大井|20261118|11");
+});
+
+test("CSV rows from different races do not create false conflicts", () => {
+  const conflicts = [];
+  const rows = csv.mergeRecords([
+    { 競馬場: "大井", 競走年月日: "20261118", レース番号: "11", 馬番: "1", 馬名: "A", 騎手名: "騎手X" },
+    { 競馬場: "大井", 競走年月日: "20261118", レース番号: "12", 馬番: "1", 馬名: "B", 騎手名: "騎手Y" },
+    { 競馬場: "園田", 競走年月日: "20261118", レース番号: "11", 馬番: "1", 馬名: "C", 騎手名: "騎手Z" }
+  ], "horselist", conflicts);
+  assert.equal(rows.length, 3);
+  assert.equal(conflicts.length, 0);
+});
+
+test("importFiles reports conflicts from result and race-list files and keeps other races usable", async () => {
+  const makeFile = (name, content) => ({
+    name,
+    arrayBuffer: async () => new TextEncoder().encode(content).buffer
+  });
+  const files = [
+    makeFile("horselist_a.csv",
+      "競馬場,競走年月日,レース番号,馬番,馬名\\n大井,20261118,11,1,A\\n大井,20261118,12,1,B\\n"),
+    makeFile("horselist_result_a.csv",
+      "競馬場,競走年月日,レース番号,馬番,馬名,着順\\n大井,20261118,11,1,A,1\\n"),
+    makeFile("horselist_result_b.csv",
+      "競馬場,競走年月日,レース番号,馬番,馬名,着順\\n大井,20261118,11,1,A,2\\n"),
+    makeFile("racelist_a.csv",
+      "競馬場,競走年月日,レース番号,距離\\n大井,20261118,11,1600\\n大井,20261118,12,1200\\n"),
+    makeFile("racelist_b.csv",
+      "競馬場,競走年月日,レース番号,距離\\n大井,20261118,11,1800\\n")
+  ];
+  const result = await csv.importFiles(files);
+  assert.equal(result.conflicts.length, 2);
+  assert.deepEqual(Array.from(result.conflicts, conflict => conflict.type).sort(), ["racelist", "result"]);
+  assert.deepEqual(Array.from(result.races, race => race.レース番号), ["11", "12"]);
+  assert.equal(result.horses.length, 2);
+});
