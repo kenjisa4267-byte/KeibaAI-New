@@ -757,7 +757,7 @@ function mergeBackupHistory(current,incoming){
   [...current,...incoming].forEach((item,index)=>{
     if(!item||typeof item.key!=="string"||!item.key)return;
     const previous=map.get(item.key);
-    const currentTime=Date.parse(previous?.savedAt)||0;
+    const currentTime=Date.parse(previous?.item?.savedAt)||0;
     const nextTime=Date.parse(item.savedAt)||0;
     if(!previous||nextTime>=currentTime)map.set(item.key,{item,index});
   });
