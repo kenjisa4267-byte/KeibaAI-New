@@ -357,11 +357,7 @@ async function importNARCSV(){
       return key!==undefined ? row[key] : (index!==undefined ? Object.values(row)[index-1]??"" : "");
     };
     const placeKey=clean(placeInput), raceKey=digits(raceInput);
-    const conflictRaceKeys=new Set((data.conflicts||[]).map(conflict=>{
-      const parts=String(conflict.key||"").split("|");
-      return parts.length>=3?[clean(parts[0]),digits(parts[1]),digits(parts[2])].join("|"):"";
-    }).filter(Boolean));
-    const selectedConflictKey=[placeKey,dateInput||"",raceKey].join("|");
+    const conflictRaceKeys=window.KeibaCSV.getConflictedRaceKeys(data.conflicts);
 
     const selectedVenueType=venueType(placeKey);
     if(selectedVenueType==="BAN-EI"){alert("ばんえい競馬は対象外です。平地競走の競馬場を選択してください。");return;}
@@ -560,10 +556,7 @@ async function importAllNARCSVForVenueDate(){
       ...resultFiles,
       ...Array.from(document.getElementById("paybackFile").files||[])];
     const data=await window.KeibaCSV.importFiles(allFiles);
-    const conflictRaceKeys=new Set((data.conflicts||[]).map(conflict=>{
-      const parts=String(conflict.key||"").split("|");
-      return parts.length>=3?[clean(parts[0]),digits(parts[1]),digits(parts[2])].join("|"):"";
-    }).filter(Boolean));
+    const conflictRaceKeys=window.KeibaCSV.getConflictedRaceKeys(data.conflicts);
 
     const races=[...new Map(data.races.filter(row=>
       clean(field(row,"競馬場",1))===clean(place)&&digits(field(row,"競走年月日",2))===date
