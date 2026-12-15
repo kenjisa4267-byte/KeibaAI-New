@@ -172,3 +172,19 @@ test("conflicted race key helper normalizes full-width digits and ignores incomp
   assert.equal(keys.size, 1);
   assert.equal(keys.has("大井|20261118|11"), true);
 });
+
+test("importFiles exposes the headers of every selected CSV file", async () => {
+  const makeFile = (name, content) => ({
+    name,
+    arrayBuffer: async () => new TextEncoder().encode(content).buffer
+  });
+  const result = await csv.importFiles([
+    makeFile("202611_horselist.csv", "競馬場,競走年月日,レース番号,馬番,馬名\n大井,20261118,11,1,A\n"),
+    makeFile("202611_horselist_result.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n大井,20261118,11,1,A,1\n"),
+    makeFile("202611_racelist.csv", "競馬場,競走年月日,レース番号\n大井,20261118,11\n")
+  ]);
+  assert.equal(result.schemas.length, 3);
+  assert.deepEqual(Array.from(result.schemas, schema => schema.type), ["horselist","result","racelist"]);
+  assert.deepEqual(Array.from(result.schemas[0].headers), ["競馬場","競走年月日","レース番号","馬番","馬名"]);
+  assert.equal(result.schemas[1].name, "202611_horselist_result.csv");
+});
