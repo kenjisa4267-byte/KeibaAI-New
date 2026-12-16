@@ -510,7 +510,7 @@ async function importNARCSV(){
         jockeyName:String(field(h,"騎手名",15)||""), trainer:String(field(h,"調教師",19)||""),
         carriedWeight:Number.isFinite(weight)?weight:null,
         finish:Number.isFinite(finish)&&finish>0?finish:null,
-        finishStatus:Number.isFinite(finish)&&finish>0?"finished":(getFinishStatus(finishRaw)!=="unknown"?getFinishStatus(finishRaw):getFinishStatus(field(row,"着差",34)))
+        finishStatus:Number.isFinite(finish)&&finish>0?"finished":(getFinishStatus(finishRaw)!=="unknown"?getFinishStatus(finishRaw):getFinishStatus(field(h,"着差",34)))
       });
     });
     // 人気順位はレース内で1位から頭数分まで重複なく揃う場合だけ採用する。
