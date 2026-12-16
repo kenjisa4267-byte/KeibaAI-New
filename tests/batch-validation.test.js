@@ -19,12 +19,12 @@ test("batch validation saves only complete, conflict-free races and restores the
   const completionSource = extract("function hasCompleteFinishData(", "function predict(){");
 
   const headers = ["競馬場","競走年月日","レース番号","枠番","馬番","馬名","全成績","当競馬場成績","うち当距離成績","騎手成績","着順"];
-  const starter = (race, number, name, popularity, finish=String(number)) => ({
+  const starter = (race, number, name, popularity, finish=String(number), margin="") => ({
     "競馬場":"大井","競走年月日":"20261101","レース番号":String(race),
     "枠番":String(number),"馬番":String(number),"馬名":name,
     "全成績":"2-1-1-0","当競馬場成績":"1-0-0-0",
     "うち当距離成績":"1-0-0-0","騎手成績":"1-0-0-0",
-    "着順":finish,"人気":String(popularity),"騎手名":"騎手A","負担重量":"56"
+    "着順":finish,"着差":margin,"人気":String(popularity),"騎手名":"騎手A","負担重量":"56"
   });
   const result = (race, number, name, finish) => ({
     "競馬場":"大井","競走年月日":"20261101","レース番号":String(race),
@@ -32,7 +32,7 @@ test("batch validation saves only complete, conflict-free races and restores the
   });
   const horses = [
     starter(1,1,"馬A",1),starter(1,2,"馬B",2),
-    starter(2,1,"馬C",1),starter(2,2,"馬D",2,""),
+    starter(2,1,"馬C",1,"1"),starter(2,2,"馬D",2,"","出走取消"),starter(2,3,"馬G",3,"2"),
     starter(3,1,"馬E",1),starter(3,2,"馬F",2)
   ];
   const resultHorses = [];
@@ -102,8 +102,9 @@ test("batch validation saves only complete, conflict-free races and restores the
   await vm.runInContext("batchValidateCSVs()",context);
 
   assert.equal(savedPredictions.length,1,"only the complete race gets a prediction snapshot");
-  assert.equal(savedValidations.length,1,"only the complete race gets a validation record");
+  assert.equal(savedValidations.length,2,"races with explicit scratch status in the margin column are complete");
   assert.equal(savedValidations[0].key,"大井|20261101|1");
+  assert.equal(savedValidations[1].key,"大井|20261101|2");
   assert.equal(savedValidations[0].predictionCount,2);
   assert.equal(savedValidations[0].actualCount,2);
   assert.equal(elements.place.value,"旧競馬場","selected venue is restored after batch validation");
@@ -112,8 +113,9 @@ test("batch validation saves only complete, conflict-free races and restores the
   assert.equal(elements.result.innerHTML,"既存の予想表示","existing prediction panel is preserved");
   assert.equal(elements.batchValidateButton.disabled,false,"batch validation button is re-enabled");
   assert.equal(elements.batchValidateCancelButton.disabled,true,"batch validation cancel button is disabled after completion");
-  assert.match(elements.batchValidateStatus.textContent,/完了：3レース確認、保存1件、除外2件/);
-  assert.match(alerts.at(-1),/保存：1件/);
+  assert.match(elements.batchValidateStatus.textContent,/平地対象3レース/);
+  assert.match(elements.batchValidateStatus.textContent,/出走馬・結果不足：1件/);
+  assert.match(alerts.at(-1),/保存候補：2件/);
 
   const savedPredictionCount=savedPredictions.length;
   const savedValidationCount=savedValidations.length;
