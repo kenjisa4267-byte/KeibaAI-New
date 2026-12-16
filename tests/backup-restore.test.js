@@ -137,7 +137,7 @@ test("backup import keeps a newer in-progress local race when the selected backu
     location: { reload: () => {} }, console
   };
   vm.createContext(context);
-  vm.runInContext(source + "\\n" + html.slice(html.indexOf("function importAppBackup(){"), html.indexOf("const KEIBA_PREDICTION_KEY")), context);
+  vm.runInContext(source + "\n" + html.slice(html.indexOf("function importAppBackup(){"), html.indexOf("const KEIBA_PREDICTION_KEY")), context);
   context.importAppBackup();
   const restored = JSON.parse(store.get("keibaAI.draft.v1"));
   assert.equal(restored.place, "大井");
