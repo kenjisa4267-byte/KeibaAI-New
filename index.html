@@ -711,7 +711,9 @@ async function batchValidateCSVs(){
   const oldType=raceType,oldContext=raceContext,oldPaybacks=racePaybacks;
   const resultPanel=document.getElementById("result");
   const oldResultHTML=resultPanel?.innerHTML||"";
-  let checked=0,saved=0,skipped=0,failed=0,processed=0,wouldSave=0,excludedBanei=0,excludedUnknownVenue=0,duplicateRaces=0,invalidRaceRows=0;\n  const skipReasons={conflict:0,missingRows:0,badStarter:0,resultMismatch:0,mergeMismatch:0,horseBuildMismatch:0,incompleteFinish:0,noWinner:0};\n  const skip=reason=>{skipped++;skipReasons[reason]++;};
+  let checked=0,saved=0,skipped=0,failed=0,processed=0,wouldSave=0,excludedBanei=0,excludedUnknownVenue=0,duplicateRaces=0,invalidRaceRows=0;
+  const skipReasons={conflict:0,missingRows:0,badStarter:0,resultMismatch:0,mergeMismatch:0,horseBuildMismatch:0,incompleteFinish:0,noWinner:0};
+  const skip=reason=>{skipped++;skipReasons[reason]++;};
   const dryRun=/(?:[?&])dryrun=1(?:&|$)/.test(String(window.location?.search||""));
   let races=[];
   let fatalError=null;
