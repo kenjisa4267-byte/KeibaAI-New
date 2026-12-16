@@ -904,7 +904,8 @@ function saveDraft(){
       place:document.getElementById("place")?.value||"",
       race:document.getElementById("race")?.value||"",
       raceDate:document.getElementById("raceDate")?.value||"",
-      raceContext
+      raceContext,
+      updatedAt:new Date().toISOString()
     };
     localStorage.setItem("keibaAI.draft.v1",JSON.stringify(draft));
   }catch(error){}
@@ -984,6 +985,16 @@ function mergeBackupHistory(current,incoming){
   });
   return sortBackupHistory(Array.from(map.values()).map(entry=>entry.item));
 }
+function mergeBackupDraft(current,incoming){
+  if(!incoming)return current||null;
+  if(!current)return incoming;
+  const currentTime=Date.parse(current.updatedAt);
+  const incomingTime=Date.parse(incoming.updatedAt);
+  // 古い形式など日時が比較できない既存データは、誤上書きを避けて保持する。
+  if(!Number.isFinite(currentTime))return current;
+  if(!Number.isFinite(incomingTime))return current;
+  return incomingTime>currentTime?incoming:current;
+}
 function normalizeBackupPayload(data){
   const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
   const validDate=value=>typeof value==="string"&&value.length<=40&&!Number.isNaN(Date.parse(value));
@@ -1015,6 +1026,7 @@ function normalizeBackupPayload(data){
     if(data.draft.raceType!==undefined&&!["JRA","地方"].includes(data.draft.raceType))throw new Error("競馬区分が正しくありません。");
     for(const key of ["place","race","raceDate"])if(data.draft[key]!==undefined&&(typeof data.draft[key]!=="string"||data.draft[key].length>100))throw new Error("レース情報が正しくありません。");
     if(data.draft.raceContext!==null&&data.draft.raceContext!==undefined&&!plain(data.draft.raceContext))throw new Error("レース詳細が正しくありません。");
+    if(data.draft.updatedAt!==undefined&&!validDate(data.draft.updatedAt))throw new Error("保存中レースの更新日時が正しくありません。");
     draft=data.draft;
   }
   return {draft,predictions:sortBackupHistory(predictions),validations:sortBackupHistory(validations)};
@@ -1041,7 +1053,13 @@ function importAppBackup(){
         "keibaAI.predictionHistory.v1":JSON.stringify(merge("keibaAI.predictionHistory.v1",data.predictions)),
         "keibaAI.raceHistory.v1":JSON.stringify(merge("keibaAI.raceHistory.v1",data.validations))
       };
-      if(data.draft)next["keibaAI.draft.v1"]=JSON.stringify(data.draft);
+      const currentDraftRaw=localStorage.getItem("keibaAI.draft.v1");
+      let currentDraft=null;
+      if(currentDraftRaw){
+        try{currentDraft=JSON.parse(currentDraftRaw);}catch(error){throw new Error("現在の保存中レースデータが壊れているため復元を中止しました。");}
+      }
+      const mergedDraft=mergeBackupDraft(currentDraft,data.draft);
+      if(mergedDraft)next["keibaAI.draft.v1"]=JSON.stringify(mergedDraft);
       try{
         Object.entries(next).forEach(([key,value])=>localStorage.setItem(key,value));
       }catch(writeError){
