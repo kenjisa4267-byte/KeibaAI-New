@@ -110,3 +110,36 @@ test("backup draft merge preserves newer local work and restores newer backup dr
   assert.equal(context.mergeBackupDraft(null, older).place, "川崎", "backup draft should restore when no local draft exists");
   assert.equal(context.mergeBackupDraft({ place: "旧形式", horses: [] }, newer).place, "旧形式", "legacy local draft without timestamp is preserved safely");
 });
+
+test("backup import keeps a newer in-progress local race when the selected backup is older", () => {
+  const store = new Map([
+    ["keibaAI.predictionHistory.v1", "[]"],
+    ["keibaAI.raceHistory.v1", "[]"],
+    ["keibaAI.draft.v1", JSON.stringify({ raceType: "地方", place: "大井", race: "8", raceDate: "20261216", updatedAt: "2026-12-16T10:00:00.000Z", horses: [{ name: "入力中の馬" }] })]
+  ]);
+  const payload = validPayload({
+    draft: { raceType: "地方", place: "川崎", race: "1", raceDate: "20261215", updatedAt: "2026-12-15T10:00:00.000Z", horses: [{ name: "古いバックアップ馬" }] }
+  });
+  class Reader {
+    readAsText() { this.onload(); }
+    get result() { return JSON.stringify(payload); }
+  }
+  const context = {
+    document: { getElementById: id => id === "backupFile" ? { files: [{ size: 100 }] } : null },
+    FileReader: Reader, JSON, Date, Map, Array, Number, String, Error,
+    confirm: () => true, alert: () => {},
+    localStorage: {
+      getItem: key => store.has(key) ? store.get(key) : null,
+      setItem: (key, value) => store.set(key, value),
+      removeItem: key => store.delete(key)
+    },
+    restoreDraft: () => {}, renderPredictionHistory: () => {},
+    location: { reload: () => {} }, console
+  };
+  vm.createContext(context);
+  vm.runInContext(source + "\\n" + html.slice(html.indexOf("function importAppBackup(){"), html.indexOf("const KEIBA_PREDICTION_KEY")), context);
+  context.importAppBackup();
+  const restored = JSON.parse(store.get("keibaAI.draft.v1"));
+  assert.equal(restored.place, "大井");
+  assert.equal(restored.horses[0].name, "入力中の馬");
+});
