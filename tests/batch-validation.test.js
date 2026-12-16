@@ -120,7 +120,7 @@ test("batch validation saves only complete, conflict-free races and restores the
   assert.equal(elements.result.innerHTML,"既存の予想表示","existing prediction panel is preserved");
   assert.equal(elements.batchValidateButton.disabled,false,"batch validation button is re-enabled");
   assert.equal(elements.batchValidateCancelButton.disabled,true,"batch validation cancel button is disabled after completion");
-  assert.match(elements.batchValidateStatus.textContent,/平地対象3レース/);
+  assert.match(elements.batchValidateStatus.textContent,/完了：3レース確認、保存1件、除外2件/);
   assert.match(alerts.at(-1),/保存候補：1件/);
 
   const savedPredictionCount=savedPredictions.length;
