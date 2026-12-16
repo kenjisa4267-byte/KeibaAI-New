@@ -800,7 +800,9 @@ async function batchValidateCSVs(){
         const goodTrackBestTime=String(field(preRace,"最高タイム良馬場")||"").trim();
         const bestTimeSeconds=window.KeibaAI?.parseBestTime(bestTime)??null;
         const goodTrackBestTimeSeconds=window.KeibaAI?.parseBestTime(goodTrackBestTime)??null;
-        const popularityRaw=String(field(preRace,"人気")||"").normalize("NFKC");
+        const starterFinishRaw=String(field(preRace,"着順")||"").trim();
+        // Historical horselist exports may already contain final finish and popularity; never leak post-race popularity into prediction.
+        const popularityRaw=starterFinishRaw?"":String(field(preRace,"人気")||"").normalize("NFKC");
         const popularityMatch=popularityRaw.match(/\d+/);
         const weightRaw=String(field(preRace,"負担重量")||"").replace(/[^\d.]/g,"");
         const weight=weightRaw?Number(weightRaw):null;
