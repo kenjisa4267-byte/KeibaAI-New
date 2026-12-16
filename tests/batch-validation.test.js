@@ -114,4 +114,15 @@ test("batch validation saves only complete, conflict-free races and restores the
   assert.equal(elements.batchValidateCancelButton.disabled,true,"batch validation cancel button is disabled after completion");
   assert.match(elements.batchValidateStatus.textContent,/完了：3レース確認、保存1件、除外2件/);
   assert.match(alerts.at(-1),/保存：1件/);
+
+  const savedPredictionCount=savedPredictions.length;
+  const savedValidationCount=savedValidations.length;
+  const historyBeforeDryRun=store.get("keibaAI.raceHistory.v1");
+  context.window.location={search:"?dryrun=1"};
+  await vm.runInContext("batchValidateCSVs()",context);
+  assert.equal(savedPredictions.length,savedPredictionCount,"dry-run must not save prediction snapshots");
+  assert.equal(savedValidations.length,savedValidationCount,"dry-run must not save validation history");
+  assert.equal(store.get("keibaAI.raceHistory.v1"),historyBeforeDryRun,"dry-run must preserve existing local history");
+  assert.match(elements.batchValidateStatus.textContent,/履歴は変更していません/);
+  assert.match(alerts.at(-1),/保存履歴は変更していません/);
 });
