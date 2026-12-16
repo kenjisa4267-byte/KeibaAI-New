@@ -711,7 +711,7 @@ async function batchValidateCSVs(){
   const oldType=raceType,oldContext=raceContext,oldPaybacks=racePaybacks;
   const resultPanel=document.getElementById("result");
   const oldResultHTML=resultPanel?.innerHTML||"";
-  let checked=0,saved=0,skipped=0,failed=0,processed=0,wouldSave=0;
+  let checked=0,saved=0,skipped=0,failed=0,processed=0,wouldSave=0,excludedBanei=0,excludedUnknownVenue=0,duplicateRaces=0,invalidRaceRows=0;
   const dryRun=/(?:[?&])dryrun=1(?:&|$)/.test(String(window.location?.search||""));
   let races=[];
   let fatalError=null;
@@ -757,11 +757,14 @@ async function batchValidateCSVs(){
       const raceNo=digits(field(race,"レース番号"));
       const type=venueType(place);
       const raceKey=[place,date,raceNo].join("|");
-      setStatus("検証中："+(processed+1)+"/"+races.length+"レース："+place+" "+raceNo+"R");
+      setStatus("読込行："+(processed+1)+"/"+races.length+"｜平地対象："+checked+"レース："+place+" "+raceNo+"R");
       await new Promise(resolve=>setTimeout(resolve,0));
       if(batchValidationCancelled)break;
       processed++;
-      if(!place||!date||!raceNo||!type||type==="BAN-EI"||seen.has(raceKey))continue;
+      if(!place||!date||!raceNo){invalidRaceRows++;continue;}
+      if(type==="BAN-EI"){excludedBanei++;continue;}
+      if(!type){excludedUnknownVenue++;continue;}
+      if(seen.has(raceKey)){duplicateRaces++;continue;}
       seen.add(raceKey);
       checked++;
       if(conflictedRaceKeys.has(raceKey)){skipped++;continue;}
@@ -889,8 +892,8 @@ async function batchValidateCSVs(){
   const cancelled=batchValidationCancelled&&processed<races.length;
   const unprocessed=cancelled?Math.max(0,races.length-processed):0;
   if(dryRun){
-    setStatus((cancelled?"試験中止：":"試験完了：")+checked+"レース確認、保存候補"+wouldSave+"件、除外"+skipped+"件"+(cancelled?"、未処理"+unprocessed+"レース":"")+"。履歴は変更していません。");
-    alert((cancelled?"一括検証の試験を中止しました。":"一括検証の試験が完了しました。")+"\n対象："+checked+"レース\n保存候補："+wouldSave+"件\n除外："+skipped+"件"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n保存履歴は変更していません。");
+    setStatus((cancelled?"試験中止：":"試験完了：")+"読込"+processed+"/"+races.length+"行、平地対象"+checked+"レース、保存候補"+wouldSave+"件、対象内除外"+skipped+"件。ばんえい"+excludedBanei+"件、対象外競馬場"+excludedUnknownVenue+"件、重複"+duplicateRaces+"件、不正行"+invalidRaceRows+"件。履歴は変更していません。");
+    alert((cancelled?"一括検証の試験を中止しました。":"一括検証の試験が完了しました。")+"\n読込行："+processed+"/"+races.length+"\n平地対象："+checked+"レース\n保存候補："+wouldSave+"件\n平地対象内の除外："+skipped+"件\nばんえい除外："+excludedBanei+"件\n対象外競馬場："+excludedUnknownVenue+"件\n重複："+duplicateRaces+"件\n不正行："+invalidRaceRows+"件"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n保存履歴は変更していません。");
   }else{
     setStatus((cancelled?"中止：":"完了：")+checked+"レース確認、保存"+saved+"件、除外"+skipped+"件"+(cancelled?"、未処理"+unprocessed+"レース":"")+"、保存失敗"+failed+"件。");
     alert((cancelled?"一括検証を中止しました。":"一括検証が完了しました。")+"\n対象："+checked+"レース\n保存："+saved+"件\n除外："+skipped+"件"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n保存失敗："+failed+"件");
