@@ -24,7 +24,7 @@ test("batch validation saves only complete, conflict-free races and restores the
     "枠番":String(number),"馬番":String(number),"馬名":name,
     "全成績":"2-1-1-0","当競馬場成績":"1-0-0-0",
     "うち当距離成績":"1-0-0-0","騎手成績":"1-0-0-0",
-    "人気":String(popularity),"騎手名":"騎手A","負担重量":"56"
+    "着順":String(number),"人気":String(popularity),"騎手名":"騎手A","負担重量":"56"
   });
   const result = (race, number, name, finish) => ({
     "競馬場":"大井","競走年月日":"20261101","レース番号":String(race),
@@ -78,7 +78,7 @@ test("batch validation saves only complete, conflict-free races and restores the
       },
       KeibaAI:{
         parseBestTime:()=>null,
-        predict:rows=>rows.slice().sort((a,b)=>b.ability-a.ability).map(h=>({...h,score:h.ability}))
+        predict:rows=>{assert.ok(rows.every(h=>h.popularityRank===null),"post-race popularity in historical starter CSV must be excluded");return rows.slice().sort((a,b)=>b.ability-a.ability).map(h=>({...h,score:h.ability}));}
       }
     },
     KEIBA_HISTORY_KEY:"keibaAI.raceHistory.v1",
