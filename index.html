@@ -835,7 +835,7 @@ async function batchValidateCSVs(){
           trainer:String(field(preRace,"調教師")||""),
           carriedWeight:Number.isFinite(weight)?weight:null,
           finish:Number.isFinite(finish)&&finish>0?finish:null,
-          finishStatus:Number.isFinite(finish)&&finish>0?"finished":(getFinishStatus(finishRaw)!=="unknown"?getFinishStatus(finishRaw):getFinishStatus(field(h,"着差",34)))
+          finishStatus:Number.isFinite(finish)&&finish>0?"finished":(getFinishStatus(finishRaw)!=="unknown"?getFinishStatus(finishRaw):getFinishStatus(field(row,"着差",34)))
         });
       }
       if(horsesForRace.length!==starters.length||horsesForRace.length<2){skip('horseBuildMismatch');continue;}
