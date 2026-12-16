@@ -302,6 +302,11 @@ assert.equal(records[1]["着順"], "2");
   const oversizedBackup = {...validBackup,predictions:Array.from({length:101},(_,i)=>({...validBackup.predictions[0],key:"k"+i}))};
   assert.equal(backupContext.normalizeBackupPayload(oversizedBackup).predictions.length, 100, "restored history is capped at 100 records");
 
+  const singleImportStart=html.indexOf("async function importNARCSV()");
+  const singleImportEnd=html.indexOf("async function importAllNARCSVForVenueDate()",singleImportStart);
+  const singleImportSource=html.slice(singleImportStart,singleImportEnd);
+  assert.ok(singleImportSource.includes('getFinishStatus(field(h,"着差",34))'),"single-race import reads the margin/status from the current horse row");
+  assert.ok(!singleImportSource.includes('getFinishStatus(field(row,"着差",34))'),"single-race import must not reference an undefined row variable");
   assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
   assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));
