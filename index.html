@@ -677,8 +677,8 @@ async function batchValidateCSVs(){
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
   const resultFiles=Array.from(document.getElementById("resultFile").files||[]);
-  if(!horseFiles.length||!raceFiles.length||!resultFiles.length){
-    alert("一括検証には、出走馬CSV・レース情報CSV・結果CSVの3種類が必要です。");
+  if(!horseFiles.length||!raceFiles.length){
+    alert("一括検証には、出走馬CSVとレース情報CSVが必要です。結果CSVは、出走馬CSVに着順列がない場合のみ必要です。");
     return;
   }
   if(!window.KeibaCSV||!window.KeibaAI){
@@ -719,6 +719,15 @@ async function batchValidateCSVs(){
   if(cancelButton)cancelButton.disabled=false;
   try{
     const data=await window.KeibaCSV.importFiles([...horseFiles,...raceFiles,...resultFiles]);
+    if(!resultFiles.length){
+      const horseSchemas=(data.schemas||[]).filter(schema=>schema.type==="horselist");
+      const hasFinishColumn=horseSchemas.length>0&&horseSchemas.every(schema=>(schema.headers||[]).some(header=>clean(header)==="着順"));
+      if(!hasFinishColumn)throw new Error("結果CSVが選択されていません。出走馬CSVに着順列がない場合は horselist_result を選択してください。");
+      // Historical monthly horselist exports already contain final finish values.
+      // Reuse those rows as the result source; pre-race popularity is separately suppressed below.
+      data.resultHorses=data.horses;
+      data.schemas.push({name:"出走馬CSV内の着順列",type:"result",headers:horseSchemas[0].headers||[]});
+    }
     const hasRequiredHeaders=(rows,required,label,type)=>{
       if(!Array.isArray(rows)||!rows.length){throw new Error(label+"にデータ行がありません。");}
       const schemas=(data.schemas||[]).filter(schema=>schema.type===type);
