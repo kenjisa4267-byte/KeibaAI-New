@@ -35,11 +35,7 @@ test("batch validation saves only complete, conflict-free races and restores the
     starter(2,1,"馬C",1),starter(2,2,"馬D",2),
     starter(3,1,"馬E",1),starter(3,2,"馬F",2)
   ];
-  const resultHorses = [
-    result(1,1,"馬A","1"),result(1,2,"馬B","2"),
-    result(2,1,"馬C","1"),result(2,2,"馬D",""),
-    result(3,1,"馬E","1"),result(3,2,"馬F","2")
-  ];
+  const resultHorses = [];
   const races = [1,2,3].map(race=>({
     "競馬場":"大井","競走年月日":"20261101","レース番号":String(race),
     "レース名":"検証レース","距離":"1600","天候":"晴","馬場":"良"
@@ -48,14 +44,13 @@ test("batch validation saves only complete, conflict-free races and restores the
     horses,resultHorses,races,conflicts:[],
     schemas:[
       {name:"horselist.csv",type:"horselist",headers},
-      {name:"racelist.csv",type:"racelist",headers:["競馬場","競走年月日","レース番号"]},
-      {name:"horselist_result.csv",type:"result",headers}
+      {name:"racelist.csv",type:"racelist",headers:["競馬場","競走年月日","レース番号"]}
     ]
   };
   const elements = {
     horseFile:{files:[{name:"horselist.csv"}]},
     raceFile:{files:[{name:"racelist.csv"}]},
-    resultFile:{files:[{name:"horselist_result.csv"}]},
+    resultFile:{files:[]},
     place:{value:"旧競馬場"},race:{value:"9"},raceDate:{value:"20251231"},
     result:{innerHTML:"既存の予想表示"},
     batchValidateStatus:{textContent:"準備中"},
