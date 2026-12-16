@@ -97,3 +97,16 @@ test("backup restore rolls back existing localStorage values when a write fails"
   for (const [key, value] of before) assert.equal(store.get(key), value, key + " restored after failure");
   assert.match(alertMessage, /復元できませんでした/);
 });
+
+test("backup draft merge preserves newer local work and restores newer backup drafts", () => {
+  const context = {};
+  vm.createContext(context);
+  vm.runInContext(source, context);
+  const current = { place: "大井", race: "8", updatedAt: "2026-12-16T10:00:00.000Z", horses: [] };
+  const older = { place: "川崎", race: "1", updatedAt: "2026-12-15T10:00:00.000Z", horses: [] };
+  const newer = { place: "船橋", race: "9", updatedAt: "2026-12-17T10:00:00.000Z", horses: [] };
+  assert.equal(context.mergeBackupDraft(current, older).place, "大井", "older backup must not overwrite newer local draft");
+  assert.equal(context.mergeBackupDraft(current, newer).place, "船橋", "newer backup draft should be restored");
+  assert.equal(context.mergeBackupDraft(null, older).place, "川崎", "backup draft should restore when no local draft exists");
+  assert.equal(context.mergeBackupDraft({ place: "旧形式", horses: [] }, newer).place, "旧形式", "legacy local draft without timestamp is preserved safely");
+});
