@@ -66,6 +66,7 @@ test("batch validation saves only complete, conflict-free races and restores the
   const savedValidations=[];
   const alerts=[];
   const context = {
+    assert,
     document:{getElementById:id=>elements[id]||null},
     localStorage:{
       getItem:key=>store.has(key)?store.get(key):"[]",
