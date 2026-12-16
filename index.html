@@ -711,7 +711,8 @@ async function batchValidateCSVs(){
   const oldType=raceType,oldContext=raceContext,oldPaybacks=racePaybacks;
   const resultPanel=document.getElementById("result");
   const oldResultHTML=resultPanel?.innerHTML||"";
-  let checked=0,saved=0,skipped=0,failed=0,processed=0;
+  let checked=0,saved=0,skipped=0,failed=0,processed=0,wouldSave=0;
+  const dryRun=/(?:[?&])dryrun=1(?:&|$)/.test(String(window.location?.search||""));
   let races=[];
   let fatalError=null;
   batchValidationCancelled=false;
@@ -850,6 +851,12 @@ async function batchValidateCSVs(){
         distance:String(field(race,"距離")||""),weather:String(field(race,"天候")||""),
         track:String(field(race,"馬場")||"")};
       racePaybacks=[];
+      if(dryRun){
+        wouldSave++;
+        setStatus("試験中："+checked+"レース確認、保存候補"+wouldSave+"件、除外"+skipped+"件（履歴は変更しません）");
+        await new Promise(resolve=>setTimeout(resolve,0));
+        continue;
+      }
       const predictionSaved=savePredictionSnapshot(active);
       const before=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
       const beforeRecord=before.slice().reverse().find(x=>x.key===raceKey);
@@ -881,8 +888,13 @@ async function batchValidateCSVs(){
   }
   const cancelled=batchValidationCancelled&&processed<races.length;
   const unprocessed=cancelled?Math.max(0,races.length-processed):0;
-  setStatus((cancelled?"中止：":"完了：")+checked+"レース確認、保存"+saved+"件、除外"+skipped+"件"+(cancelled?"、未処理"+unprocessed+"レース":"")+"、保存失敗"+failed+"件。");
-  alert((cancelled?"一括検証を中止しました。":"一括検証が完了しました。")+"\n対象："+checked+"レース\n保存："+saved+"件\n除外："+skipped+"件"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n保存失敗："+failed+"件");
+  if(dryRun){
+    setStatus((cancelled?"試験中止：":"試験完了：")+checked+"レース確認、保存候補"+wouldSave+"件、除外"+skipped+"件"+(cancelled?"、未処理"+unprocessed+"レース":"")+"。履歴は変更していません。");
+    alert((cancelled?"一括検証の試験を中止しました。":"一括検証の試験が完了しました。")+"\\n対象："+checked+"レース\\n保存候補："+wouldSave+"件\\n除外："+skipped+"件"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n保存履歴は変更していません。");
+  }else{
+    setStatus((cancelled?"中止：":"完了：")+checked+"レース確認、保存"+saved+"件、除外"+skipped+"件"+(cancelled?"、未処理"+unprocessed+"レース":"")+"、保存失敗"+failed+"件。");
+    alert((cancelled?"一括検証を中止しました。":"一括検証が完了しました。")+"\\n対象："+checked+"レース\\n保存："+saved+"件\\n除外："+skipped+"件"+(cancelled?"\\n未処理："+unprocessed+"レース":"")+"\\n保存失敗："+failed+"件");
+  }
 }
 
 function addHorse(){
