@@ -1115,7 +1115,7 @@ function exportPredictionHistory(){
 }
 
 const KEIBA_HISTORY_KEY = "keibaAI.raceHistory.v1";
-function saveRaceHistoryAndRender(predictionRows, actualRows) {
+function saveRaceHistoryAndRender(predictionRows, actualRows, resultSource = "horselist_full") {
   try {
     const place = document.getElementById("place").value.trim();
     const raceNo = document.getElementById("race").value.trim();
@@ -1147,7 +1147,7 @@ function saveRaceHistoryAndRender(predictionRows, actualRows) {
       if (normalizedKey) deduped.set(normalizedKey, {...x, key: normalizedKey});
     });
     history = Array.from(deduped.values());
-    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt, count: predictionRows.length, finishedCount: actualRows.length, actualTop3Count: actualTop3.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(predictedWinner && actualWinners.some(winner => sameHorse(winner, predictedWinner))), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
+    const record = { key, label: raceType + " " + place + " " + raceNo + "R (" + (date || "日付なし") + ")", savedAt, resultSource, partialResult: resultSource !== "horselist_full", count: predictionRows.length, finishedCount: actualRows.length, actualTop3Count: actualTop3.length, distance: raceContext?.distance || "", weather: raceContext?.weather || "", track: raceContext?.track || "", raceName: raceContext?.name || "", winnerHit: !!(predictedWinner && actualWinners.some(winner => sameHorse(winner, predictedWinner))), top3Hits, rankError: Math.round(rankError * 100) / 100, horseDetails: predictionRows.map(h => ({ name: h.name, number: h.number ?? "", gate: h.gate ?? "", jockeyName: h.jockeyName || "", carriedWeight: h.carriedWeight ?? "", predictedRank: h.predictedRank, actualFinish: Number(h.finish) > 0 ? Number(h.finish) : "", rankDifference: Number(h.finish) > 0 ? h.predictedRank - Number(h.finish) : "", score: h.score, breakdown: h.breakdown || {}, dataCoverage: h.dataCoverage || 0, startsUsed: h.startsUsed || 0 })) };
     const oldIndex = history.findIndex(x => x.key === key);
     if (oldIndex >= 0) history.splice(oldIndex, 1);
     history.push(record);
@@ -1169,14 +1169,16 @@ function renderRaceHistory(history) {
       : Math.min(3, Math.max(0, Number(x.count) || 3)));
   }, 0);
   const top3Rate = history.reduce((sum, x) => sum + x.top3Hits, 0) / (top3Denominator || total * 3) * 100;
-  const avgError = history.reduce((sum, x) => sum + x.rankError, 0) / total;
+  const fullFieldHistory = history.filter(x => x.resultSource !== "payback_trifecta");
+  const avgError = fullFieldHistory.length ? fullFieldHistory.reduce((sum, x) => sum + x.rankError, 0) / fullFieldHistory.length : null;
   const recent = history.slice(-5).reverse();
   return "<h3>⑦ 過去レースの検証記録</h3><p>検証レース数：" + total + "レース（最大100レース保存）</p>" +
     "<p>AI1位馬が実際に1着だった割合：" + winnerRate.toFixed(1) + "%</p>" +
     "<p>AI予想上位3頭の3着以内カバー率：" + top3Rate.toFixed(1) + "%</p>" +
-    "<p>平均順位誤差：" + avgError.toFixed(2) + "順位</p>" +
-    "<table><tr><th>レース</th><th>1位的中</th><th>上位3頭</th><th>順位誤差</th></tr>" +
-    recent.map(x => { const eligibleTop3 = Number.isFinite(Number(x.actualTop3Count)) && Number(x.actualTop3Count) > 0 ? Number(x.actualTop3Count) : Math.min(3, Math.max(0, Number(x.count) || 3)); return "<tr><td>" + escapeHTML(x.label) + "</td><td>" + (x.winnerHit ? "○" : "×") + "</td><td>" + x.top3Hits + "/" + eligibleTop3 + "</td><td>" + Number(x.rankError).toFixed(2) + "</td></tr>"; }).join("") +
+    "<p>全頭着順確定レースの平均順位誤差：" + (avgError===null?"—":avgError.toFixed(2)+"順位") + "</p>" +
+    "<p class='small'>払戻CSVの3連単だけで照合したレースは部分結果として保存し、全頭着順の平均順位誤差には含めません。</p>" +
+    "<table><tr><th>レース</th><th>結果範囲</th><th>1位的中</th><th>上位3頭</th><th>順位誤差</th></tr>" +
+    recent.map(x => { const eligibleTop3 = Number.isFinite(Number(x.actualTop3Count)) && Number(x.actualTop3Count) > 0 ? Number(x.actualTop3Count) : Math.min(3, Math.max(0, Number(x.count) || 3)); return "<tr><td>" + escapeHTML(x.label) + "</td><td>" + (x.resultSource==="payback_trifecta"?"3連単のみ":"全頭") + "</td><td>" + (x.winnerHit ? "○" : "×") + "</td><td>" + x.top3Hits + "/" + eligibleTop3 + "</td><td>" + (x.resultSource==="payback_trifecta"?"—":Number(x.rankError).toFixed(2)) + "</td></tr>"; }).join("") +
     "</table><button type='button' onclick='exportRaceHistory()'>検証記録をCSV保存</button>" +
     "<p class='small'>記録はこのiPhoneのSafari内に最大100レース保存されます。機種変更・ブラウザデータ消去に備えて、定期的にCSV保存してください。30レース以上のデータを集めるまでは、重みを自動変更しません。</p>";
 }
@@ -1184,10 +1186,10 @@ function exportRaceHistory() {
   try {
     const history = JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]");
     if (!history.length) { alert("保存する検証記録がありません。"); return; }
-    const rows = [["データ種別","レース","保存日時","出走頭数","着順確定頭数","実際の3着以内頭数","距離","天候","馬場","レース名","AI1位的中","上位3頭の3着以内頭数","平均順位誤差","枠番","馬番","馬名","騎手名","負担重量","AI予想順位","実着順","順位差","評価点","全成績評価","競馬場成績評価","距離成績評価","騎手成績評価","実績データ項目数","実績出走回数"]];
+    const rows = [["データ種別","レース","保存日時","出走頭数","着順確定頭数","実際の3着以内頭数","距離","天候","馬場","レース名","AI1位的中","上位3頭の3着以内頭数","平均順位誤差","枠番","馬番","馬名","騎手名","負担重量","AI予想順位","実着順","順位差","評価点","全成績評価","競馬場成績評価","距離成績評価","騎手成績評価","実績データ項目数","実績出走回数","結果データ区分"]];
     history.forEach(x => {
-      rows.push(["レース集計",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"",x.winnerHit ? "的中" : "不的中",x.top3Hits,x.rankError,"","","","","","","","","",""]);
-      (x.horseDetails || []).forEach(h => rows.push(["馬別",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"","","","",h.gate,h.number,h.name,h.jockeyName,h.carriedWeight,h.predictedRank,h.actualFinish,h.rankDifference,h.score,h.breakdown["全成績・能力"]?.score ?? "",h.breakdown["競馬場成績"]?.score ?? "",h.breakdown["距離成績"]?.score ?? "",h.breakdown["騎手評価"]?.score ?? "",h.dataCoverage,h.startsUsed]));
+      rows.push(["レース集計",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"",x.winnerHit ? "的中" : "不的中",x.top3Hits,x.resultSource==="payback_trifecta"?"":x.rankError,"","","","","","","","","","","",x.resultSource==="payback_trifecta"?"3連単のみ":"全頭着順"]);
+      (x.horseDetails || []).forEach(h => rows.push(["馬別",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"","","","",h.gate,h.number,h.name,h.jockeyName,h.carriedWeight,h.predictedRank,h.actualFinish,h.rankDifference,h.score,h.breakdown["全成績・能力"]?.score ?? "",h.breakdown["競馬場成績"]?.score ?? "",h.breakdown["距離成績"]?.score ?? "",h.breakdown["騎手評価"]?.score ?? "",h.dataCoverage,h.startsUsed,x.resultSource==="payback_trifecta"?"3連単のみ":"全頭着順"]));
     });
     const csv = String.fromCharCode(0xFEFF) + rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(",")).join(String.fromCharCode(13,10));
     const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
@@ -1293,9 +1295,6 @@ const activePredictionRows=getActivePredictionRows(predictionRows);
 const actualRows=getFinishedPredictionRows(activePredictionRows);
 const snapshotSaved=savePredictionSnapshot(activePredictionRows);
 const completeFinishData=hasCompleteFinishData(predictionRows);
-const historyHtml = completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
-  ? saveRaceHistoryAndRender(activePredictionRows, actualRows)
-  : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
 const currentPaybacks=getCurrentRacePaybacks();
 const currentPayback=currentPaybacks?.length===1?currentPaybacks[0]:null;
 const paybackTop3 = currentPayback ? [
@@ -1303,7 +1302,20 @@ const paybackTop3 = currentPayback ? [
   Number(currentPayback["３連単組番馬番2"]),
   Number(currentPayback["３連単組番馬番3"])
 ] : [];
-const hasPaybackTop3 = paybackTop3.length===3 && paybackTop3.every(n=>Number.isInteger(n)&&n>0);
+const hasPaybackTop3 = paybackTop3.length===3 && paybackTop3.every(n=>Number.isInteger(n)&&n>0)&&new Set(paybackTop3).size===3;
+const paybackActualRows=hasPaybackTop3?paybackTop3.map((number,index)=>{
+  const horse=activePredictionRows.find(h=>Number(h.number)===number);
+  return horse?{...horse,finish:index+1}:null;
+}):[];
+const hasMatchedPaybackTop3=paybackActualRows.length===3&&paybackActualRows.every(Boolean);
+const historyHtml = completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
+  ? saveRaceHistoryAndRender(activePredictionRows, actualRows, "horselist_full")
+  : hasMatchedPaybackTop3
+    ? saveRaceHistoryAndRender(activePredictionRows.map(h=>{
+        const actual=paybackActualRows.find(x=>Number(x.number)===Number(h.number));
+        return {...h,finish:actual?actual.finish:null};
+      }), paybackActualRows, "payback_trifecta")
+    : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
 const hasMultiplePaybackRows=!!(currentPaybacks&&currentPaybacks.length>1);
 const comparison=actualRows.length>=2
   ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
