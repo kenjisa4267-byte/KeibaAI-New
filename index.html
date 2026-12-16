@@ -336,7 +336,7 @@ function parseFinishValue(value){
 }
 function getFinishStatus(value){
   const status=String(value??"").normalize("NFKC").replace(/[\s\u3000]/g,"").trim();
-  if(["取消","除外","競走除外","発走除外","競走取止","取止"].includes(status))return "withdrawn";
+  if(["取消","出走取消","除外","競走除外","発走除外","競走取止","競走取止め","取止","取止め"].includes(status))return "withdrawn";
   if(["中止","競走中止","失格"].includes(status))return "non-finisher";
   return "unknown";
 }
@@ -510,7 +510,7 @@ async function importNARCSV(){
         jockeyName:String(field(h,"騎手名",15)||""), trainer:String(field(h,"調教師",19)||""),
         carriedWeight:Number.isFinite(weight)?weight:null,
         finish:Number.isFinite(finish)&&finish>0?finish:null,
-        finishStatus:Number.isFinite(finish)&&finish>0?"finished":getFinishStatus(finishRaw)
+        finishStatus:Number.isFinite(finish)&&finish>0?"finished":(getFinishStatus(finishRaw)!=="unknown"?getFinishStatus(finishRaw):getFinishStatus(field(h,"着差",34)))
       });
     });
     // 人気順位はレース内で1位から頭数分まで重複なく揃う場合だけ採用する。
@@ -835,7 +835,7 @@ async function batchValidateCSVs(){
           trainer:String(field(preRace,"調教師")||""),
           carriedWeight:Number.isFinite(weight)?weight:null,
           finish:Number.isFinite(finish)&&finish>0?finish:null,
-          finishStatus:Number.isFinite(finish)&&finish>0?"finished":getFinishStatus(finishRaw)
+          finishStatus:Number.isFinite(finish)&&finish>0?"finished":(getFinishStatus(finishRaw)!=="unknown"?getFinishStatus(finishRaw):getFinishStatus(field(h,"着差",34)))
         });
       }
       if(horsesForRace.length!==starters.length||horsesForRace.length<2){skip('horseBuildMismatch');continue;}
