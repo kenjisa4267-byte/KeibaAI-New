@@ -148,3 +148,26 @@ testRunner("top-three coverage uses the actual number of starters in short field
   ]);
   assert.ok(rendered.includes("80.0%"), "four covered horses out of five eligible top-three slots equals 80 percent");
 });
+
+
+testRunner("trifecta-only results are saved as partial validation without contaminating full-field rank error", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes('saveRaceHistoryAndRender(activePredictionRows, actualRows, "horselist_full")'));
+  assert.ok(html.includes('}), paybackActualRows, "payback_trifecta")'));
+  assert.ok(html.includes('new Set(paybackTop3).size===3'));
+  assert.ok(html.includes('x.resultSource==="payback_trifecta"?"3連単のみ":"全頭"'));
+  assert.ok(html.includes('x.resultSource==="payback_trifecta"?"—":Number(x.rankError).toFixed(2)'));
+  assert.ok(html.includes('x.resultSource==="payback_trifecta"?"":x.rankError'));
+  const start = html.indexOf("function renderRaceHistory(history)");
+  const end = html.indexOf("function exportRaceHistory()", start);
+  assert.ok(start >= 0 && end > start);
+  const context = { escapeHTML: value => String(value) };
+  vm.runInNewContext(html.slice(start, end), context);
+  const rendered = context.renderRaceHistory([
+    { label:"全頭結果", count:10, finishedCount:10, actualTop3Count:3, top3Hits:1, winnerHit:false, rankError:2.5, resultSource:"horselist_full" },
+    { label:"払戻3連単", count:10, finishedCount:3, actualTop3Count:3, top3Hits:2, winnerHit:true, rankError:1.0, resultSource:"payback_trifecta" }
+  ]);
+  assert.ok(rendered.includes("全頭着順確定レースの平均順位誤差：2.50順位"));
+  assert.ok(rendered.includes("3連単のみ"));
+  assert.ok(rendered.includes("全頭"));
+});
