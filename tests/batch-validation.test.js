@@ -19,12 +19,12 @@ test("batch validation saves only complete, conflict-free races and restores the
   const completionSource = extract("function hasCompleteFinishData(", "function predict(){");
 
   const headers = ["競馬場","競走年月日","レース番号","枠番","馬番","馬名","全成績","当競馬場成績","うち当距離成績","騎手成績","着順"];
-  const starter = (race, number, name, popularity) => ({
+  const starter = (race, number, name, popularity, finish=String(number)) => ({
     "競馬場":"大井","競走年月日":"20261101","レース番号":String(race),
     "枠番":String(number),"馬番":String(number),"馬名":name,
     "全成績":"2-1-1-0","当競馬場成績":"1-0-0-0",
     "うち当距離成績":"1-0-0-0","騎手成績":"1-0-0-0",
-    "着順":String(number),"人気":String(popularity),"騎手名":"騎手A","負担重量":"56"
+    "着順":finish,"人気":String(popularity),"騎手名":"騎手A","負担重量":"56"
   });
   const result = (race, number, name, finish) => ({
     "競馬場":"大井","競走年月日":"20261101","レース番号":String(race),
@@ -32,7 +32,7 @@ test("batch validation saves only complete, conflict-free races and restores the
   });
   const horses = [
     starter(1,1,"馬A",1),starter(1,2,"馬B",2),
-    starter(2,1,"馬C",1),starter(2,2,"馬D",2),
+    starter(2,1,"馬C",1),starter(2,2,"馬D",2,""),
     starter(3,1,"馬E",1),starter(3,2,"馬F",2)
   ];
   const resultHorses = [];
