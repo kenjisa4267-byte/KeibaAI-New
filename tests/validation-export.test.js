@@ -95,7 +95,7 @@ test("validation CSV exporter emits 29 fields for summary and horse rows at runt
   };
   vm.createContext(context);
   vm.runInContext(source + "\nexportRaceHistory();", context);
-  const lines = csvText.replace(/^\\uFEFF/, "").split("\\r\\n");
+  const lines = csvText.replace(/^\uFEFF/, "").split("\r\n");
   assert.equal(lines.length, 4, "header, two summary rows, and one horse row");
   const fieldCounts = lines.map(line => line.split(",").length);
   assert.deepEqual(fieldCounts, [29, 29, 29, 29]);
