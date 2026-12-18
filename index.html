@@ -913,7 +913,7 @@ async function batchValidateCSVs(){
     if(resultPanel){
       resultPanel.innerHTML=oldResultHTML;
       // Refresh the appended history section after batch validation saves records.
-      const oldHistoryHolder=Array.from(resultPanel.children).find(child=>
+      const oldHistoryHolder=Array.from(resultPanel.children||[]).find(child=>
         child.querySelector?.("h3")?.textContent.includes("過去レースの検証記録")
       );
       if(oldHistoryHolder)oldHistoryHolder.remove();
