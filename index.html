@@ -1341,7 +1341,8 @@ const predictionRows=sorted.map((h,i)=>({...h,predictedRank:i+1}));
 // 取消・除外馬を予想対象から外して順位を詰め、競走中止・失格馬は出走馬として残す。
 const activePredictionRows=getActivePredictionRows(predictionRows);
 const actualRows=getFinishedPredictionRows(activePredictionRows);
-const snapshotSaved=savePredictionSnapshot(activePredictionRows);
+const dryRun=/(?:[?&])dryrun=1(?:&|$)/.test(String(window.location?.search||""));
+const snapshotSaved=dryRun?false:savePredictionSnapshot(activePredictionRows);
 const completeFinishData=hasCompleteFinishData(predictionRows);
 const currentPaybacks=getCurrentRacePaybacks();
 const currentPayback=currentPaybacks?.length===1?currentPaybacks[0]:null;
@@ -1356,14 +1357,16 @@ const paybackActualRows=hasPaybackTop3?paybackTop3.map((number,index)=>{
   return horse?{...horse,finish:index+1}:null;
 }):[];
 const hasMatchedPaybackTop3=paybackActualRows.length===3&&paybackActualRows.every(Boolean);
-const historyHtml = completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
-  ? saveRaceHistoryAndRender(activePredictionRows, actualRows, "horselist_full")
-  : hasMatchedPaybackTop3
-    ? saveRaceHistoryAndRender(activePredictionRows.map(h=>{
-        const actual=paybackActualRows.find(x=>Number(x.number)===Number(h.number));
-        return {...h,finish:actual?actual.finish:null};
-      }), paybackActualRows, "payback_trifecta")
-    : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
+const historyHtml = dryRun
+  ? renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"))
+  : completeFinishData && actualRows.length >= 2 && actualRows.some(h=>Number(h.finish)===1)
+    ? saveRaceHistoryAndRender(activePredictionRows, actualRows, "horselist_full")
+    : hasMatchedPaybackTop3
+      ? saveRaceHistoryAndRender(activePredictionRows.map(h=>{
+          const actual=paybackActualRows.find(x=>Number(x.number)===Number(h.number));
+          return {...h,finish:actual?actual.finish:null};
+        }), paybackActualRows, "payback_trifecta")
+      : renderRaceHistory(JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY) || "[]"));
 const hasMultiplePaybackRows=!!(currentPaybacks&&currentPaybacks.length>1);
 const comparison=actualRows.length>=2
   ? "<h3>⑥ 予想と実際の着順の照合</h3>"+
