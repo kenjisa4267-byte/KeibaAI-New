@@ -910,7 +910,20 @@ async function batchValidateCSVs(){
     document.getElementById("raceDate").value=oldDate;
     raceType=oldType;raceContext=oldContext;racePaybacks=oldPaybacks;
     showHorses();
-    if(resultPanel)resultPanel.innerHTML=oldResultHTML;
+    if(resultPanel){
+      resultPanel.innerHTML=oldResultHTML;
+      // Refresh the appended history section after batch validation saves records.
+      const oldHistoryHolder=Array.from(resultPanel.children).find(child=>
+        child.querySelector?.("h3")?.textContent.includes("過去レースの検証記録")
+      );
+      if(oldHistoryHolder)oldHistoryHolder.remove();
+      try{
+        const currentHistory=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
+        const holder=document.createElement("div");
+        holder.innerHTML=renderRaceHistory(currentHistory);
+        resultPanel.appendChild(holder);
+      }catch(historyError){}
+    }
     if(button)button.disabled=false;
     if(cancelButton)cancelButton.disabled=true;
     renderPredictionHistory();
@@ -1265,7 +1278,7 @@ function exportRaceHistory() {
     if (!history.length) { alert("保存する検証記録がありません。"); return; }
     const rows = [["データ種別","レース","保存日時","出走頭数","着順確定頭数","実際の3着以内頭数","距離","天候","馬場","レース名","AI1位的中","上位3頭の3着以内頭数","平均順位誤差","枠番","馬番","馬名","騎手名","負担重量","AI予想順位","実着順","順位差","評価点","全成績評価","競馬場成績評価","距離成績評価","騎手成績評価","実績データ項目数","実績出走回数","結果データ区分"]];
     history.forEach(x => {
-      rows.push(["レース集計",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"",x.winnerHit ? "的中" : "不的中",x.top3Hits,x.resultSource==="payback_trifecta"?"":x.rankError,"","","","","","","","","","","",x.resultSource==="payback_trifecta"?"3連単のみ":"全頭着順"]);
+      rows.push(["レース集計",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"",x.winnerHit ? "的中" : "不的中",x.top3Hits,x.resultSource==="payback_trifecta"?"":x.rankError,...Array(15).fill(""),x.resultSource==="payback_trifecta"?"3連単のみ":"全頭着順"]);
       (x.horseDetails || []).forEach(h => rows.push(["馬別",x.label,x.savedAt,x.count,x.finishedCount ?? x.count,x.actualTop3Count ?? Math.min(3, x.count || 3),x.distance||"",x.weather||"",x.track||"",x.raceName||"","","","",h.gate,h.number,h.name,h.jockeyName,h.carriedWeight,h.predictedRank,h.actualFinish,h.rankDifference,h.score,h.breakdown["全成績・能力"]?.score ?? "",h.breakdown["競馬場成績"]?.score ?? "",h.breakdown["距離成績"]?.score ?? "",h.breakdown["騎手評価"]?.score ?? "",h.dataCoverage,h.startsUsed,x.resultSource==="payback_trifecta"?"3連単のみ":"全頭着順"]));
     });
     const csv = String.fromCharCode(0xFEFF) + rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(",")).join(String.fromCharCode(13,10));
