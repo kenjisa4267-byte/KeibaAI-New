@@ -621,7 +621,7 @@ async function importAllNARCSVForVenueDate(){
       const combined=mergeRaceHorseRows(data.resultHorses,data.horses,matches,horseKey);
       return combined.length>=2;
     });
-    if(!available.length){alert("指定日の出走馬データが見つかりません。"+(conflictedRaceCount?"\nCSV内の値が食い違うため除外したレース："+conflictedRaceCount+"件":""));return;}
+    if(!available.length){alert("指定日の出走馬データが見つかりません。"+(conflictedRaceCount?"\nCSV内の値が食い違うため除外したレース："+conflictedRaceCount+"件":"")+(identityMismatchCount?"\n馬番・馬名不一致による除外："+identityMismatchCount+"件":""));return;}
     if(batchImportRunning){alert("一括処理は既に実行中です。");return;}
     const dryRun=/(?:[?&])dryrun=1(?:&|$)/.test(String(window.location?.search||""));
     if(!confirm(place+" "+date+" の "+available.length+"レースを順番に"+(dryRun?"試験計算します。登録馬・予想履歴・検証履歴は保存しません。":"予想し、端末に保存します。")+"よろしいですか？")){setStatus("一括処理を開始前にキャンセルしました。");return;}
@@ -705,10 +705,10 @@ async function importAllNARCSVForVenueDate(){
     const unprocessed=Math.max(0,available.length-saved-skipped);
     if(dryRun){
       setStatus((cancelled?"試験中止：":"試験完了：")+simulated+"レース計算、"+skipped+"レーススキップ"+(cancelled?"、未処理："+unprocessed+"レース":"")+"。端末データは変更していません。");
-      alert((cancelled?"一括予想の試験を中止しました。":"一括予想の試験が完了しました。")+"\n対象："+available.length+"レース\n計算成功："+simulated+"レース\nスキップ："+skipped+"レース"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\nCSV競合による除外："+conflictedRaceCount+"レース\n\n登録馬・予想履歴・検証履歴は保存していません。");
+      alert((cancelled?"一括予想の試験を中止しました。":"一括予想の試験が完了しました。")+"\n対象："+available.length+"レース\n計算成功："+simulated+"レース\nスキップ："+skipped+"レース"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\nCSV競合による除外："+conflictedRaceCount+"レース\n馬番・馬名不一致による除外："+identityMismatchCount+"レース\n\n登録馬・予想履歴・検証履歴は保存していません。");
     }else{
       setStatus((cancelled?"中止：":"完了：")+saved+"レース保存、"+skipped+"レーススキップ"+(cancelled?"、未処理："+unprocessed+"レース":""));
-      alert((cancelled?"一括処理を中止しました。":"一括処理が終了しました。")+"\n予想保存・更新："+saved+"レース\nスキップ："+skipped+"レース"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n新規・更新検証履歴："+newValidationCount+"レース"+(conflictedRaceCount?"\nCSVの値が食い違い除外："+conflictedRaceCount+"レース":"")+"\n\n結果CSVに確定着順がないレースは予想履歴のみ保存しています。");
+      alert((cancelled?"一括処理を中止しました。":"一括処理が終了しました。")+"\n予想保存・更新："+saved+"レース\nスキップ："+skipped+"レース"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n新規・更新検証履歴："+newValidationCount+"レース"+(conflictedRaceCount?"\nCSVの値が食い違い除外："+conflictedRaceCount+"レース":"")+(identityMismatchCount?"\n馬番・馬名不一致による除外："+identityMismatchCount+"レース":"")+"\n\n結果CSVに確定着順がないレースは予想履歴のみ保存しています。");
     }
 
   }catch(error){
