@@ -36,3 +36,14 @@ test("prediction CSV does not read obsolete factor labels", () => {
   assert.doesNotMatch(exporter, /h\.breakdown\["全成績"\]/);
   assert.doesNotMatch(exporter, /h\.breakdown\["騎手成績"\]/);
 });
+
+
+test("validation CSV summary rows align the final result-source column with all 29 headers", () => {
+  const start = html.indexOf("function exportRaceHistory()");
+  const end = html.indexOf("\\nfunction getCurrentRacePaybacks()", start);
+  assert.ok(start >= 0 && end > start, "validation exporter must exist");
+  const exporter = html.slice(start, end);
+  assert.match(exporter, /結果データ区分/);
+  assert.match(exporter, /\\.\\.\\.Array\\(15\\)\\.fill\\("\\?"?\\)/);
+  assert.match(exporter, /x\\.resultSource===\\"payback_trifecta\\"\?"3連単のみ":"全頭着順"/);
+});
