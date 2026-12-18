@@ -39,9 +39,10 @@ test("prediction CSV does not read obsolete factor labels", () => {
 
 
 
+
 test("validation CSV summary rows align the final result-source column with all 29 headers", () => {
   const start = html.indexOf("function exportRaceHistory()");
-  const end = html.indexOf("\\nfunction getCurrentRacePaybacks()", start);
+  const end = html.indexOf("function getCurrentRacePaybacks()", start);
   assert.ok(start >= 0 && end > start, "validation exporter must exist");
   const exporter = html.slice(start, end);
   assert.ok(exporter.includes("結果データ区分"), "header includes result-source column");
