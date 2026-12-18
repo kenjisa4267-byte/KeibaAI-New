@@ -323,6 +323,26 @@ function mergeRaceHorseRows(resultRows, baseRows, matchesRace, getHorseKey){
   });
   return merged;
 }
+function hasRaceHorseIdentityMismatch(resultRows, baseRows, matchesRace, getHorseKey, getHorseName){
+  const normalize=value=>String(value??"").normalize("NFKC").replace(/[\\s\\u3000]/g,"").trim();
+  const starters=new Map();
+  (baseRows||[]).filter(matchesRace).forEach(row=>{
+    const key=String(getHorseKey(row)||"").trim();
+    const name=normalize(getHorseName(row));
+    if(key&&name)starters.set(key,name);
+  });
+  const seenResults=new Map();
+  for(const row of (resultRows||[]).filter(matchesRace)){
+    const key=String(getHorseKey(row)||"").trim();
+    if(!key)continue;
+    const name=normalize(getHorseName(row));
+    if(!name)return true;
+    if(seenResults.has(key)&&seenResults.get(key)!==name)return true;
+    seenResults.set(key,name);
+    if(starters.has(key)&&starters.get(key)!==name)return true;
+  }
+  return false;
+}
 function getAmbiguousRaceDates(matchingRaces, dateInput, getDate){
   if(dateInput) return [];
   return [...new Set((matchingRaces||[]).map(getDate).filter(Boolean))].sort();
@@ -583,19 +603,22 @@ async function importAllNARCSVForVenueDate(){
     if(!races.length){alert("指定した競馬場・開催日のレースがCSVにありません。");return;}
     if(races.length>20){alert("対象が"+races.length+"レースあります。一括処理は安全のため最大20レースです。開催日・競馬場を確認してください。");return;}
     const conflictedRaceCount=races.filter(item=>conflictRaceKeys.has([clean(place),date,item.race].join("|"))).length;
+    let identityMismatchCount=0;
     const available=races.filter(item=>{
       if(conflictRaceKeys.has([clean(place),date,item.race].join("|")))return false;
 
       const matches=row=>clean(field(row,"競馬場",1))===clean(place)&&
         digits(field(row,"競走年月日",2))===date&&digits(field(row,"レース番号",3))===item.race;
+      const horseKey=h=>digits(field(h,"馬番",6))||clean(field(h,"馬名",7));
+      // 同じ馬番に別の馬名が付いた結果は、誤照合防止のためレースごと除外する。
+      if(hasRaceHorseIdentityMismatch(
+        data.resultHorses,data.horses,matches,horseKey,h=>field(h,"馬名",7)
+      )){
+        identityMismatchCount++;
+        return false;
+      }
       // 出走馬CSVと結果CSVが部分的に分かれていても、統合後に2頭以上なら対象にする。
-      // それぞれ単独の件数だけで判定すると、両CSVに1頭ずつあるレースを誤って除外する。
-      const combined=mergeRaceHorseRows(
-        data.resultHorses,
-        data.horses,
-        matches,
-        h=>digits(field(h,"馬番",6))||clean(field(h,"馬名",7))
-      );
+      const combined=mergeRaceHorseRows(data.resultHorses,data.horses,matches,horseKey);
       return combined.length>=2;
     });
     if(!available.length){alert("指定日の出走馬データが見つかりません。"+(conflictedRaceCount?"\nCSV内の値が食い違うため除外したレース："+conflictedRaceCount+"件":""));return;}
