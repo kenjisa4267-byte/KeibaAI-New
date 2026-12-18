@@ -234,6 +234,10 @@ assert.equal(records[1]["着順"], "2");
   const backupEnd = html.indexOf("function importAppBackup(){", backupStart);
   assert.ok(backupStart >= 0 && backupEnd > backupStart, "backup validator exists");
   const backupContext = {};
+  const sortBackupStart = html.indexOf("function sortBackupHistory(");
+  const sortBackupEnd = html.indexOf("function mergeBackupHistory(", sortBackupStart);
+  assert.ok(sortBackupStart >= 0 && sortBackupEnd > sortBackupStart, "backup history sorting helper exists");
+  vm.runInNewContext(html.slice(sortBackupStart, sortBackupEnd), backupContext);
   vm.runInNewContext(html.slice(backupStart, backupEnd), backupContext);
   const validBackup = {
     format:"KEIBA_AI_BACKUP", version:1,
