@@ -38,12 +38,13 @@ test("prediction CSV does not read obsolete factor labels", () => {
 });
 
 
+
 test("validation CSV summary rows align the final result-source column with all 29 headers", () => {
   const start = html.indexOf("function exportRaceHistory()");
   const end = html.indexOf("\\nfunction getCurrentRacePaybacks()", start);
   assert.ok(start >= 0 && end > start, "validation exporter must exist");
   const exporter = html.slice(start, end);
-  assert.match(exporter, /結果データ区分/);
-  assert.match(exporter, /\\.\\.\\.Array\\(15\\)\\.fill\\("\\?"?\\)/);
-  assert.match(exporter, /x\\.resultSource===\\"payback_trifecta\\"\?"3連単のみ":"全頭着順"/);
+  assert.ok(exporter.includes("結果データ区分"), "header includes result-source column");
+  assert.ok(exporter.includes('...Array(15).fill("")'), "summary row reserves all 15 horse-detail columns");
+  assert.ok(exporter.includes('x.resultSource==="payback_trifecta"?"3連単のみ":"全頭着順"'), "result-source value follows the 15 blank cells");
 });
