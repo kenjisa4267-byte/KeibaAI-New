@@ -92,7 +92,7 @@ assert.equal(records[1]["着順"], "2");
     sameRace,
     horseKey
   );
-  assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2","3"]);
+  assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2"], "result-only horses must not be added to the starter population");
 
   const dateHelperStart = html.indexOf("function getAmbiguousRaceDates(");
   const dateHelperEnd = html.indexOf("async function importNARCSV()", dateHelperStart);
