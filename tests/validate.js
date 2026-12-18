@@ -108,6 +108,11 @@ assert.equal(records[1]["着順"], "2");
     todayRace,identityKey,identityName
   ), false, "matching horse number and name are accepted");
   assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"today",number:"1",name:"ﾏﾘﾝ  ｽﾀｰ"}],
+    [{race:"today",number:"1",name:"マリンスター"}],
+    todayRace,identityKey,identityName
+  ), false, "NFKC and whitespace normalization preserve equivalent horse names");
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
     [{race:"today",number:"1",name:"別の馬"}],
     [{race:"today",number:"1",name:"馬A"},{race:"today",number:"2",name:"馬B"}],
     todayRace,identityKey,identityName
