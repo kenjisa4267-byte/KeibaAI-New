@@ -917,12 +917,14 @@ async function batchValidateCSVs(){
         child.querySelector?.("h3")?.textContent.includes("過去レースの検証記録")
       );
       if(oldHistoryHolder)oldHistoryHolder.remove();
-      try{
-        const currentHistory=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
-        const holder=document.createElement("div");
-        holder.innerHTML=renderRaceHistory(currentHistory);
-        resultPanel.appendChild(holder);
-      }catch(historyError){}
+      if(typeof document.createElement==="function"){
+        try{
+          const currentHistory=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
+          const holder=document.createElement("div");
+          holder.innerHTML=renderRaceHistory(currentHistory);
+          resultPanel.appendChild(holder);
+        }catch(historyError){}
+      }
     }
     if(button)button.disabled=false;
     if(cancelButton)cancelButton.disabled=true;
