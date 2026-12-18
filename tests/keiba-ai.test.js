@@ -18,6 +18,19 @@ testRunner("model uses the requested six weights summing to 100 percent", () => 
   assert.equal(Object.values(ai.weights).reduce((a, b) => a + b, 0), 1);
 });
 
+testRunner("NAR best-time parser converts minute-second strings and rejects result-time formats", () => {
+  assert.equal(ai.parseBestTime("1:28.0"), 88);
+  assert.equal(ai.parseBestTime("良1:28.3"), 88.3);
+  assert.equal(ai.parseBestTime("稍2:03.5"), 123.5);
+  assert.equal(ai.parseBestTime("重1:28.1"), 88.1);
+  assert.equal(ai.parseBestTime("不良1:28.2"), 88.2);
+  assert.equal(ai.parseBestTime("0:59.9"), 59.9);
+  assert.equal(ai.parseBestTime("12:00.0"), 720);
+  assert.equal(ai.parseBestTime(""), null);
+  assert.equal(ai.parseBestTime("2397"), null);
+  assert.equal(ai.parseBestTime("1:60.0"), null);
+  assert.equal(ai.parseBestTime("1:28.0秒"), null);
+});
 testRunner("popularity rank is converted by field size and invalid ranks are neutral", () => {
   assert.equal(ai.popularityScore(1, 10), 10);
   assert.equal(ai.popularityScore(10, 10), 1);
@@ -39,6 +52,39 @@ testRunner("popularity at ten percent has a maximum full-range contribution of 0
   const neutral = neutralRows.find(x => x.name === "Horse 0");
   assert.ok(Math.abs(favorite.score - neutral.score) <= 0.45);
   assert.ok(Math.abs(favorite.score - outsider.score) <= 0.90);
+});
+testRunner("NAR CSV course factor stays neutral instead of duplicating venue and distance records", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes("const courseRecord={score:5.5,known:false};"));
+  assert.ok(html.includes("course:courseRecord.score"));
+  assert.ok(!html.includes("const courseRecord=weightedRecord(venue,distance);"));
+});
+testRunner("course factor uses explicit manual/course data when provided, otherwise neutral fallback", () => {
+  const rows = ai.predict([
+    { name: "CSV馬A", ability: 6, course: 5.5, jockey: 6,
+      performance: { venue: ai.parseRecord("4-2-1-3"), distance: ai.parseRecord("3-1-1-2") } },
+    { name: "手入力馬B", ability: 6, course: 8, jockey: 6 }
+  ]);
+  const csvHorse = rows.find(x => x.name === "CSV馬A");
+  const manualHorse = rows.find(x => x.name === "手入力馬B");
+  assert.equal(csvHorse.breakdown["距離・コース適性"].score, 5.5);
+  assert.equal(csvHorse.breakdown["距離・コース適性"].available, false);
+  assert.equal(manualHorse.breakdown["距離・コース適性"].score, 8);
+});
+testRunner("NAR left/right records and best-time evidence are retained without changing score weights", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes('const leftTurn=recordScore(field(h,"ダート左成績",26));'));
+  assert.ok(html.includes('const rightTurn=recordScore(field(h,"ダート右成績",27));'));
+  assert.ok(html.includes('const bestTime=String(field(h,"最高タイム",30)||"").trim();'));
+  assert.ok(html.includes('const goodTrackBestTime=String(field(h,"最高タイム良馬場",31)||"").trim();'));
+  assert.ok(html.includes("leftTurn:leftTurn.stats"));
+  assert.ok(html.includes("rightTurn:rightTurn.stats"));
+  assert.ok(html.includes("bestTime,"));
+  assert.ok(html.includes("goodTrackBestTime"));
+  assert.deepEqual({ ...ai.weights }, {
+    overall: 0.25, venue: 0.05, distance: 0.20,
+    jockey: 0.25, course: 0.15, popularity: 0.10
+  });
 });
 testRunner("course aptitude and popularity appear in the explanation breakdown", () => {
   const rows = ai.predict([
@@ -101,4 +147,27 @@ testRunner("top-three coverage uses the actual number of starters in short field
     { count: 3, top3Hits: 2, winnerHit: false, rankError: 1 }
   ]);
   assert.ok(rendered.includes("80.0%"), "four covered horses out of five eligible top-three slots equals 80 percent");
+});
+
+
+testRunner("trifecta-only results are saved as partial validation without contaminating full-field rank error", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes('saveRaceHistoryAndRender(activePredictionRows, actualRows, "horselist_full")'));
+  assert.ok(html.includes('}), paybackActualRows, "payback_trifecta")'));
+  assert.ok(html.includes('new Set(paybackTop3).size===3'));
+  assert.ok(html.includes('x.resultSource==="payback_trifecta"?"3連単のみ":"全頭"'));
+  assert.ok(html.includes('x.resultSource==="payback_trifecta"?"—":Number(x.rankError).toFixed(2)'));
+  assert.ok(html.includes('x.resultSource==="payback_trifecta"?"":x.rankError'));
+  const start = html.indexOf("function renderRaceHistory(history)");
+  const end = html.indexOf("function exportRaceHistory()", start);
+  assert.ok(start >= 0 && end > start);
+  const context = { escapeHTML: value => String(value) };
+  vm.runInNewContext(html.slice(start, end), context);
+  const rendered = context.renderRaceHistory([
+    { label:"全頭結果", count:10, finishedCount:10, actualTop3Count:3, top3Hits:1, winnerHit:false, rankError:2.5, resultSource:"horselist_full" },
+    { label:"払戻3連単", count:10, finishedCount:3, actualTop3Count:3, top3Hits:2, winnerHit:true, rankError:1.0, resultSource:"payback_trifecta" }
+  ]);
+  assert.ok(rendered.includes("全頭着順確定レースの平均順位誤差：2.50順位"));
+  assert.ok(rendered.includes("3連単のみ"));
+  assert.ok(rendered.includes("全頭"));
 });
