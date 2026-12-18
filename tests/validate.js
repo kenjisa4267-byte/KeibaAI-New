@@ -94,6 +94,36 @@ assert.equal(records[1]["着順"], "2");
   );
   assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2"], "result-only horses must not be added to the starter population");
 
+  const identityStart = html.indexOf("function hasRaceHorseIdentityMismatch(");
+  const identityEnd = html.indexOf("function getAmbiguousRaceDates(", identityStart);
+  assert.ok(identityStart >= 0 && identityEnd > identityStart, "horse identity mismatch helper exists");
+  const identityContext = {};
+  vm.runInNewContext(html.slice(identityStart, identityEnd), identityContext);
+  const identityKey = x => x.number;
+  const identityName = x => x.name;
+  const todayRace = x => x.race === "today";
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"today",number:"1",name:"馬A"}],
+    [{race:"today",number:"1",name:"馬A"},{race:"today",number:"2",name:"馬B"}],
+    todayRace,identityKey,identityName
+  ), false, "matching horse number and name are accepted");
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"today",number:"1",name:"別の馬"}],
+    [{race:"today",number:"1",name:"馬A"},{race:"today",number:"2",name:"馬B"}],
+    todayRace,identityKey,identityName
+  ), true, "same horse number with a different name is rejected");
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"today",number:"1",name:"馬A"},{race:"today",number:"1",name:"別の馬"}],
+    [{race:"today",number:"1",name:"馬A"}],
+    todayRace,identityKey,identityName
+  ), true, "conflicting duplicate result identities are rejected");
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"other",number:"1",name:"別の馬"}],
+    [{race:"today",number:"1",name:"馬A"}],
+    todayRace,identityKey,identityName
+  ), false, "results from another race do not block prediction");
+  assert.ok(html.includes("馬番・馬名不一致による除外"), "batch summary reports identity mismatch exclusions");
+
   const dateHelperStart = html.indexOf("function getAmbiguousRaceDates(");
   const dateHelperEnd = html.indexOf("async function importNARCSV()", dateHelperStart);
   assert.ok(dateHelperStart >= 0 && dateHelperEnd > dateHelperStart, "ambiguous race-date guard exists");
