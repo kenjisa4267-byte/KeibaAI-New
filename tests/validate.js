@@ -7,7 +7,8 @@ const csvContext = { window: {}, TextDecoder };
 vm.runInNewContext(csvSource, csvContext);
 const api = csvContext.window.KeibaCSV;
 
-assert.equal(api.version, "1.5");
+assert.equal(api.version, "1.7");
+assert.equal(typeof api.getConflictedRaceKeys, "function");
 assert.equal(api.classify("202611_horselist.csv"), "horselist");
 assert.equal(api.classify("202611_horselist_result.csv"), "result");
 assert.equal(api.classify("202611_result-horselist.csv"), "result");
