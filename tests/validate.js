@@ -336,6 +336,10 @@ assert.equal(api.mergeRecords([
   const oversizedBackup = {...validBackup,predictions:Array.from({length:101},(_,i)=>({...validBackup.predictions[0],key:"k"+i}))};
   assert.equal(backupContext.normalizeBackupPayload(oversizedBackup).predictions.length, 100, "restored history is capped at 100 records");
 
+  assert.ok(html.includes("function invalidatePredictionResult("), "stale prediction output invalidation helper exists");
+  assert.ok(html.includes("horses.splice(index,1);\n  invalidatePredictionResult();"), "removing a horse invalidates the displayed prediction");
+  assert.ok(html.includes("horses.push(h);\ninvalidatePredictionResult();"), "adding a horse invalidates the displayed prediction");
+  assert.ok(html.includes("racePaybacks=[];raceContext=null;invalidatePredictionResult();saveDraft();"), "editing race details invalidates the displayed prediction");
   assert.ok(html.includes('id="resultFile"'), "optional separate result CSV input exists");
   assert.ok(html.includes("const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles]"), "all selected CSV files are included in import");
   assert.ok(html.includes("horselistまたはhorselist_result"));
