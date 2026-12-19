@@ -337,7 +337,7 @@ assert.equal(api.mergeRecords([
   assert.equal(backupContext.normalizeBackupPayload(oversizedBackup).predictions.length, 100, "restored history is capped at 100 records");
 
   assert.ok(html.includes("function invalidatePredictionResult("), "stale prediction output invalidation helper exists");
-  assert.ok(html.includes('.history-table th:nth-child(3),.history-table td:nth-child(3){width:30%;overflow-wrap:anywhere}'), "saved prediction history reserves readable width for first-place horse names");
+  assert.ok(html.includes('.history-table th:nth-child(3),.history-table td:nth-child(3){width:36%;white-space:nowrap}'), "saved prediction history keeps first-place horse names on one line with wider column");
   assert.ok(html.includes("horses.splice(index,1);\n  invalidatePredictionResult();"), "removing a horse invalidates the displayed prediction");
   assert.ok(html.includes("horses.push(h);\ninvalidatePredictionResult();"), "adding a horse invalidates the displayed prediction");
   assert.ok(html.includes("racePaybacks=[];raceContext=null;invalidatePredictionResult();saveDraft();"), "editing race details invalidates the displayed prediction");
