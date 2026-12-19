@@ -22,6 +22,20 @@ assert.deepEqual(Array.from(parsed[1]), ["馬A", "騎手,一", "1行目\n2行目
 const records = api.toRecords("馬名,着順\n馬A,1\n馬B,2");
 assert.equal(records.length, 2);
 assert.equal(records[1]["着順"], "2");
+assert.throws(() => api.parseCSV('"馬A"x,1'), /閉じ引用符の後/);
+assert.throws(() => api.parseCSV('馬A,"未完了'), /引用符が閉じられていません/);
+const csvConflicts = [];
+const conflictRows = api.mergeRecords([
+  {"競馬場":"門別","競走年月日":"20261111","レース番号":"1","馬番":"1","馬名":"馬A","騎手名":"騎手A"},
+  {"競馬場":"門別","競走年月日":"20261111","レース番号":"1","馬番":"1","馬名":"馬A","騎手名":"騎手B"}
+], "horselist", csvConflicts);
+assert.equal(conflictRows.length, 1, "conflicting duplicate starter rows must not create duplicate horses");
+assert.equal(csvConflicts.length, 1, "conflicting nonblank source values must be reported");
+assert.deepEqual(Array.from(api.getConflictedRaceKeys(csvConflicts)), ["門別|20261111|1"]);
+assert.equal(api.mergeRecords([
+  {"競馬場":"門別","競走年月日":"","レース番号":"1","馬番":"1","馬名":"馬A"}
+], "horselist", []).length, 0, "rows missing race identity must not be merged under partial keys");
+
 
 (async () => {
   const makeFile = (name, content) => ({
