@@ -986,6 +986,7 @@ if([h.ability,h.course,h.jockey].some(v=>!Number.isFinite(v)||v<1||v>10)|| (h.po
 alert("評価は1から10で入力してください");return;
 }
 horses.push(h);
+invalidatePredictionResult();
 saveDraft();
 document.getElementById("horse").value="";
 document.getElementById("popularityRank").value="";
@@ -1045,17 +1046,23 @@ function restorePredictionResultSnapshot(){
     const result=document.getElementById("result");if(!result)return false;result.innerHTML=saved.html;return true;
   }catch(error){return false;}
 }
+function invalidatePredictionResult(message="出走馬またはレース情報が変更されました。内容を確認して、もう一度AI予想順位を計算してください。"){
+  try{localStorage.removeItem(KEIBA_RESULT_SNAPSHOT_KEY);}catch(error){}
+  const result=document.getElementById("result");
+  if(result)result.textContent=message;
+}
 function removeHorse(index){
   if(!Number.isInteger(index)||index<0||index>=horses.length)return;
   horses.splice(index,1);
+  invalidatePredictionResult();
   showHorses();
 }
 function clearHorses(){
   if(!horses.length)return;
   if(!confirm("登録した馬を全て削除します。よろしいですか？"))return;
   horses=[];
+  invalidatePredictionResult("出走馬を登録してください。");
   showHorses();
-  document.getElementById("result").textContent="出走馬を登録してください。";
 }
 function showHorses(){
   const list=document.getElementById("list");
@@ -1496,7 +1503,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const predictionResultRestored=restorePredictionResultSnapshot();
   ["place","race","raceDate"].forEach(id=>{
     const field=document.getElementById(id);
-    if(field)field.addEventListener("input",()=>{racePaybacks=[];raceContext=null;saveDraft();});
+    if(field)field.addEventListener("input",()=>{racePaybacks=[];raceContext=null;invalidatePredictionResult();saveDraft();});
   });
   const result = document.getElementById("result");
   if (!result) return;
