@@ -249,9 +249,9 @@ assert.equal(api.mergeRecords([
     1,
     "prediction weights must sum to 100%"
   );
-  assert.deepEqual(
-    engine.weights,
-    { overall:0.25, venue:0.05, distance:0.20, jockey:0.25, course:0.15, popularity:0.10 },
+  assert.equal(
+    JSON.stringify(engine.weights),
+    JSON.stringify({ overall:0.25, venue:0.05, distance:0.20, jockey:0.25, course:0.15, popularity:0.10 }),
     "the established prediction allocation must remain unchanged"
   );
   assert.equal(engine.popularityScore(1, 10), 10);
