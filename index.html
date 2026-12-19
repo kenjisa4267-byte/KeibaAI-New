@@ -107,6 +107,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <div class="card">
 <h2>⑥ データのバックアップ</h2>
 <p class="small">登録中のレース・馬、予想履歴、検証履歴を1つのファイルに保存できます。機種変更やSafariのデータ消去に備えて保存してください。</p>
+<p class="small">重要：ChatGPT内のブラウザとSafariは保存領域が別々です。別のブラウザで使う場合は、この画面でバックアップを作成し、移動先のブラウザで復元してください。予想・登録馬・検証記録は自動では共有されません。</p>
 <button type="button" onclick="exportAppBackup()">アプリデータをバックアップ</button>
 <label>バックアップファイルから復元</label>
 <input type="file" id="backupFile" accept=".json,application/json">
