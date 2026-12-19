@@ -35,7 +35,8 @@ async function readFile(file){
  const buf=await file.arrayBuffer();let text;
  try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf);}
  catch(e){text=new TextDecoder("shift_jis").decode(buf);}
- return {name:file.name,records:toRecords(text)};
+ const rows=parseCSV(text);
+ return {name:file.name,headers:rows[0]||[],records:toRecords(text)};
 }
 function classify(filename){
  const name=String(filename||"").toLowerCase().replace(/\\/g,"/").split("/").pop();
@@ -58,18 +59,37 @@ function rowKey(row,type){
  if(!horse)return "";
  return [venue,date,race,horse].join("|");
 }
-function mergeRecords(records,type){
+function mergeRecords(records,type,conflicts){
  const map=new Map();
  for(const row of records){
   const key=rowKey(row,type);
-  if(!key.split("|").some(Boolean))continue;
+  if(!key)continue;
   if(!map.has(key)){map.set(key,{...row});continue;}
   const prior=map.get(key);
   for(const [name,value] of Object.entries(row)){
-   if(value!==null&&value!==undefined&&String(value).trim()!=="")prior[name]=value;
+   if(value===null||value===undefined||String(value).trim()==="")continue;
+   const incoming=String(value).trim();
+   const existing=String(prior[name]??"").trim();
+   if(existing&&existing!==incoming){
+    if(conflicts)conflicts.push({type,key,field:name,values:[existing,incoming]});
+    continue;
+   }
+   if(!existing)prior[name]=value;
   }
  }
  return Array.from(map.values());
+}
+function getConflictedRaceKeys(conflicts){
+ const keys=new Set();
+ for(const conflict of Array.from(conflicts||[])){
+  const parts=String(conflict?.key||"").split("|");
+  if(parts.length<3)continue;
+  const venue=normalized(parts[0]);
+  const date=normalized(parts[1]).replace(/\.0+$/,"").replace(/\D/g,"");
+  const race=normalized(parts[2]).replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
+  if(venue&&date&&race)keys.add([venue,date,race].join("|"));
+ }
+ return keys;
 }
 function deduplicatePaybacks(records){
  const seen=new Set(),out=[];
@@ -82,21 +102,22 @@ function deduplicatePaybacks(records){
  return out;
 }
 async function importFiles(files){
- const out={horses:[],resultHorses:[],races:[],paybacks:[],counts:{}};
+ const out={horses:[],resultHorses:[],races:[],paybacks:[],counts:{},schemas:[],conflicts:[]};
  const buckets={horselist:out.horses,result:out.resultHorses,racelist:out.races,payback:out.paybacks};
  for(const file of Array.from(files||[])){
   const data=await readFile(file),type=classify(data.name);
   if(type!=="unknown"){
+   out.schemas.push({name:data.name,type,headers:data.headers});
    buckets[type].push(...data.records);
    out.counts[type]=(out.counts[type]||0)+data.records.length;
   }
  }
- out.horses=mergeRecords(out.horses,"horselist");
- out.resultHorses=mergeRecords(out.resultHorses,"result");
- out.races=mergeRecords(out.races,"racelist");
+ out.horses=mergeRecords(out.horses,"horselist",out.conflicts);
+ out.resultHorses=mergeRecords(out.resultHorses,"result",out.conflicts);
+ out.races=mergeRecords(out.races,"racelist",out.conflicts);
  // 同一レースに複数の払戻行（同着等）があるため、レース単位では統合せず完全一致行だけを除く。
  out.paybacks=deduplicatePaybacks(out.paybacks);
  return out;
 }
-window.KeibaCSV={version:"1.5",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords};
+window.KeibaCSV={version:"1.7",parseCSV,toRecords,readFile,classify,importFiles,mergeRecords,getConflictedRaceKeys};
 })();

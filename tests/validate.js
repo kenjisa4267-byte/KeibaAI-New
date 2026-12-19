@@ -7,7 +7,8 @@ const csvContext = { window: {}, TextDecoder };
 vm.runInNewContext(csvSource, csvContext);
 const api = csvContext.window.KeibaCSV;
 
-assert.equal(api.version, "1.5");
+assert.equal(api.version, "1.7");
+assert.equal(typeof api.getConflictedRaceKeys, "function");
 assert.equal(api.classify("202611_horselist.csv"), "horselist");
 assert.equal(api.classify("202611_horselist_result.csv"), "result");
 assert.equal(api.classify("202611_result-horselist.csv"), "result");
@@ -21,6 +22,20 @@ assert.deepEqual(Array.from(parsed[1]), ["馬A", "騎手,一", "1行目\n2行目
 const records = api.toRecords("馬名,着順\n馬A,1\n馬B,2");
 assert.equal(records.length, 2);
 assert.equal(records[1]["着順"], "2");
+assert.throws(() => api.parseCSV('"馬A"x,1'), /閉じ引用符の後/);
+assert.throws(() => api.parseCSV('馬A,"未完了'), /引用符が閉じられていません/);
+const csvConflicts = [];
+const conflictRows = api.mergeRecords([
+  {"競馬場":"門別","競走年月日":"20261111","レース番号":"1","馬番":"1","馬名":"馬A","騎手名":"騎手A"},
+  {"競馬場":"門別","競走年月日":"20261111","レース番号":"1","馬番":"1","馬名":"馬A","騎手名":"騎手B"}
+], "horselist", csvConflicts);
+assert.equal(conflictRows.length, 1, "conflicting duplicate starter rows must not create duplicate horses");
+assert.equal(csvConflicts.length, 1, "conflicting nonblank source values must be reported");
+assert.deepEqual(Array.from(api.getConflictedRaceKeys(csvConflicts)), ["門別|20261111|1"]);
+assert.equal(api.mergeRecords([
+  {"競馬場":"門別","競走年月日":"","レース番号":"1","馬番":"1","馬名":"馬A"}
+], "horselist", []).length, 0, "rows missing race identity must not be merged under partial keys");
+
 
 (async () => {
   const makeFile = (name, content) => ({
@@ -91,7 +106,42 @@ assert.equal(records[1]["着順"], "2");
     sameRace,
     horseKey
   );
-  assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2","3"]);
+  assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2"], "result-only horses must not be added to the starter population");
+
+  const identityStart = html.indexOf("function hasRaceHorseIdentityMismatch(");
+  const identityEnd = html.indexOf("function getAmbiguousRaceDates(", identityStart);
+  assert.ok(identityStart >= 0 && identityEnd > identityStart, "horse identity mismatch helper exists");
+  const identityContext = {};
+  vm.runInNewContext(html.slice(identityStart, identityEnd), identityContext);
+  const identityKey = x => x.number;
+  const identityName = x => x.name;
+  const todayRace = x => x.race === "today";
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"today",number:"1",name:"馬A"}],
+    [{race:"today",number:"1",name:"馬A"},{race:"today",number:"2",name:"馬B"}],
+    todayRace,identityKey,identityName
+  ), false, "matching horse number and name are accepted");
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"today",number:"1",name:"ﾏﾘﾝ  ｽﾀｰ"}],
+    [{race:"today",number:"1",name:"マリンスター"}],
+    todayRace,identityKey,identityName
+  ), false, "NFKC and whitespace normalization preserve equivalent horse names");
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"today",number:"1",name:"別の馬"}],
+    [{race:"today",number:"1",name:"馬A"},{race:"today",number:"2",name:"馬B"}],
+    todayRace,identityKey,identityName
+  ), true, "same horse number with a different name is rejected");
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"today",number:"1",name:"馬A"},{race:"today",number:"1",name:"別の馬"}],
+    [{race:"today",number:"1",name:"馬A"}],
+    todayRace,identityKey,identityName
+  ), true, "conflicting duplicate result identities are rejected");
+  assert.equal(identityContext.hasRaceHorseIdentityMismatch(
+    [{race:"other",number:"1",name:"別の馬"}],
+    [{race:"today",number:"1",name:"馬A"}],
+    todayRace,identityKey,identityName
+  ), false, "results from another race do not block prediction");
+  assert.ok(html.includes("馬番・馬名不一致による除外"), "batch summary reports identity mismatch exclusions");
 
   const dateHelperStart = html.indexOf("function getAmbiguousRaceDates(");
   const dateHelperEnd = html.indexOf("async function importNARCSV()", dateHelperStart);
@@ -233,6 +283,10 @@ assert.equal(records[1]["着順"], "2");
   const backupEnd = html.indexOf("function importAppBackup(){", backupStart);
   assert.ok(backupStart >= 0 && backupEnd > backupStart, "backup validator exists");
   const backupContext = {};
+  const sortBackupStart = html.indexOf("function sortBackupHistory(");
+  const sortBackupEnd = html.indexOf("function mergeBackupHistory(", sortBackupStart);
+  assert.ok(sortBackupStart >= 0 && sortBackupEnd > sortBackupStart, "backup history sorting helper exists");
+  vm.runInNewContext(html.slice(sortBackupStart, sortBackupEnd), backupContext);
   vm.runInNewContext(html.slice(backupStart, backupEnd), backupContext);
   const validBackup = {
     format:"KEIBA_AI_BACKUP", version:1,
