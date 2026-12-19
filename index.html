@@ -1029,6 +1029,22 @@ function restoreDraft(){
     showHorses();
   }catch(error){}
 }
+const KEIBA_RESULT_SNAPSHOT_KEY = "keibaAI.resultSnapshot.v1";
+function getResultFingerprint(){
+  return JSON.stringify({raceType,place:document.getElementById("place")?.value||"",race:document.getElementById("race")?.value||"",raceDate:document.getElementById("raceDate")?.value||"",raceContext,
+    horses:horses.map(h=>({name:h.name,number:h.number??"",gate:h.gate??"",ability:h.ability,course:h.course,jockey:h.jockey,popularityRank:h.popularityRank??null,pace:h.pace??""}))});
+}
+function savePredictionResultSnapshot(){
+  try{const result=document.getElementById("result");if(!result||!result.innerHTML||result.innerHTML.length>1000000)return false;
+    localStorage.setItem(KEIBA_RESULT_SNAPSHOT_KEY,JSON.stringify({version:1,fingerprint:getResultFingerprint(),html:result.innerHTML,savedAt:new Date().toISOString()}));return true;
+  }catch(error){return false;}
+}
+function restorePredictionResultSnapshot(){
+  try{const raw=localStorage.getItem(KEIBA_RESULT_SNAPSHOT_KEY);if(!raw)return false;const saved=JSON.parse(raw);
+    if(!saved||saved.version!==1||typeof saved.html!=="string"||saved.html.length>1000000||saved.fingerprint!==getResultFingerprint())return false;
+    const result=document.getElementById("result");if(!result)return false;result.innerHTML=saved.html;return true;
+  }catch(error){return false;}
+}
 function removeHorse(index){
   if(!Number.isInteger(index)||index<0||index>=horses.length)return;
   horses.splice(index,1);
@@ -1466,6 +1482,7 @@ activePredictionRows.map(h=>{const detail=Object.entries(h.breakdown||{}).map(([
 "<p>評価に使用した実績データ："+activePredictionRows.filter(h=>h.dataCoverage>0).length+"頭／"+activePredictionRows.length+"頭</p>"+
 "<p class='small'>穴馬判定は当日オッズ・人気データを取り込んでから対応します。現時点では最低評価馬を穴馬とは判定しません。</p>"+
 comparison+historyHtml+buildPairReturnSummary(activePredictionRows);
+if(!dryRun)savePredictionResultSnapshot();
 return snapshotSaved;
 }
 </script>
@@ -1476,13 +1493,14 @@ return snapshotSaved;
 document.addEventListener("DOMContentLoaded", function () {
   restoreDraft();
   renderPredictionHistory();
+  const predictionResultRestored=restorePredictionResultSnapshot();
   ["place","race","raceDate"].forEach(id=>{
     const field=document.getElementById(id);
     if(field)field.addEventListener("input",()=>{racePaybacks=[];raceContext=null;saveDraft();});
   });
   const result = document.getElementById("result");
   if (!result) return;
-  try {
+  if(!predictionResultRestored)try {
     const history = JSON.parse(localStorage.getItem("keibaAI.raceHistory.v1") || "[]");
     const historyHtml = typeof renderRaceHistory === "function"
       ? renderRaceHistory(history)
