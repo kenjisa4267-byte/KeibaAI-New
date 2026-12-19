@@ -336,6 +336,70 @@ assert.equal(api.mergeRecords([
   const oversizedBackup = {...validBackup,predictions:Array.from({length:101},(_,i)=>({...validBackup.predictions[0],key:"k"+i}))};
   assert.equal(backupContext.normalizeBackupPayload(oversizedBackup).predictions.length, 100, "restored history is capped at 100 records");
 
+  // Exercise the actual restore handler with isolated browser/storage mocks.
+  const restoreStart = html.indexOf("function importAppBackup(){");
+  const restoreEnd = html.indexOf("const KEIBA_PREDICTION_KEY", restoreStart);
+  assert.ok(restoreStart >= 0 && restoreEnd > restoreStart, "backup restore handler exists");
+  const storage = new Map([
+    ["keibaAI.predictionHistory.v1", JSON.stringify([
+      {...validBackup.predictions[0],label:"既存の新しい予想",savedAt:"2026-11-29T10:00:00.000Z"},
+      {...validBackup.predictions[0],key:"既存|別レース",label:"残す既存予想"}
+    ])],
+    ["keibaAI.raceHistory.v1", JSON.stringify([])],
+    ["keibaAI.draft.v1", JSON.stringify({...validBackup.draft,updatedAt:"2026-11-29T10:00:00.000Z",place:"既存レース"})]
+  ]);
+  const restoreAlerts = [];
+  let reloadCount = 0;
+  const restoreContext = {
+    document:{getElementById:()=>({files:[{size:100}]})},
+    localStorage:{
+      getItem:key=>storage.has(key)?storage.get(key):null,
+      setItem:(key,value)=>storage.set(key,value),
+      removeItem:key=>storage.delete(key)
+    },
+    FileReader:class {
+      readAsText(){this.result=JSON.stringify(validBackup);this.onload();}
+    },
+    normalizeBackupPayload:backupContext.normalizeBackupPayload,
+    mergeBackupHistory:backupContext.mergeBackupHistory,
+    mergeBackupDraft:backupContext.mergeBackupDraft,
+    confirm:()=>true,
+    alert:message=>restoreAlerts.push(message),
+    restoreDraft:()=>{},
+    renderPredictionHistory:()=>{},
+    location:{reload:()=>{reloadCount++;}}
+  };
+  vm.runInNewContext(html.slice(restoreStart,restoreEnd),restoreContext);
+  vm.runInNewContext("importAppBackup()",restoreContext);
+  const restoredPredictions=JSON.parse(storage.get("keibaAI.predictionHistory.v1"));
+  assert.equal(restoredPredictions.length,2,"restore merges unique incoming predictions without deleting existing records");
+  assert.equal(restoredPredictions.find(x=>x.key===validBackup.predictions[0].key).label,"既存の新しい予想","newer existing same-race prediction wins over older backup data");
+  assert.equal(JSON.parse(storage.get("keibaAI.raceHistory.v1")).length,1,"restore imports validation history");
+  assert.equal(JSON.parse(storage.get("keibaAI.draft.v1")).place,"既存レース","older backup draft does not overwrite newer existing draft");
+  assert.equal(reloadCount,1,"successful restore reloads the app after saving");
+  assert.ok(restoreAlerts.some(message=>message.includes("バックアップを復元しました")),"successful restore confirms completion");
+
+  const brokenStorage = new Map([
+    ["keibaAI.predictionHistory.v1","{broken json"],
+    ["keibaAI.raceHistory.v1","[]"]
+  ]);
+  const brokenAlerts=[];
+  const brokenContext={...restoreContext,
+    localStorage:{
+      getItem:key=>brokenStorage.has(key)?brokenStorage.get(key):null,
+      setItem:(key,value)=>brokenStorage.set(key,value),
+      removeItem:key=>brokenStorage.delete(key)
+    },
+    alert:message=>brokenAlerts.push(message),
+    location:{reload:()=>{throw new Error("must not reload after failed restore");}}
+  };
+  vm.runInNewContext(html.slice(restoreStart,restoreEnd),brokenContext);
+  vm.runInNewContext("importAppBackup()",brokenContext);
+  assert.equal(brokenStorage.get("keibaAI.predictionHistory.v1"),"{broken json","failed restore leaves corrupt existing storage untouched for manual recovery");
+  assert.ok(brokenAlerts.some(message=>message.includes("現在の履歴データが壊れている")),"failed restore explains why it stopped");
+  console.log("PASS: actual backup restore merges safely, protects newer data, and stops on corrupt existing storage.");
+
+
   assert.ok(html.includes("function invalidatePredictionResult("), "stale prediction output invalidation helper exists");
   assert.ok(html.includes('.history-table th:nth-child(3),.history-table td:nth-child(3){width:36%;white-space:nowrap}'), "saved prediction history keeps first-place horse names on one line with wider column");
   assert.ok(html.includes("horses.splice(index,1);\n  invalidatePredictionResult();"), "removing a horse invalidates the displayed prediction");
