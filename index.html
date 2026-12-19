@@ -1171,7 +1171,7 @@ function importAppBackup(){
       const merge=(key,incoming)=>{
         let current=[];
         const raw=localStorage.getItem(key);
-        if(raw){const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error("現在の履歴データが壊れているため復元を中止しました。");current=parsed;}
+        if(raw){let parsed;try{parsed=JSON.parse(raw);}catch(error){throw new Error("現在の履歴データが壊れているため復元を中止しました。");}if(!Array.isArray(parsed))throw new Error("現在の履歴データが壊れているため復元を中止しました。");current=parsed;}
         return mergeBackupHistory(current,incoming);
       };
       keys.forEach(key=>{previous[key]=localStorage.getItem(key);});
