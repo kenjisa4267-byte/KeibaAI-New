@@ -24,6 +24,11 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 @media(max-width:480px){.prediction-table th,.prediction-table td{padding:7px 3px}.prediction-table th:nth-child(4),.prediction-table td:nth-child(4){font-size:11px}.prediction-table td:nth-child(2){font-size:13px}}
 .small{color:#777;font-size:13px}
 .result{font-weight:bold;color:#17633e}
+.history-table{table-layout:fixed;width:100%;font-size:14px}
+.history-table th:nth-child(1),.history-table td:nth-child(1){width:34%;overflow-wrap:anywhere}
+.history-table th:nth-child(2),.history-table td:nth-child(2){width:36%;font-variant-numeric:tabular-nums}
+.history-table th:nth-child(3),.history-table td:nth-child(3){width:30%;overflow-wrap:anywhere}
+@media(max-width:480px){.history-table th,.history-table td{padding:9px 3px;font-size:13px;line-height:1.5}.history-table td:nth-child(2){font-size:12px}}
 </style>
 </head>
 <body>
@@ -1231,7 +1236,7 @@ function renderPredictionHistory(){
     const history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
     if(!history.length){el.textContent="保存した予想はありません。";return;}
     el.innerHTML="<p>保存レース数："+history.length+"（最大100レース）</p>"+
-      "<table><tr><th>レース</th><th>保存日時</th><th>1位候補</th></tr>"+
+      "<table class=\"history-table\"><tr><th>レース</th><th>保存日時</th><th>1位候補</th></tr>"+
       history.slice().reverse().slice(0,10).map(x=>"<tr><td>"+escapeHTML(x.label)+"</td><td>"+new Date(x.savedAt).toLocaleString("ja-JP")+"</td><td>"+escapeHTML(x.horses?.[0]?.name||"")+"</td></tr>").join("")+"</table>";
   }catch(error){el.textContent="予想履歴を読み込めませんでした。";}
 }
