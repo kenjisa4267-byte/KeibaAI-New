@@ -240,6 +240,39 @@ assert.equal(api.mergeRecords([
   inlineScripts.forEach((source, index) => new vm.Script(source, { filename: "index.inline." + index + ".js" }));
   new vm.Script(fs.readFileSync("keiba-ai-v2.js", "utf8"), { filename: "keiba-ai-v2.js" });
 
+
+  const engineContext = { window: {} };
+  vm.runInNewContext(fs.readFileSync("keiba-ai-v2.js", "utf8"), engineContext);
+  const engine = engineContext.window.KeibaAI;
+  assert.deepEqual(
+    Object.values(engine.weights).reduce((sum, weight) => sum + weight, 0),
+    1,
+    "prediction weights must sum to 100%"
+  );
+  assert.equal(
+    JSON.stringify(engine.weights),
+    JSON.stringify({ overall:0.25, venue:0.05, distance:0.20, jockey:0.25, course:0.15, popularity:0.10 }),
+    "the established prediction allocation must remain unchanged"
+  );
+  assert.equal(engine.popularityScore(1, 10), 10);
+  assert.equal(engine.popularityScore(10, 10), 1);
+  assert.equal(engine.popularityScore(0, 10), null);
+  const engineRanking = engine.predict([
+    {name:"人気上位", ability:5, course:5, jockey:5, popularityRank:1},
+    {name:"人気下位", ability:5, course:5, jockey:5, popularityRank:2}
+  ]);
+  assert.equal(engineRanking.length, 2);
+  assert.equal(engineRanking[0].name, "人気上位", "valid popularity rank participates in the configured score");
+  assert.equal(engineRanking[0].dataCoverage, 1, "popularity is counted as one available input when present");
+  const neutralRanking = engine.predict([
+    {name:"馬A", ability:5, course:5, jockey:5},
+    {name:"馬B", ability:5, course:5, jockey:5}
+  ]);
+  assert.equal(neutralRanking.length, 2);
+  assert.equal(neutralRanking[0].dataCoverage, 0, "missing records and popularity must be marked as no actual data coverage");
+  assert.equal(engine.predict([{name:"単独馬"}]).length, 0, "prediction requires at least two horses");
+  console.log("PASS: prediction engine weights, popularity bounds, missing-data handling, and minimum field size.");
+
   const recordStart = html.indexOf("const recordScore=(record)=>{");
   const recordEnd = html.indexOf("const weightedRecord=(a,b)=>{", recordStart);
   assert.ok(recordStart >= 0 && recordEnd > recordStart, "pre-race record scorer exists");
