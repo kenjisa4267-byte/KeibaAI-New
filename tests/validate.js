@@ -320,6 +320,10 @@ assert.equal(api.mergeRecords([
   const sortBackupEnd = html.indexOf("function mergeBackupHistory(", sortBackupStart);
   assert.ok(sortBackupStart >= 0 && sortBackupEnd > sortBackupStart, "backup history sorting helper exists");
   vm.runInNewContext(html.slice(sortBackupStart, sortBackupEnd), backupContext);
+  const mergeBackupStart = html.indexOf("function mergeBackupHistory(");
+  const mergeBackupEnd = html.indexOf("function normalizeBackupPayload(", mergeBackupStart);
+  assert.ok(mergeBackupStart >= 0 && mergeBackupEnd > mergeBackupStart, "backup merge helpers exist");
+  vm.runInNewContext(html.slice(mergeBackupStart, mergeBackupEnd), backupContext);
   vm.runInNewContext(html.slice(backupStart, backupEnd), backupContext);
   const validBackup = {
     format:"KEIBA_AI_BACKUP", version:1,
