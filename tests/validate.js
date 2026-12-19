@@ -401,6 +401,36 @@ assert.equal(api.mergeRecords([
   vm.runInNewContext("importAppBackup()",brokenContext);
   assert.equal(brokenStorage.get("keibaAI.predictionHistory.v1"),"{broken json","failed restore leaves corrupt existing storage untouched for manual recovery");
   assert.ok(brokenAlerts.some(message=>message.includes("現在の履歴データが壊れている")),"failed restore explains why it stopped");
+
+  const rollbackStorage = new Map([
+    ["keibaAI.predictionHistory.v1", JSON.stringify([{...validBackup.predictions[0],key:"before|prediction",label:"復元前の予想"}])],
+    ["keibaAI.raceHistory.v1", JSON.stringify([{...validBackup.validations[0],key:"before|validation",label:"復元前の検証"}])],
+    ["keibaAI.draft.v1", JSON.stringify({...validBackup.draft,place:"復元前の入力"})]
+  ]);
+  let failValidationWriteOnce=true;
+  const rollbackAlerts=[];
+  let rollbackReloads=0;
+  const rollbackContext={...restoreContext,
+    localStorage:{
+      getItem:key=>rollbackStorage.has(key)?rollbackStorage.get(key):null,
+      setItem:(key,value)=>{
+        if(key==="keibaAI.raceHistory.v1"&&failValidationWriteOnce){failValidationWriteOnce=false;throw new Error("simulated quota error");}
+        rollbackStorage.set(key,value);
+      },
+      removeItem:key=>rollbackStorage.delete(key)
+    },
+    alert:message=>rollbackAlerts.push(message),
+    location:{reload:()=>{rollbackReloads++;}}
+  };
+  vm.runInNewContext(html.slice(restoreStart,restoreEnd),rollbackContext);
+  vm.runInNewContext("importAppBackup()",rollbackContext);
+  assert.equal(JSON.parse(rollbackStorage.get("keibaAI.predictionHistory.v1"))[0].key,"before|prediction","partial restore failure rolls prediction history back");
+  assert.equal(JSON.parse(rollbackStorage.get("keibaAI.raceHistory.v1"))[0].key,"before|validation","partial restore failure restores validation history");
+  assert.equal(JSON.parse(rollbackStorage.get("keibaAI.draft.v1")).place,"復元前の入力","partial restore failure restores the current draft");
+  assert.equal(rollbackReloads,0,"failed partial restore does not reload the app");
+  assert.ok(rollbackAlerts.some(message=>message.includes("保存容量不足などで復元できませんでした")),"partial restore failure reports the storage error");
+  console.log("PASS: backup restore rolls back all prior values after a simulated storage write failure.");
+
   console.log("PASS: actual backup restore merges safely, protects newer data, and stops on corrupt existing storage.");
 
 
