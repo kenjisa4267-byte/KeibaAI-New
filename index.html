@@ -511,8 +511,10 @@ async function importNARCSV(){
       const goodTrackBestTime=String(field(h,"最高タイム良馬場",31)||"").trim();
       const bestTimeSeconds=window.KeibaAI?.parseBestTime(bestTime)??null;
       const goodTrackBestTimeSeconds=window.KeibaAI?.parseBestTime(goodTrackBestTime)??null;
-      // Venue and same-distance records are already separate weighted factors. Do not reuse them as a third course factor.
-      const courseRecord={score:5.5,known:false};
+      // Use the race direction matching dirt record; venue and distance remain separate factors.
+      const raceSurface=String(field(selectedRace,"芝ダート区分",22)||"").normalize("NFKC").trim();
+      const raceDirection=String(field(selectedRace,"回り",23)||"").normalize("NFKC").trim();
+      const courseRecord=/ダート/.test(raceSurface)?(/左/.test(raceDirection)?leftTurn:(/右/.test(raceDirection)?rightTurn:{score:5.5,starts:0,known:false,stats:null})):{score:5.5,starts:0,known:false,stats:null};
       const weight=Number(String(field(h,"負担重量",17)||"").replace(/[^\d.]/g,""));
       const finish=currentFinish;
       horses.push({
@@ -527,6 +529,7 @@ async function importNARCSV(){
           venue:venue.stats,
           distance:distance.stats,
           jockey:jockeyRecord.stats,
+          course:courseRecord.stats,
           bestTime,
           goodTrackBestTime,
           bestTimeSeconds,
@@ -542,9 +545,10 @@ async function importNARCSV(){
     // 人気順位はレース内で1位から頭数分まで重複なく揃う場合だけ採用する。
     // CSVの全馬が1番人気など不整合な値を持つ場合、誤った加点を避けて全馬分を無効化する。
     const popularityRanks=horses.map(h=>h.popularityRank);
+    // 同人気（同率人気）は許容し、順位範囲内かつ1番人気が存在することを確認する。
     const validPopularity=popularityRanks.length>=2 &&
       popularityRanks.every(rank=>Number.isInteger(rank)&&rank>=1&&rank<=horses.length) &&
-      new Set(popularityRanks).size===horses.length;
+      popularityRanks.some(rank=>rank===1) && new Set(popularityRanks).size>=2;
     if(!validPopularity) horses.forEach(h=>{h.popularityRank=null;});
     if(!horses.length){ alert("対象レースは見つかりましたが、馬名を読み取れませんでした。"); return; }
     document.getElementById("place").value=field(selectedRace,"競馬場",1)||placeInput;
@@ -870,6 +874,9 @@ async function batchValidateCSVs(){
         const venue=recordScore(field(preRace,"当競馬場成績"));
         const distance=recordScore(field(preRace,"うち当距離成績"));
         const jockeyRecord=recordScore(field(preRace,"騎手成績"));
+        const raceSurface=String(field(race,"芝ダート区分")||"").normalize("NFKC").trim();
+        const raceDirection=String(field(race,"回り")||"").normalize("NFKC").trim();
+        const courseRecord=/ダート/.test(raceSurface)?(/左/.test(raceDirection)?leftTurn:(/右/.test(raceDirection)?rightTurn:{score:5.5,starts:0,known:false,stats:null})):{score:5.5,starts:0,known:false,stats:null};
         const bestTime=String(field(preRace,"最高タイム")||"").trim();
         const goodTrackBestTime=String(field(preRace,"最高タイム良馬場")||"").trim();
         const bestTimeSeconds=window.KeibaAI?.parseBestTime(bestTime)??null;
@@ -882,12 +889,12 @@ async function batchValidateCSVs(){
         const weight=weightRaw?Number(weightRaw):null;
         horsesForRace.push({
           name:String(field(preRace,"馬名")||"").trim(),
-          ability:overall.score,course:5.5,pace:5,jockey:jockeyRecord.score,
-          abilityDataAvailable:overall.known,courseDataAvailable:false,
+          ability:overall.score,course:courseRecord.score,pace:5,jockey:jockeyRecord.score,
+          abilityDataAvailable:overall.known,courseDataAvailable:courseRecord.known,
           distanceDataAvailable:distance.known,jockeyDataAvailable:jockeyRecord.known,
           popularityRank:popularityMatch?Number(popularityMatch[0]):null,paceDataAvailable:false,
           performance:{overall:overall.stats,leftTurn:leftTurn.stats,rightTurn:rightTurn.stats,
-            venue:venue.stats,distance:distance.stats,jockey:jockeyRecord.stats,
+            venue:venue.stats,distance:distance.stats,jockey:jockeyRecord.stats,course:courseRecord.stats,
             bestTime,goodTrackBestTime,bestTimeSeconds,goodTrackBestTimeSeconds},
           gate:Number(field(preRace,"枠番"))||0,number:Number(number)||0,
           jockeyName:String(field(preRace,"騎手名")||""),
@@ -899,7 +906,8 @@ async function batchValidateCSVs(){
       }
       if(horsesForRace.length!==starters.length||horsesForRace.length<2){skip('horseBuildMismatch');continue;}
       const popularity=horsesForRace.map(h=>h.popularityRank);
-      const validPopularity=popularity.every(rank=>Number.isInteger(rank)&&rank>=1&&rank<=horsesForRace.length)&&new Set(popularity).size===horsesForRace.length;
+      // 同人気（同率人気）は許容する。
+      const validPopularity=popularity.every(rank=>Number.isInteger(rank)&&rank>=1&&rank<=horsesForRace.length)&&popularity.some(rank=>rank===1) && new Set(popularity).size>=2;
       if(!validPopularity)horsesForRace.forEach(h=>{h.popularityRank=null;});
       if(!hasCompleteFinishData(horsesForRace)){skip('incompleteFinish');continue;}
       const predicted=window.KeibaAI.predict(horsesForRace.map(h=>({...h,recent:h.ability,popularityRank:h.popularityRank,style:h.pace})));
