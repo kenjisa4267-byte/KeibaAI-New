@@ -548,7 +548,7 @@ async function importNARCSV(){
     // 同人気（同率人気）は許容し、順位範囲内かつ1番人気が存在することを確認する。
     const validPopularity=popularityRanks.length>=2 &&
       popularityRanks.every(rank=>Number.isInteger(rank)&&rank>=1&&rank<=horses.length) &&
-      popularityRanks.some(rank=>rank===1);
+      popularityRanks.some(rank=>rank===1) && new Set(popularityRanks).size>=2;
     if(!validPopularity) horses.forEach(h=>{h.popularityRank=null;});
     if(!horses.length){ alert("対象レースは見つかりましたが、馬名を読み取れませんでした。"); return; }
     document.getElementById("place").value=field(selectedRace,"競馬場",1)||placeInput;
@@ -907,7 +907,7 @@ async function batchValidateCSVs(){
       if(horsesForRace.length!==starters.length||horsesForRace.length<2){skip('horseBuildMismatch');continue;}
       const popularity=horsesForRace.map(h=>h.popularityRank);
       // 同人気（同率人気）は許容する。
-      const validPopularity=popularity.every(rank=>Number.isInteger(rank)&&rank>=1&&rank<=horsesForRace.length)&&popularity.some(rank=>rank===1);
+      const validPopularity=popularity.every(rank=>Number.isInteger(rank)&&rank>=1&&rank<=horsesForRace.length)&&popularity.some(rank=>rank===1) && new Set(popularity).size>=2;
       if(!validPopularity)horsesForRace.forEach(h=>{h.popularityRank=null;});
       if(!hasCompleteFinishData(horsesForRace)){skip('incompleteFinish');continue;}
       const predicted=window.KeibaAI.predict(horsesForRace.map(h=>({...h,recent:h.ability,popularityRank:h.popularityRank,style:h.pace})));
