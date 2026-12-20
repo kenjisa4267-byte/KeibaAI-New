@@ -872,6 +872,8 @@ async function batchValidateCSVs(){
         const venue=recordScore(field(preRace,"当競馬場成績"));
         const distance=recordScore(field(preRace,"うち当距離成績"));
         const jockeyRecord=recordScore(field(preRace,"騎手成績"));
+        const raceDirection=String(field(race,"回り")||"").normalize("NFKC").trim();
+        const courseRecord=/左/.test(raceDirection)?leftTurn:(/右/.test(raceDirection)?rightTurn:{score:5.5,starts:0,known:false,stats:null});
         const bestTime=String(field(preRace,"最高タイム")||"").trim();
         const goodTrackBestTime=String(field(preRace,"最高タイム良馬場")||"").trim();
         const bestTimeSeconds=window.KeibaAI?.parseBestTime(bestTime)??null;
@@ -889,7 +891,7 @@ async function batchValidateCSVs(){
           distanceDataAvailable:distance.known,jockeyDataAvailable:jockeyRecord.known,
           popularityRank:popularityMatch?Number(popularityMatch[0]):null,paceDataAvailable:false,
           performance:{overall:overall.stats,leftTurn:leftTurn.stats,rightTurn:rightTurn.stats,
-            venue:venue.stats,distance:distance.stats,jockey:jockeyRecord.stats,
+            venue:venue.stats,distance:distance.stats,jockey:jockeyRecord.stats,course:courseRecord.stats,
             bestTime,goodTrackBestTime,bestTimeSeconds,goodTrackBestTimeSeconds},
           gate:Number(field(preRace,"枠番"))||0,number:Number(number)||0,
           jockeyName:String(field(preRace,"騎手名")||""),
