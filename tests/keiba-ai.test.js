@@ -102,3 +102,9 @@ testRunner("top-three coverage uses the actual number of starters in short field
   ]);
   assert.ok(rendered.includes("80.0%"), "four covered horses out of five eligible top-three slots equals 80 percent");
 });
+
+testRunner("cancelled batch dry-runs count simulated races as completed, not unprocessed", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes("const completed=dryRun?simulated:saved;"));
+  assert.ok(html.includes("const unprocessed=Math.max(0,available.length-completed-skipped);"));
+});
