@@ -512,8 +512,9 @@ async function importNARCSV(){
       const bestTimeSeconds=window.KeibaAI?.parseBestTime(bestTime)??null;
       const goodTrackBestTimeSeconds=window.KeibaAI?.parseBestTime(goodTrackBestTime)??null;
       // Use the race direction matching dirt record; venue and distance remain separate factors.
+      const raceSurface=String(field(selectedRace,"芝ダート区分",22)||"").normalize("NFKC").trim();
       const raceDirection=String(field(selectedRace,"回り",23)||"").normalize("NFKC").trim();
-      const courseRecord=/左/.test(raceDirection)?leftTurn:(/右/.test(raceDirection)?rightTurn:{score:5.5,starts:0,known:false,stats:null});
+      const courseRecord=/ダート/.test(raceSurface)?(/左/.test(raceDirection)?leftTurn:(/右/.test(raceDirection)?rightTurn:{score:5.5,starts:0,known:false,stats:null})):{score:5.5,starts:0,known:false,stats:null};
       const weight=Number(String(field(h,"負担重量",17)||"").replace(/[^\d.]/g,""));
       const finish=currentFinish;
       horses.push({
@@ -873,8 +874,9 @@ async function batchValidateCSVs(){
         const venue=recordScore(field(preRace,"当競馬場成績"));
         const distance=recordScore(field(preRace,"うち当距離成績"));
         const jockeyRecord=recordScore(field(preRace,"騎手成績"));
+        const raceSurface=String(field(race,"芝ダート区分")||"").normalize("NFKC").trim();
         const raceDirection=String(field(race,"回り")||"").normalize("NFKC").trim();
-        const courseRecord=/左/.test(raceDirection)?leftTurn:(/右/.test(raceDirection)?rightTurn:{score:5.5,starts:0,known:false,stats:null});
+        const courseRecord=/ダート/.test(raceSurface)?(/左/.test(raceDirection)?leftTurn:(/右/.test(raceDirection)?rightTurn:{score:5.5,starts:0,known:false,stats:null})):{score:5.5,starts:0,known:false,stats:null};
         const bestTime=String(field(preRace,"最高タイム")||"").trim();
         const goodTrackBestTime=String(field(preRace,"最高タイム良馬場")||"").trim();
         const bestTimeSeconds=window.KeibaAI?.parseBestTime(bestTime)??null;
