@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, app-completion]
   push:
-    branches: [app-completion, app-completion-mainline-weights]
+    branches: [main, app-completion, app-completion-mainline-weights]
 
 jobs:
   checks:
