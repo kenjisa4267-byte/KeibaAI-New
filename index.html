@@ -708,7 +708,8 @@ async function importAllNARCSVForVenueDate(){
       if(Array.isArray(validationsAfter))newValidationCount=validationsAfter.filter(x=>x?.key&&x.savedAt&&x.savedAt!==validationSavedAtBefore.get(x.key)).length;
     }catch(e){}
     const cancelled=batchImportCancelled;
-    const unprocessed=Math.max(0,available.length-saved-skipped);
+    const completed=dryRun?simulated:saved;
+    const unprocessed=Math.max(0,available.length-completed-skipped);
     if(dryRun){
       setStatus((cancelled?"試験中止：":"試験完了：")+simulated+"レース計算、"+skipped+"レーススキップ"+(cancelled?"、未処理："+unprocessed+"レース":"")+"。端末データは変更していません。");
       alert((cancelled?"一括予想の試験を中止しました。":"一括予想の試験が完了しました。")+"\n対象："+available.length+"レース\n計算成功："+simulated+"レース\nスキップ："+skipped+"レース"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\nCSV競合による除外："+conflictedRaceCount+"レース\n馬番・馬名不一致による除外："+identityMismatchCount+"レース\n\n登録馬・予想履歴・検証履歴は保存していません。");
