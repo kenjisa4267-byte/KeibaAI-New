@@ -120,3 +120,32 @@ testRunner("tied popularity ranks are accepted and course scoring uses race dire
   assert.ok(html.includes("course:courseRecord.score"));
   assert.ok(html.includes("courseDataAvailable:courseRecord.known"));
 });
+
+
+testRunner("course performance changes the weighted prediction score using reliability-adjusted records", () => {
+  const base = [
+    { name: "A", ability: 7, jockey: 7, popularityRank: 1,
+      performance: { course: { starts: 20, wins: 12, seconds: 4, thirds: 2, fourths: 2, rawScore: 9.1 } } },
+    { name: "B", ability: 7, jockey: 7, popularityRank: 1,
+      performance: { course: { starts: 20, wins: 1, seconds: 2, thirds: 3, fourths: 14, rawScore: 4.7 } } }
+  ];
+  const rows = ai.predict(base);
+  const a = rows.find(h => h.name === "A");
+  const b = rows.find(h => h.name === "B");
+  assert.ok(a.breakdown["距離・コース適性"].available);
+  assert.ok(b.breakdown["距離・コース適性"].available);
+  assert.ok(a.breakdown["距離・コース適性"].score > b.breakdown["距離・コース適性"].score);
+  assert.ok(a.score > b.score);
+});
+
+testRunner("tied popularity ranks remain usable by the scoring engine", () => {
+  const rows = ai.predict([
+    { name: "A", ability: 7, jockey: 7, popularityRank: 1 },
+    { name: "B", ability: 7, jockey: 7, popularityRank: 2 },
+    { name: "C", ability: 7, jockey: 7, popularityRank: 2 },
+    { name: "D", ability: 7, jockey: 7, popularityRank: 4 }
+  ]);
+  assert.equal(rows.find(h => h.name === "A").breakdown["人気度"].available, true);
+  assert.equal(rows.find(h => h.name === "B").breakdown["人気度"].score, rows.find(h => h.name === "C").breakdown["人気度"].score);
+  assert.equal(rows.find(h => h.name === "D").breakdown["人気度"].score, 1);
+});
