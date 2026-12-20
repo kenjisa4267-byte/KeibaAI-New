@@ -108,3 +108,13 @@ testRunner("cancelled batch dry-runs count simulated races as completed, not unp
   assert.ok(html.includes("const completed=dryRun?simulated:saved;"));
   assert.ok(html.includes("const unprocessed=Math.max(0,available.length-completed-skipped);"));
 });
+
+
+testRunner("tied popularity ranks are accepted and course scoring uses race direction", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes("popularityRanks.some(rank=>rank===1)"));
+  assert.ok(html.includes("popularity.some(rank=>rank===1)"));
+  assert.ok(html.includes('const raceDirection=String(field(selectedRace,"回り",23)||"").normalize("NFKC").trim();'));
+  assert.ok(html.includes("course:courseRecord.score"));
+  assert.ok(html.includes("courseDataAvailable:courseRecord.known"));
+});
