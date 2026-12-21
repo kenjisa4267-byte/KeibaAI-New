@@ -157,7 +157,7 @@ testRunner("result validation uses the saved pre-race prediction and does not ov
   assert.ok(start >= 0 && end > start, "batch validator exists");
   const validator = html.slice(start, end);
   assert.ok(validator.includes('const savedSnapshot=savedPredictions.find(item=>item?.key===raceKey);'));
-  assert.ok(validator.includes('const active=savedRows.slice().sort((a,b)=>Number(a.predictedRank)-Number(b.predictedRank));'));
+  assert.ok(validator.includes('const active=getActivePredictionRows(savedRows.slice().sort((a,b)=>Number(a.predictedRank)-Number(b.predictedRank)));'));
   assert.ok(validator.includes('const predictionSaved=!!savedSnapshot;'));
   assert.ok(!validator.includes('savePredictionSnapshot(active)'));
   assert.ok(!validator.includes('window.KeibaAI.predict(horsesForRace'));
