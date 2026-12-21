@@ -922,7 +922,7 @@ async function batchValidateCSVs(){
         return current?{...current,...saved,finish:current.finish,finishStatus:current.finishStatus}:null;
       });
       if(savedRows.some(h=>!h)||savedRows.length!==savedSnapshot.horses.length){skip('savedPredictionMismatch');continue;}
-      const active=savedRows.slice().sort((a,b)=>Number(a.predictedRank)-Number(b.predictedRank));
+      const active=getActivePredictionRows(savedRows.slice().sort((a,b)=>Number(a.predictedRank)-Number(b.predictedRank)));
       const actual=getFinishedPredictionRows(active);
       if(actual.length<2||!actual.some(h=>Number(h.finish)===1)){skip('noWinner');continue;}
       document.getElementById("place").value=place;
