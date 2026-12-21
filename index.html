@@ -910,9 +910,19 @@ async function batchValidateCSVs(){
       const validPopularity=popularity.every(rank=>Number.isInteger(rank)&&rank>=1&&rank<=horsesForRace.length)&&popularity.some(rank=>rank===1) && new Set(popularity).size>=2;
       if(!validPopularity)horsesForRace.forEach(h=>{h.popularityRank=null;});
       if(!hasCompleteFinishData(horsesForRace)){skip('incompleteFinish');continue;}
-      const predicted=window.KeibaAI.predict(horsesForRace.map(h=>({...h,recent:h.ability,popularityRank:h.popularityRank,style:h.pace})));
-      const predictionRows=predicted.map((h,index)=>({...h,predictedRank:index+1}));
-      const active=getActivePredictionRows(predictionRows);
+      // Result validation must use the immutable pre-race snapshot, never recalculate after results arrive.
+      const savedPredictions=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
+      const savedSnapshot=savedPredictions.find(item=>item?.key===raceKey);
+      if(!savedSnapshot||!Array.isArray(savedSnapshot.horses)||savedSnapshot.horses.length<2){skip('missingSavedPrediction');continue;}
+      const savedRows=savedSnapshot.horses.map(saved=>{
+        const current=horsesForRace.find(h=>
+          (Number(saved.number)>0&&Number(h.number)===Number(saved.number))||
+          (String(saved.name||"")&&String(h.name||"")===String(saved.name))
+        );
+        return current?{...current,...saved,finish:current.finish,finishStatus:current.finishStatus}:null;
+      });
+      if(savedRows.some(h=>!h)||savedRows.length!==savedSnapshot.horses.length){skip('savedPredictionMismatch');continue;}
+      const active=savedRows.slice().sort((a,b)=>Number(a.predictedRank)-Number(b.predictedRank));
       const actual=getFinishedPredictionRows(active);
       if(actual.length<2||!actual.some(h=>Number(h.finish)===1)){skip('noWinner');continue;}
       document.getElementById("place").value=place;
@@ -929,7 +939,8 @@ async function batchValidateCSVs(){
         await new Promise(resolve=>setTimeout(resolve,0));
         continue;
       }
-      const predictionSaved=savePredictionSnapshot(active);
+      // Preserve the original pre-race snapshot; result processing must not overwrite it.
+      const predictionSaved=!!savedSnapshot;
       const before=JSON.parse(localStorage.getItem(KEIBA_HISTORY_KEY)||"[]");
       const beforeRecord=before.slice().reverse().find(x=>x.key===raceKey);
       saveRaceHistoryAndRender(active,actual);
@@ -976,7 +987,7 @@ async function batchValidateCSVs(){
   const cancelled=batchValidationCancelled&&processed<races.length;
   const unprocessed=cancelled?Math.max(0,races.length-processed):0;
   if(dryRun){
-    const reasonLabels={conflict:"CSV競合",missingRows:"出走馬・結果不足",badStarter:"出走馬データ不備",resultMismatch:"馬番・馬名不一致",mergeMismatch:"統合頭数不一致",horseBuildMismatch:"予測用データ作成失敗",incompleteFinish:"着順未確定",noWinner:"1着馬・完走馬不足"};
+    const reasonLabels={conflict:"CSV競合",missingRows:"出走馬・結果不足",badStarter:"出走馬データ不備",resultMismatch:"馬番・馬名不一致",mergeMismatch:"統合頭数不一致",horseBuildMismatch:"予測用データ作成失敗",incompleteFinish:"着順未確定",noWinner:"1着馬・完走馬不足",missingSavedPrediction:"発走前予想なし",savedPredictionMismatch:"保存予想と出走馬不一致"};
     const reasonText=Object.entries(skipReasons).filter(([,count])=>count>0).map(([key,count])=>reasonLabels[key]+"："+count+"件").join("、")||"なし";
     setStatus((cancelled?"試験中止：":"試験完了：")+"読込"+processed+"/"+races.length+"行、平地対象"+checked+"レース、保存候補"+wouldSave+"件、対象内除外"+skipped+"件。除外内訳："+reasonText+"。履歴は変更していません。");
     alert((cancelled?"一括検証の試験を中止しました。":"一括検証の試験が完了しました。")+"\n読込行："+processed+"/"+races.length+"\n平地対象："+checked+"レース\n保存候補："+wouldSave+"件\n平地対象内の除外："+skipped+"件\n除外理由："+reasonText+"\nばんえい除外："+excludedBanei+"件\n対象外競馬場："+excludedUnknownVenue+"件\n重複："+duplicateRaces+"件\n不正行："+invalidRaceRows+"件"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n保存履歴は変更していません。");

@@ -149,3 +149,16 @@ testRunner("tied popularity ranks remain usable by the scoring engine", () => {
   assert.equal(rows.find(h => h.name === "B").breakdown["人気度"].score, rows.find(h => h.name === "C").breakdown["人気度"].score);
   assert.equal(rows.find(h => h.name === "D").breakdown["人気度"].score, 1);
 });
+
+testRunner("result validation uses the saved pre-race prediction and does not overwrite it", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const start = html.indexOf("async function batchValidateCSVs()");
+  const end = html.indexOf("function addHorse()", start);
+  assert.ok(start >= 0 && end > start, "batch validator exists");
+  const validator = html.slice(start, end);
+  assert.ok(validator.includes('const savedSnapshot=savedPredictions.find(item=>item?.key===raceKey);'));
+  assert.ok(validator.includes('const active=savedRows.slice().sort((a,b)=>Number(a.predictedRank)-Number(b.predictedRank));'));
+  assert.ok(validator.includes('const predictionSaved=!!savedSnapshot;'));
+  assert.ok(!validator.includes('savePredictionSnapshot(active)'));
+  assert.ok(!validator.includes('window.KeibaAI.predict(horsesForRace'));
+});
