@@ -154,7 +154,7 @@ function cancelBatchImport(){
 function setType(type){
 raceType=type;
 document.getElementById("type").textContent=
-type==="JRA"?"JRA中央競馬":"地方競馬";
+type==="JRA"?"JRA中央競馬":"地方競馬（ばんえい含む）";
 document.getElementById("jra").classList.toggle("active",type==="JRA");
 document.getElementById("local").classList.toggle("active",type==="地方");
 }
@@ -163,7 +163,7 @@ const LOCAL_FLAT_VENUES=["門別","盛岡","水沢","浦和","船橋","大井","
 const JRA_VENUES=["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"];
 function venueType(value){
  const p=String(value||"").normalize("NFKC").replace(/[\s\u3000]/g,"").trim();
- if(p==="帯広ば"||p.includes("ばんえい"))return "BAN-EI";
+ if(p==="帯広ば"||p.includes("ばんえい"))return "地方";
  if(LOCAL_FLAT_VENUES.includes(p))return "地方";
  if(JRA_VENUES.includes(p))return "JRA";
  return null;
@@ -401,7 +401,6 @@ async function importNARCSV(){
     const conflictRaceKeys=window.KeibaCSV.getConflictedRaceKeys(data.conflicts);
 
     const selectedVenueType=venueType(placeKey);
-    if(selectedVenueType==="BAN-EI"){alert("ばんえい競馬は対象外です。平地競走の競馬場を選択してください。");return;}
     if(!selectedVenueType){alert("競馬場名を判定できません。JRAまたは地方競馬の平地競走の競馬場名を確認してください。");return;}
     const matchingRaces=data.races.filter(r=>
       clean(field(r,"競馬場",1))===placeKey &&
@@ -587,7 +586,7 @@ async function importAllNARCSVForVenueDate(){
   }
   const kind=venueType(place);
   if(kind!=="地方"&&kind!=="JRA"){
-    alert("JRAまたは地方の平地競走の競馬場名を入力してください。ばんえい競馬は対象外です。");return;
+    alert("JRAまたは地方競馬の競馬場名を入力してください。");return;
   }
   const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
   const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
@@ -822,12 +821,11 @@ async function batchValidateCSVs(){
       const raceNo=digits(field(race,"レース番号"));
       const type=venueType(place);
       const raceKey=[place,date,raceNo].join("|");
-      setStatus("読込行："+(processed+1)+"/"+races.length+"｜平地対象："+checked+"レース："+place+" "+raceNo+"R");
+      setStatus("読込行："+(processed+1)+"/"+races.length+"｜対象："+checked+"レース："+place+" "+raceNo+"R");
       await new Promise(resolve=>setTimeout(resolve,0));
       if(batchValidationCancelled)break;
       processed++;
       if(!place||!date||!raceNo){invalidRaceRows++;continue;}
-      if(type==="BAN-EI"){excludedBanei++;continue;}
       if(!type){excludedUnknownVenue++;continue;}
       if(seen.has(raceKey)){duplicateRaces++;continue;}
       seen.add(raceKey);
