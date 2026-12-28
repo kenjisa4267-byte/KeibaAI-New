@@ -61,7 +61,7 @@ assert.equal(api.mergeRecords([
   const helper = html.slice(helperStart, helperEnd);
   const venueContext = { document: { getElementById: () => ({ value: "" }) }, setType: () => {} };
   vm.runInNewContext(helper, venueContext);
-  assert.equal(vm.runInNewContext("venueType('帯広ば')", venueContext), "BAN-EI");
+  assert.equal(vm.runInNewContext("venueType('帯広ば')", venueContext), "地方", "Ban'ei is included in the shared local-racing flow");
   assert.equal(vm.runInNewContext("venueType('門別')", venueContext), "地方");
   assert.equal(vm.runInNewContext("venueType('東京')", venueContext), "JRA");
   assert.equal(vm.runInNewContext("venueType('不明')", venueContext), null);
@@ -445,7 +445,7 @@ assert.equal(api.mergeRecords([
   assert.ok(html.includes("buildPairReturnSummary"));
   assert.ok(html.includes('x.raceName||"","","","",h.gate'), "horse export rows must align with the CSV header columns");
   assert.ok(!html.includes("finish===1) w=Math.max(0,w-1)"), "current result must not be subtracted from pre-race records");
-  console.log("PASS: CSV parsing/import, result-file classification, Ban'ei exclusion, venue classification, and JavaScript syntax.");
+  console.log("PASS: CSV parsing/import, result-file classification, Ban'ei inclusion, venue classification, and JavaScript syntax.");
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
