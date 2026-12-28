@@ -401,7 +401,7 @@ async function importNARCSV(){
     const conflictRaceKeys=window.KeibaCSV.getConflictedRaceKeys(data.conflicts);
 
     const selectedVenueType=venueType(placeKey);
-    if(!selectedVenueType){alert("競馬場名を判定できません。JRAまたは地方競馬の平地競走の競馬場名を確認してください。");return;}
+    if(!selectedVenueType){alert("競馬場名を判定できません。JRAまたは地方競馬の競馬場名を確認してください。");return;}
     const matchingRaces=data.races.filter(r=>
       clean(field(r,"競馬場",1))===placeKey &&
       digits(field(r,"レース番号",3))===raceKey &&
@@ -987,8 +987,8 @@ async function batchValidateCSVs(){
   if(dryRun){
     const reasonLabels={conflict:"CSV競合",missingRows:"出走馬・結果不足",badStarter:"出走馬データ不備",resultMismatch:"馬番・馬名不一致",mergeMismatch:"統合頭数不一致",horseBuildMismatch:"予測用データ作成失敗",incompleteFinish:"着順未確定",noWinner:"1着馬・完走馬不足",missingSavedPrediction:"発走前予想なし",savedPredictionMismatch:"保存予想と出走馬不一致"};
     const reasonText=Object.entries(skipReasons).filter(([,count])=>count>0).map(([key,count])=>reasonLabels[key]+"："+count+"件").join("、")||"なし";
-    setStatus((cancelled?"試験中止：":"試験完了：")+"読込"+processed+"/"+races.length+"行、平地対象"+checked+"レース、保存候補"+wouldSave+"件、対象内除外"+skipped+"件。除外内訳："+reasonText+"。履歴は変更していません。");
-    alert((cancelled?"一括検証の試験を中止しました。":"一括検証の試験が完了しました。")+"\n読込行："+processed+"/"+races.length+"\n平地対象："+checked+"レース\n保存候補："+wouldSave+"件\n平地対象内の除外："+skipped+"件\n除外理由："+reasonText+"\nばんえい除外："+excludedBanei+"件\n対象外競馬場："+excludedUnknownVenue+"件\n重複："+duplicateRaces+"件\n不正行："+invalidRaceRows+"件"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n保存履歴は変更していません。");
+    setStatus((cancelled?"試験中止：":"試験完了：")+"読込"+processed+"/"+races.length+"行、対象"+checked+"レース、保存候補"+wouldSave+"件、対象内除外"+skipped+"件。除外内訳："+reasonText+"。履歴は変更していません。");
+    alert((cancelled?"一括検証の試験を中止しました。":"一括検証の試験が完了しました。")+"\n読込行："+processed+"/"+races.length+"\n対象："+checked+"レース\n保存候補："+wouldSave+"件\n対象内の除外："+skipped+"件\n除外理由："+reasonText+"\nばんえい除外："+excludedBanei+"件\n対象外競馬場："+excludedUnknownVenue+"件\n重複："+duplicateRaces+"件\n不正行："+invalidRaceRows+"件"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n保存履歴は変更していません。");
   }else{
     setStatus((cancelled?"中止：":"完了：")+checked+"レース確認、保存"+saved+"件、除外"+skipped+"件"+(cancelled?"、未処理"+unprocessed+"レース":"")+"、保存失敗"+failed+"件。");
     alert((cancelled?"一括検証を中止しました。":"一括検証が完了しました。")+"\n対象："+checked+"レース\n保存："+saved+"件\n除外："+skipped+"件"+(cancelled?"\n未処理："+unprocessed+"レース":"")+"\n保存失敗："+failed+"件");
