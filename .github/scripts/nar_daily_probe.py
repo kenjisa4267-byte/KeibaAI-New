@@ -35,10 +35,15 @@ for kind in ("horselist","racelist","payback"):
         try:s=raw.decode("cp932");enc="cp932"
         except UnicodeDecodeError as exc:
             print(f"CHECK_FAILED={kind}_decode_error {exc}");failed=True;continue
-    rows=list(csv.DictReader(io.StringIO(s)))
-    headers=list(rows[0].keys()) if rows else []
-    missing=[h for h in required[kind] if h not in headers]
+    reader=csv.DictReader(io.StringIO(s))
+    rows=list(reader)
+    headers=reader.fieldnames or []
     print(f"CSV={matches[0]} ENCODING={enc} DATA_ROWS={len(rows)} HEADER_COUNT={len(headers)}")
+    # NAR may provide a truly empty payback CSV before races are settled.
+    if kind=="payback" and not rows and not headers:
+        print("PAYBACK_EMPTY=valid_no_results_yet")
+        continue
+    missing=[h for h in required[kind] if h not in headers]
     if missing: print(f"CHECK_FAILED={kind}_missing_headers "+"|".join(missing));failed=True
     if kind in ("horselist","racelist"):
         blank=sum(1 for r in rows if not all((r.get(k) or "").strip() for k in ("競馬場","競走年月日","レース番号")))
