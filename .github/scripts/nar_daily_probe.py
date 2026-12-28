@@ -2,12 +2,13 @@
 """Validate official NAR daily ZIP against KEIBA AI importer; retain no source data."""
 import csv, io, sys, urllib.request, zipfile
 url="https://www.keiba.go.jp/KeibaWeb/DataDownload/RaceDataDownload?type=daily"
-req=urllib.request.Request(url,headers={"User-Agent":"KEIBA-AI-personal-data-download-check/1.0"})
+req=urllib.request.Request(url,headers={"User-Agent":"KEIBA-AI-personal-data-download-check/1.0","Origin":"https://kenjisa4267-byte.github.io"})
 try:
     with urllib.request.urlopen(req,timeout=30) as response:
         body=response.read()
         print(f"HTTP_STATUS={response.status}")
         print(f"CONTENT_TYPE={response.headers.get('Content-Type','')}")
+        print(f"CORS_ALLOW_ORIGIN={response.headers.get('Access-Control-Allow-Origin','MISSING')}")
         print(f"BYTES={len(body)}")
 except Exception as exc:
     print(f"DAILY_DOWNLOAD_FAILED={exc!r}")
