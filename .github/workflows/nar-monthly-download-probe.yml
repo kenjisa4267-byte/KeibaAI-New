@@ -1,6 +1,8 @@
 name: NAR monthly download probe
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     # 03:30 JST, after the official monthly refresh window (about 02:00 JST).
