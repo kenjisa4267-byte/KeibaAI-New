@@ -103,7 +103,7 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 <button id="batchValidateButton" type="button" onclick="batchValidateCSVs()">結果付きCSVから複数レースを一括検証</button>
 <button id="batchValidateCancelButton" type="button" onclick="cancelBatchValidation()" disabled>一括検証を中止</button>
 <p id="batchValidateStatus" class="small" aria-live="polite">一括検証の準備ができています。出走馬CSV・レース情報CSVを選択してください。出走馬CSVに着順列がない場合は結果CSVも必要です。</p>
-<p class="small">結果が全頭分そろったレースだけを検証履歴に保存します。ばんえい競馬とCSVの矛盾があるレースは除外します。</p>
+<p class="small">結果が全頭分そろったレースだけを検証履歴に保存します。ばんえい競馬も同じ条件で検証します。CSVに矛盾があるレースは安全のため除外します。</p>
 <div class="card">
 <h2>④ 登録馬一覧</h2>
 <div id="list">まだ馬が登録されていません。</div>
