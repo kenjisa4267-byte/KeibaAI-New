@@ -183,3 +183,43 @@ testRunner("race-history keys normalize zero-padded race numbers across predicti
   assert.ok(html.includes("canonicalRaceHistoryKey(item?.key)===raceKey"));
   assert.ok(html.includes("canonicalRaceHistoryKey(x.key)===key"));
 });
+
+
+testRunner("saved prediction result is restored only when its race and horse fingerprint still matches", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const start = html.indexOf("function getResultFingerprint()");
+  const end = html.indexOf("function removeHorse(", start);
+  assert.ok(start >= 0 && end > start, "result snapshot functions exist");
+  const values = new Map();
+  const result = { innerHTML: "<p>予想順位</p>", textContent: "" };
+  const elements = {
+    place: { value: "名古屋" },
+    race: { value: "10" },
+    raceDate: { value: "20261230" },
+    result
+  };
+  const context = {
+    raceType: "地方",
+    raceContext: { place: "名古屋", race: "10", date: "20261230" },
+    horses: [{ name: "馬A", number: 1, ability: 8, course: 7, jockey: 8 }],
+    KEIBA_RESULT_SNAPSHOT_KEY: "keibaAI.resultSnapshot.v1",
+    document: { getElementById: id => elements[id] || null },
+    localStorage: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: key => values.delete(key)
+    }
+  };
+  vm.runInNewContext(html.slice(start, end), context);
+  assert.equal(context.savePredictionResultSnapshot(), true);
+  result.innerHTML = "";
+  assert.equal(context.restorePredictionResultSnapshot(), true);
+  assert.equal(result.innerHTML, "<p>予想順位</p>");
+  context.horses[0].name = "別の馬";
+  result.innerHTML = "古い予想";
+  assert.equal(context.restorePredictionResultSnapshot(), false, "changed horse data must reject the stale result");
+  assert.equal(result.innerHTML, "古い予想", "a stale snapshot must not overwrite the current screen");
+  context.invalidatePredictionResult("再予想してください");
+  assert.equal(values.has("keibaAI.resultSnapshot.v1"), false, "invalidating a result removes its saved snapshot");
+  assert.equal(result.textContent, "再予想してください");
+});
