@@ -482,16 +482,12 @@ async function importNARCSV(){
       return;
     }
 
-    raceContext={place:placeKey,race:raceKey,date:digits(field(selectedRace,"競走年月日",2)),name:String(field(selectedRace,"レース名",6)||""),distance:String(field(selectedRace,"距離",24)||""),weather:String(field(selectedRace,"天候",25)||""),track:String(field(selectedRace,"馬場",26)||"")};
-    // 競馬場名からJRA/地方を判定
-    setType(selectedVenueType);
     const selectedDate=digits(field(selectedRace,"競走年月日",2));
     const matchingPaybacks=data.paybacks.filter(p=>
       clean(field(p,"競馬場",1))===placeKey &&
       digits(field(p,"レース番号",3))===raceKey &&
       digits(field(p,"競走年月日",2))===selectedDate
     );
-    racePaybacks=matchingPaybacks;
     const matchesSelectedRace=h=>
       clean(field(h,"競馬場",1))===placeKey &&
       digits(field(h,"レース番号",3))===raceKey &&
@@ -505,10 +501,12 @@ async function importNARCSV(){
     );
     if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬が見つかりません。horselistまたはhorselist_resultを選択してください。"); return; }
 
-    // 取込対象が確定してから古いレース状態を破棄する。入力不足やCSV不一致では既存画面を壊さない。
-    racePaybacks=[];
-    raceContext=null;
+    // 取込対象が確定してから古いレース状態を破棄し、新しいレース情報を反映する。
     invalidatePredictionResult("CSVデータを取り込みました。内容を確認して、AI予想順位を計算してください。");
+    raceContext={place:placeKey,race:raceKey,date:selectedDate,name:String(field(selectedRace,"レース名",6)||""),distance:String(field(selectedRace,"距離",24)||""),weather:String(field(selectedRace,"天候",25)||""),track:String(field(selectedRace,"馬場",26)||"")};
+    // 競馬場名からJRA/地方を判定
+    setType(selectedVenueType);
+    racePaybacks=matchingPaybacks;
 
     // CSVの成績欄は当該レースの発走前までの累積成績。現在の着順は差し引かない。
     const recordScore=(record)=>{
