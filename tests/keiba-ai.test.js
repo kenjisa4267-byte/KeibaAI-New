@@ -223,3 +223,66 @@ testRunner("saved prediction result is restored only when its race and horse fin
   assert.equal(values.has("keibaAI.resultSnapshot.v1"), false, "invalidating a result removes its saved snapshot");
   assert.equal(result.textContent, "再予想してください");
 });
+
+
+testRunner("backup history merge keeps newest record per key and caps history at 100", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const start = html.indexOf("function sortBackupHistory(");
+  const end = html.indexOf("function mergeBackupDraft(", start);
+  assert.ok(start >= 0 && end > start, "backup history helpers exist");
+  const context = {};
+  vm.runInNewContext(html.slice(start, end), context);
+  const current = [
+    { key: "race-a", savedAt: "2026-12-01T00:00:00Z", value: "old" },
+    { key: "race-b", savedAt: "2026-12-02T00:00:00Z", value: "keep" }
+  ];
+  const incoming = [
+    { key: "race-a", savedAt: "2026-12-03T00:00:00Z", value: "new" },
+    { key: "race-c", savedAt: "2026-12-04T00:00:00Z", value: "added" }
+  ];
+  const merged = context.mergeBackupHistory(current, incoming);
+  assert.equal(merged.length, 3);
+  assert.equal(merged.find(x => x.key === "race-a").value, "new");
+  assert.equal(merged.find(x => x.key === "race-b").value, "keep");
+  assert.equal(merged.find(x => x.key === "race-c").value, "added");
+  assert.equal(context.mergeBackupHistory([], Array.from({length: 130}, (_, i) => ({
+    key: "race-" + i, savedAt: new Date(2026, 0, i + 1).toISOString()
+  }))).length, 100);
+});
+
+testRunner("backup draft merge protects current data from older or unparseable backups", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const start = html.indexOf("function mergeBackupDraft(");
+  const end = html.indexOf("function normalizeBackupPayload(", start);
+  assert.ok(start >= 0 && end > start, "draft merge helper exists");
+  const context = {};
+  vm.runInNewContext(html.slice(start, end), context);
+  const current = { updatedAt: "2026-12-30T10:00:00Z", marker: "current" };
+  const older = { updatedAt: "2026-12-29T10:00:00Z", marker: "older" };
+  const newer = { updatedAt: "2026-12-31T10:00:00Z", marker: "newer" };
+  assert.equal(context.mergeBackupDraft(current, older), current);
+  assert.equal(context.mergeBackupDraft(current, newer), newer);
+  assert.equal(context.mergeBackupDraft(current, { marker: "bad-date" }), current);
+  assert.equal(context.mergeBackupDraft(current, null), current);
+});
+
+testRunner("backup payload rejects malformed records and preserves valid prediction and validation data", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const start = html.indexOf("function sortBackupHistory(");
+  const end = html.indexOf("function importAppBackup(", start);
+  assert.ok(start >= 0 && end > start, "backup validation helpers exist");
+  const context = {};
+  vm.runInNewContext(html.slice(start, end), context);
+  const valid = {
+    format: "KEIBA_AI_BACKUP", version: 1,
+    draft: { horses: [{ name: "馬A", ability: 7 }], raceType: "地方", updatedAt: "2026-12-30T10:00:00Z" },
+    predictions: [{ key: "race-a", label: "地方 名古屋 1R", savedAt: "2026-12-30T09:00:00Z", horses: [{ name: "馬A", predictedRank: 1 }] }],
+    validations: [{ key: "race-a", label: "地方 名古屋 1R", savedAt: "2026-12-30T11:00:00Z", winnerHit: true, top3Hits: 1, rankError: 0, horseDetails: [{ name: "馬A", actualFinish: 1 }] }]
+  };
+  const normalized = context.normalizeBackupPayload(valid);
+  assert.equal(normalized.predictions.length, 1);
+  assert.equal(normalized.validations.length, 1);
+  assert.equal(normalized.draft.horses[0].name, "馬A");
+  assert.throws(() => context.normalizeBackupPayload({ ...valid, predictions: [{ ...valid.predictions[0], horses: [{ name: "" }] }] }));
+  assert.throws(() => context.normalizeBackupPayload({ ...valid, draft: { horses: [{ name: "馬A", ability: 11 }] } }));
+});
