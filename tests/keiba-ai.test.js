@@ -170,3 +170,16 @@ testRunner("result validation removes post-prediction withdrawals and compacts s
   const validator = html.slice(start, end);
   assert.ok(validator.includes("const active=getActivePredictionRows(savedRows.slice().sort((a,b)=>Number(a.predictedRank)-Number(b.predictedRank)));"));
 });
+
+testRunner("race-history keys normalize zero-padded race numbers across prediction and result validation", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const start = html.indexOf("function canonicalRaceHistoryKey(");
+  const end = html.indexOf("function savePredictionSnapshot(", start);
+  assert.ok(start >= 0 && end > start, "canonical race-key helper exists");
+  const context = {};
+  vm.runInNewContext(html.slice(start, end), context);
+  assert.equal(context.canonicalRaceHistoryKey("水沢|20261101|03"), "水沢|20261101|3");
+  assert.equal(context.canonicalRaceHistoryKey("地方|水沢|2026/11/01|００３"), "水沢|20261101|3");
+  assert.ok(html.includes("canonicalRaceHistoryKey(item?.key)===raceKey"));
+  assert.ok(html.includes("canonicalRaceHistoryKey(x.key)===key"));
+});
