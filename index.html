@@ -1249,8 +1249,13 @@ function savePredictionSnapshot(rows){
       horses:rows.map(h=>({name:h.name,number:h.number??"",gate:h.gate??"",jockeyName:h.jockeyName||"",score:h.score,predictedRank:h.predictedRank,breakdown:h.breakdown||{}}))
     };
     let history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
+    // 発走前スナップショットは初回保存を正本として保護する。
+    // 結果CSVの読込後や再予測で、後から予測順位を書き換えない。
     const old=history.findIndex(x=>x.key===key);
-    if(old>=0)history.splice(old,1);
+    if(old>=0){
+      renderPredictionHistory();
+      return true;
+    }
     history.push(snapshot);
     history=history.slice(-100);
     localStorage.setItem(KEIBA_PREDICTION_KEY,JSON.stringify(history));
