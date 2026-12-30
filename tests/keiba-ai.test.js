@@ -80,7 +80,7 @@ testRunner("backup restore rolls back stored values if a write fails", () => {
 testRunner("date-less manual prediction snapshots do not share an overwrite key", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   assert.ok(html.includes("canonicalRaceHistoryKey([place,date||savedAt,raceNo].join(\"|\"))"));
-  assert.ok(html.includes("const key = [place, date || savedAt, raceNo].join(\"|\");"));
+  assert.ok(html.includes("canonicalRaceHistoryKey([place, date || savedAt, raceNo].join(\"|\"))"));
 });
 testRunner("prediction history export includes the new model factors", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
