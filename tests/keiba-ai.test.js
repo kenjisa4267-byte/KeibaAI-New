@@ -79,7 +79,7 @@ testRunner("backup restore rolls back stored values if a write fails", () => {
 
 testRunner("date-less manual prediction snapshots do not share an overwrite key", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  assert.ok(html.includes("const key=[place,date||savedAt,raceNo].join(\"|\");"));
+  assert.ok(html.includes("canonicalRaceHistoryKey([place,date||savedAt,raceNo].join(\"|\"))"));
   assert.ok(html.includes("const key = [place, date || savedAt, raceNo].join(\"|\");"));
 });
 testRunner("prediction history export includes the new model factors", () => {
@@ -156,7 +156,7 @@ testRunner("result validation uses the saved pre-race prediction and does not ov
   const end = html.indexOf("function addHorse()", start);
   assert.ok(start >= 0 && end > start, "batch validator exists");
   const validator = html.slice(start, end);
-  assert.ok(validator.includes('const savedSnapshot=savedPredictions.find(item=>item?.key===raceKey);'));
+  assert.ok(validator.includes('const savedSnapshot=savedPredictions.find(item=>canonicalRaceHistoryKey(item?.key)===raceKey);'));
   assert.ok(validator.includes('const active=getActivePredictionRows(savedRows.slice().sort((a,b)=>Number(a.predictedRank)-Number(b.predictedRank)));'));
   assert.ok(validator.includes('const predictionSaved=!!savedSnapshot;'));
   assert.ok(!validator.includes('savePredictionSnapshot(active)'));
