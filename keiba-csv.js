@@ -1,4 +1,4 @@
-/* KEIBA AI CSV importer v1.5 - strict quote validation, result files, and Ban'ei exclusion */
+/* KEIBA AI CSV importer v1.7 - strict quote validation, result files, and Ban'ei-compatible shared import */
 (function(){
 "use strict";
 function parseCSV(text){
