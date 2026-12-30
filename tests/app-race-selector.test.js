@@ -165,3 +165,18 @@ test("changing racing type invalidates stale prediction and clears race-specific
   context.changeRaceType("地方");
   assert.equal(context.invalidated, undefined, "selecting the already active type must not invalidate data");
 });
+
+test("CSV import preserves the current race until a valid target race and starters are confirmed", () => {
+  const start = html.indexOf("async function importNARCSV()");
+  const end = html.indexOf("async function importAllNARCSVForVenueDate()", start);
+  assert.ok(start >= 0 && end > start);
+  const importer = html.slice(start, end);
+  const header = importer.slice(0, importer.indexOf("try{"));
+  assert.equal(header.includes("racePaybacks=[];"), false, "invalid input must not clear current paybacks");
+  assert.equal(header.includes("raceContext=null;"), false, "invalid input must not clear current race context");
+  const startersCheck = importer.indexOf("if(!selectedHorses.length)");
+  const invalidation = importer.indexOf("invalidatePredictionResult(\"CSVデータを取り込みました。");
+  const contextAssign = importer.indexOf("raceContext={place:placeKey");
+  assert.ok(startersCheck >= 0 && invalidation > startersCheck, "old result is invalidated only after starter rows exist");
+  assert.ok(contextAssign > invalidation, "new race context is assigned after stale result invalidation");
+});
