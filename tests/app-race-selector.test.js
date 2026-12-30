@@ -156,7 +156,7 @@ test("changing racing type invalidates stale prediction and clears race-specific
   vm.runInNewContext(html.slice(start, end), context);
   context.changeRaceType("地方");
   assert.equal(context.raceType, "地方");
-  assert.deepEqual(context.racePaybacks, []);
+  assert.equal(context.racePaybacks.length, 0);
   assert.equal(context.raceContext, null);
   assert.match(context.invalidated, /競馬の種類が変更/);
   assert.equal(context.draftSaved, true);
