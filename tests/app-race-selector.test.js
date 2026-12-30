@@ -25,6 +25,10 @@ function makeContext(races) {
       "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
     }[ch])),
     setType: type => { context.raceType = type; },
+    invalidatePredictionResult: message => { context.invalidated = message; },
+    saveDraft: () => { context.draftSaved = true; },
+    racePaybacks: ["old-payback"],
+    raceContext: { place: "東京" },
     raceType: "JRA"
   };
   const venueStart = html.indexOf("const LOCAL_FLAT_VENUES=");
@@ -97,4 +101,34 @@ test("batch prediction refuses ambiguous or conflicting horse identities before 
   assert.ok(batch.includes("hasRaceHorseIdentityMismatch("), "conflicting horse numbers and names are checked");
   assert.ok(batch.includes("mergeRaceHorseRows("), "starter and result rows are merged before accepting a race");
   assert.ok(batch.includes("conflictRaceKeys.has("), "CSV row conflicts exclude affected races");
+});
+
+
+test("selecting a different race invalidates stale prediction state and saves the new draft", async () => {
+  const { context, elements } = makeContext([
+    { "競馬場":"水沢", "競走年月日":"2026/11/01", "レース番号":"03" }
+  ]);
+  await context.loadRaceChoices();
+  elements.raceSelector.value = "0";
+  context.applyRaceChoice();
+  assert.equal(elements.place.value, "水沢");
+  assert.equal(elements.race.value, "3");
+  assert.equal(elements.raceDate.value, "20261101");
+  assert.equal(context.raceContext, null);
+  assert.deepEqual(context.racePaybacks, []);
+  assert.match(context.invalidated, /レースが変更されました/);
+  assert.equal(context.draftSaved, true);
+});
+
+test("empty race-selector choice leaves current race context and result untouched", async () => {
+  const { context, elements } = makeContext([
+    { "競馬場":"水沢", "競走年月日":"2026/11/01", "レース番号":"03" }
+  ]);
+  await context.loadRaceChoices();
+  elements.raceSelector.value = "";
+  context.applyRaceChoice();
+  assert.deepEqual(context.raceContext, { place: "東京" });
+  assert.deepEqual(context.racePaybacks, ["old-payback"]);
+  assert.equal(context.invalidated, undefined);
+  assert.equal(context.draftSaved, undefined);
 });
