@@ -129,9 +129,9 @@ test("same venue and race number on different dates remain separate across month
   });
   const result = await csv.importFiles([
     makeFile("202611_horselist.csv",
-      "競馬場,競走年月日,レース番号,馬番,馬名\\n水沢,20261101,3,5,馬A\\n"),
+      "競馬場,競走年月日,レース番号,馬番,馬名\n水沢,20261101,3,5,馬A\n"),
     makeFile("202612_horselist.csv",
-      "競馬場,競走年月日,レース番号,馬番,馬名\\n水沢,20261201,3,5,馬A\\n")
+      "競馬場,競走年月日,レース番号,馬番,馬名\n水沢,20261201,3,5,馬A\n")
   ]);
   assert.equal(result.horses.length, 2);
   assert.deepEqual(
