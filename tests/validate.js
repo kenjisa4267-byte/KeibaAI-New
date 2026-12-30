@@ -281,7 +281,7 @@ assert.equal(api.mergeRecords([
   const snapshotContext = {
     document: { getElementById: id => ({ value: id === "place" ? "名古屋" : id === "race" ? "1" : "20261225" }) },
     localStorage: { getItem: () => snapshotStore.value, setItem: (_key, value) => { snapshotStore.value = value; } },
-    raceType: "地方", raceContext: {}, renderPredictionHistory: () => {}
+    raceType: "地方", raceContext: {}, KEIBA_PREDICTION_KEY: "keibaAI.predictionHistory.v1", renderPredictionHistory: () => {}
   };
   vm.runInNewContext(snapshotSource, snapshotContext);
   snapshotContext.savePredictionSnapshot([{name:"発走前の馬",number:1,score:9,predictedRank:1}]);
