@@ -272,7 +272,7 @@ async function loadRaceChoices(){
   try{
     const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
-    const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
+    const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
     const get=(row,name,index)=>{
       if(Object.prototype.hasOwnProperty.call(row,name)) return row[name];
       const key=Object.keys(row).find(k=>clean(k)===clean(name));
@@ -406,7 +406,7 @@ async function importNARCSV(){
     const files=[...horseFiles,...raceFiles,...resultFiles,...paybackFiles];
     const data=await window.KeibaCSV.importFiles(files);
     const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
-    const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
+    const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
     const field=(row,name,index)=>{
       if(Object.prototype.hasOwnProperty.call(row,name)) return row[name];
       const key=Object.keys(row).find(k=>clean(k)===clean(name));
@@ -604,7 +604,7 @@ async function importAllNARCSVForVenueDate(){
     alert("JRAまたは地方競馬の競馬場名を入力してください。");return;
   }
   const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
-  const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
+  const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
   const field=(row,name,index)=>{
     if(Object.prototype.hasOwnProperty.call(row,name))return row[name];
     const key=Object.keys(row).find(k=>clean(k)===clean(name));
@@ -767,7 +767,7 @@ async function batchValidateCSVs(){
     return;
   }
   const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
-  const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
+  const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
   const field=(row,name)=>{
     if(!row)return "";
     if(Object.prototype.hasOwnProperty.call(row,name))return row[name];
@@ -1391,7 +1391,7 @@ function exportRaceHistory() {
 function getCurrentRacePaybacks(){
  if(!Array.isArray(racePaybacks)||!racePaybacks.length)return null;
  const clean=value=>String(value??"").normalize("NFKC").replace(/[\s\u3000\uFEFF]/g,"").trim();
- const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"");
+ const digits=value=>String(value??"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
  const place=clean(document.getElementById("place")?.value||"");
  const race=digits(document.getElementById("race")?.value||"");
  const contextMatches=clean(raceContext?.place||"")===place && digits(raceContext?.race||"")===race;
