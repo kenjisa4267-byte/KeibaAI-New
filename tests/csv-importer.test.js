@@ -140,3 +140,13 @@ test("same venue and race number on different dates remain separate across month
   );
   assert.equal(result.conflicts.length, 0);
 });
+
+test("duplicate keys normalize date separators and zero-padded numeric identifiers", () => {
+  const merged = csv.mergeRecords([
+    {競馬場:"水沢",競走年月日:"2026/11/01",レース番号:"03",馬番:"05",馬名:"馬A",騎手名:"騎手A"},
+    {競馬場:"水沢",競走年月日:"20261101",レース番号:"3",馬番:"5",馬名:"馬A",距離:"1400"}
+  ], "horselist");
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].騎手名, "騎手A");
+  assert.equal(merged[0].距離, "1400");
+});
