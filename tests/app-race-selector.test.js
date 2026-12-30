@@ -177,6 +177,11 @@ test("CSV import preserves the current race until a valid target race and starte
   const startersCheck = importer.indexOf("if(!selectedHorses.length)");
   const invalidation = importer.indexOf("invalidatePredictionResult(\"CSVデータを取り込みました。");
   const contextAssign = importer.indexOf("raceContext={place:placeKey");
+  const typeChange = importer.indexOf("setType(selectedVenueType)");
+  const paybackAssign = importer.indexOf("racePaybacks=matchingPaybacks");
   assert.ok(startersCheck >= 0 && invalidation > startersCheck, "old result is invalidated only after starter rows exist");
   assert.ok(contextAssign > invalidation, "new race context is assigned after stale result invalidation");
+  assert.ok(typeChange > invalidation, "racing type changes only after starter rows are confirmed");
+  assert.ok(paybackAssign > invalidation, "new paybacks are assigned after stale state is invalidated");
+  assert.ok(importer.indexOf("racePaybacks=[];") < invalidation, "old paybacks are cleared before new paybacks are assigned");
 });
