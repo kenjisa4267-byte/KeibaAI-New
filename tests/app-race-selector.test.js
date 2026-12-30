@@ -132,3 +132,36 @@ test("empty race-selector choice leaves current race context and result untouche
   assert.equal(context.invalidated, undefined);
   assert.equal(context.draftSaved, undefined);
 });
+
+test("changing racing type invalidates stale prediction and clears race-specific data", () => {
+  const elements = {
+    type: { textContent: "" },
+    jra: { classList: { toggle: () => {} } },
+    local: { classList: { toggle: () => {} } },
+    place: { value: "東京" },
+    race: { value: "11" },
+    raceDate: { value: "20261230" }
+  };
+  const context = {
+    document: { getElementById: id => elements[id] },
+    raceType: "JRA",
+    racePaybacks: [{ old: true }],
+    raceContext: { place: "東京", race: "11" },
+    invalidatePredictionResult: message => { context.invalidated = message; },
+    saveDraft: () => { context.draftSaved = true; }
+  };
+  const start = html.indexOf("function setType(type)");
+  const end = html.indexOf("const LOCAL_FLAT_VENUES=", start);
+  assert.ok(start >= 0 && end > start);
+  vm.runInNewContext(html.slice(start, end), context);
+  context.changeRaceType("地方");
+  assert.equal(context.raceType, "地方");
+  assert.deepEqual(context.racePaybacks, []);
+  assert.equal(context.raceContext, null);
+  assert.match(context.invalidated, /競馬の種類が変更/);
+  assert.equal(context.draftSaved, true);
+  context.invalidated = undefined;
+  context.draftSaved = false;
+  context.changeRaceType("地方");
+  assert.equal(context.invalidated, undefined, "selecting the already active type must not invalidate data");
+});
