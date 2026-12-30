@@ -197,3 +197,33 @@ test("manual CSV horse import invalidates the previous prediction when horses ar
   assert.ok(invalidate >= 0, "manual CSV import invalidates the old result snapshot");
   assert.ok(render > invalidate, "the updated horse list is rendered and saved after invalidation");
 });
+
+
+test("saved prediction result is restored only when the current race and horses match its fingerprint", () => {
+  const start = html.indexOf("const KEIBA_RESULT_SNAPSHOT_KEY");
+  const end = html.indexOf("function removeHorse(", start);
+  assert.ok(start >= 0 && end > start);
+  const storage = new Map();
+  const result = { innerHTML: "", textContent: "" };
+  const fields = { place:{value:"名古屋"}, race:{value:"1"}, raceDate:{value:"20261225"} };
+  const context = {
+    raceType:"地方",
+    raceContext:{place:"名古屋",race:"1",date:"20261225"},
+    horses:[{name:"馬A",number:1,ability:8,course:7,jockey:8,popularityRank:null,pace:5}],
+    document:{getElementById:id=>id==="result"?result:fields[id]},
+    localStorage:{
+      getItem:key=>storage.get(key)??null,
+      setItem:(key,value)=>storage.set(key,value),
+      removeItem:key=>storage.delete(key)
+    }
+  };
+  vm.runInNewContext(html.slice(start,end),context);
+  const fingerprint=context.getResultFingerprint();
+  storage.set("keibaAI.resultSnapshot.v1",JSON.stringify({version:1,fingerprint,html:"<p>保存済み予想</p>"}));
+  assert.equal(context.restorePredictionResultSnapshot(),true);
+  assert.equal(result.innerHTML,"<p>保存済み予想</p>");
+  fields.race.value="2";
+  result.innerHTML="現在の画面";
+  assert.equal(context.restorePredictionResultSnapshot(),false,"a different race must reject the old result");
+  assert.equal(result.innerHTML,"現在の画面","a mismatched snapshot must not replace current content");
+});
