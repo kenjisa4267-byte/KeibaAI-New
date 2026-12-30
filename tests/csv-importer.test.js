@@ -83,3 +83,21 @@ test("CSV parser rejects stray quotes and characters after a closing quote", () 
   assert.throws(() => csv.parseCSV('"馬A"x,注記'), /閉じ引用符の後に不正な文字/);
   assert.deepEqual(Array.from(csv.parseCSV('馬名,備考\n"馬A"  ,注記'), row => Array.from(row)), [["馬名","備考"],["馬A","注記"]]);
 });
+
+test("file reader decodes UTF-8 BOM and Shift_JIS CSV files", async () => {
+  const makeFile = (name, bytes) => ({
+    name,
+    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+  });
+  const utf8 = Buffer.from("\uFEFF競馬場,馬名\\n水沢,馬A\\n", "utf8");
+  const shiftJis = Uint8Array.from([
+    0x8b,0xa3,0x94,0x6e,0x8f,0xea,0x2c,0x94,0x6e,0x96,0xbc,0x0d,0x0a,
+    0x90,0x85,0x91,0xf2,0x2c,0x94,0x6e,0x42,0x0d,0x0a
+  ]);
+  const utf8Result = await csv.readFile(makeFile("utf8.csv", utf8));
+  assert.equal(utf8Result.records[0]["競馬場"], "水沢");
+  assert.equal(utf8Result.records[0]["馬名"], "馬A");
+  const shiftJisResult = await csv.readFile(makeFile("shift_jis.csv", shiftJis));
+  assert.equal(shiftJisResult.records[0]["競馬場"], "水沢");
+  assert.equal(shiftJisResult.records[0]["馬名"], "馬B");
+});
