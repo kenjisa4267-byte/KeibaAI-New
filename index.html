@@ -39,8 +39,8 @@ td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 
 <div class="card">
 <h2>① 競馬を選択</h2>
-<button id="jra" class="active" onclick="setType('JRA')">JRA中央競馬</button>
-<button id="local" onclick="setType('地方')">地方競馬</button>
+<button id="jra" class="active" onclick="changeRaceType('JRA')">JRA中央競馬</button>
+<button id="local" onclick="changeRaceType('地方')">地方競馬</button>
 <p id="type">JRA中央競馬</p>
 </div>
 
@@ -172,6 +172,16 @@ document.getElementById("type").textContent=
 type==="JRA"?"JRA中央競馬":"地方競馬（ばんえい含む）";
 document.getElementById("jra").classList.toggle("active",type==="JRA");
 document.getElementById("local").classList.toggle("active",type==="地方");
+}
+function changeRaceType(type){
+  if(type!=="JRA"&&type!=="地方")return;
+  const changed=raceType!==type;
+  setType(type);
+  if(!changed)return;
+  racePaybacks=[];
+  raceContext=null;
+  invalidatePredictionResult("競馬の種類が変更されました。レース情報を確認して、もう一度AI予想順位を計算してください。");
+  saveDraft();
 }
 
 const LOCAL_FLAT_VENUES=["門別","盛岡","水沢","浦和","船橋","大井","川崎","金沢","笠松","名古屋","園田","姫路","高知","佐賀"];
