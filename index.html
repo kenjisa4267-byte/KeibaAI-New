@@ -298,16 +298,24 @@ async function loadRaceChoices(){
   }
 }
 function applyRaceChoice(){
-  racePaybacks=[];
-  raceContext=null;
   const selector=document.getElementById("raceSelector");
   const choice=window.keibaRaceChoices?.[Number(selector.value)];
   if(!choice) return;
-  document.getElementById("place").value=choice.place;
-  document.getElementById("race").value=choice.race;
-  document.getElementById("raceDate").value=choice.date;
+  const place=document.getElementById("place");
+  const race=document.getElementById("race");
+  const date=document.getElementById("raceDate");
+  const changed=place.value!==choice.place||race.value!==choice.race||date.value!==choice.date;
+  place.value=choice.place;
+  race.value=choice.race;
+  date.value=choice.date;
   const t=venueType(choice.place);
   if(t==="地方"||t==="JRA")setType(t);
+  if(changed){
+    racePaybacks=[];
+    raceContext=null;
+    invalidatePredictionResult("レースが変更されました。CSVを取り込むか、出走馬を登録して再予想してください。");
+  }
+  saveDraft();
 }
 function selectRaceHorseRows(resultRows, baseRows, matchesRace){
   const completed=(resultRows||[]).filter(matchesRace);
