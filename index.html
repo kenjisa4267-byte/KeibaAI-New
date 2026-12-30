@@ -502,6 +502,8 @@ async function importNARCSV(){
     if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬が見つかりません。horselistまたはhorselist_resultを選択してください。"); return; }
 
     // 取込対象が確定してから古いレース状態を破棄し、新しいレース情報を反映する。
+    racePaybacks=[];
+    raceContext=null;
     invalidatePredictionResult("CSVデータを取り込みました。内容を確認して、AI予想順位を計算してください。");
     raceContext={place:placeKey,race:raceKey,date:selectedDate,name:String(field(selectedRace,"レース名",6)||""),distance:String(field(selectedRace,"距離",24)||""),weather:String(field(selectedRace,"天候",25)||""),track:String(field(selectedRace,"馬場",26)||"")};
     // 競馬場名からJRA/地方を判定
