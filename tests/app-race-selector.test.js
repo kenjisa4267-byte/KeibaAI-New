@@ -72,3 +72,29 @@ test("batch validation skip-reason counters include missing saved snapshots and 
   assert.ok(keys.includes("missingSavedPrediction"));
   assert.ok(keys.includes("savedPredictionMismatch"));
 });
+
+
+test("batch prediction clears each race and restores the original draft and screen in dry-run mode", () => {
+  const batchStart = html.indexOf("async function importAllNARCSVForVenueDate()");
+  const batchEnd = html.indexOf("async function batchValidateCSVs()", batchStart);
+  assert.ok(batchStart >= 0 && batchEnd > batchStart, "batch import function exists");
+  const batch = html.slice(batchStart, batchEnd);
+  assert.ok(batch.includes("horses=[];"), "each race starts with an empty horse list");
+  assert.ok(batch.includes("raceContext=null;"), "each race clears stale race context");
+  assert.ok(batch.includes("await importNARCSV();"), "each race is imported before prediction");
+  assert.ok(batch.includes("const predictionSaved=predict();"), "prediction runs after successful import");
+  assert.ok(batch.includes("window.alert=originalAlert;"), "temporary alert suppression is always reverted");
+  assert.ok(batch.includes("horses=originalHorses;"), "dry-run restores the original horse list");
+  assert.ok(batch.includes("localStorage.setItem(\"keibaAI.draft.v1\",originalDraft);"), "dry-run restores the original draft");
+  assert.ok(batch.includes("localStorage.removeItem(\"keibaAI.draft.v1\");"), "dry-run restores an originally absent draft");
+  assert.ok(batch.includes("最大20レース"), "batch import has a race-count safety limit");
+});
+
+test("batch prediction refuses ambiguous or conflicting horse identities before running", () => {
+  const batchStart = html.indexOf("async function importAllNARCSVForVenueDate()");
+  const batchEnd = html.indexOf("async function batchValidateCSVs()", batchStart);
+  const batch = html.slice(batchStart, batchEnd);
+  assert.ok(batch.includes("hasRaceHorseIdentityMismatch("), "conflicting horse numbers and names are checked");
+  assert.ok(batch.includes("mergeRaceHorseRows("), "starter and result rows are merged before accepting a race");
+  assert.ok(batch.includes("conflictRaceKeys.has("), "CSV row conflicts exclude affected races");
+});
