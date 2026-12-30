@@ -299,6 +299,7 @@ async function loadRaceChoices(){
 }
 function applyRaceChoice(){
   const selector=document.getElementById("raceSelector");
+  if(!selector?.value) return;
   const choice=window.keibaRaceChoices?.[Number(selector.value)];
   if(!choice) return;
   const place=document.getElementById("place");
