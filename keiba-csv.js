@@ -52,13 +52,13 @@ function normalized(value){
 function rowKey(row,type){
  const get=(...names)=>{for(const name of names){const value=normalized(row[name]);if(value)return value;}return "";};
  const venue=get("競馬場");
- const date=get("競走年月日").replace(/\\.0+$/,"").replace(/\\D/g,"");
- const race=get("レース番号").replace(/\\.0+$/,"").replace(/\\D/g,"").replace(/^0+(?=\\d)/,"");
+ const date=get("競走年月日").replace(/\.0+$/,"").replace(/\D/g,"");
+ const race=get("レース番号").replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
  // CSVによって日付の区切りや数値のゼロ埋めが異なる場合も同一キーにそろえる。
  // 必須キーが欠けた行を部分キーで統合すると、別レース・別馬のデータを誤結合する。
  if(!venue||!date||!race)return "";
  if(type==="racelist"||type==="payback")return [venue,date,race].join("|");
- const horseNumber=get("馬番").replace(/\\.0+$/,"").replace(/\\D/g,"").replace(/^0+(?=\\d)/,"");
+ const horseNumber=get("馬番").replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
  const horse=horseNumber||get("馬名");
  if(!horse)return "";
  return [venue,date,race,horse].join("|");
