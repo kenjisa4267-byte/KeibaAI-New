@@ -185,3 +185,15 @@ test("CSV import preserves the current race until a valid target race and starte
   assert.ok(paybackAssign > invalidation, "new paybacks are assigned after stale state is invalidated");
   assert.ok(importer.indexOf("racePaybacks=[];") < invalidation, "old paybacks are cleared before new paybacks are assigned");
 });
+
+
+test("manual CSV horse import invalidates the previous prediction when horses are added", () => {
+  const start = html.indexOf("async function importCSV()");
+  const end = html.indexOf("async function loadRaceChoices()", start);
+  assert.ok(start >= 0 && end > start);
+  const importer = html.slice(start, end);
+  const invalidate = importer.indexOf("if(count)invalidatePredictionResult(");
+  const render = importer.indexOf("showHorses();");
+  assert.ok(invalidate >= 0, "manual CSV import invalidates the old result snapshot");
+  assert.ok(render > invalidate, "the updated horse list is rendered and saved after invalidation");
+});
