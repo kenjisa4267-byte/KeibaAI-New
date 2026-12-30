@@ -109,9 +109,9 @@ test("overlapping CSV files flag conflicting horse data only for the affected ra
   });
   const result = await csv.importFiles([
     makeFile("202611_horselist.csv",
-      "競馬場,競走年月日,レース番号,馬番,馬名,騎手名\\n水沢,20261101,3,5,馬A,騎手A\\n水沢,20261101,4,2,馬B,騎手B\\n"),
+      "競馬場,競走年月日,レース番号,馬番,馬名,騎手名\n水沢,20261101,3,5,馬A,騎手A\n水沢,20261101,4,2,馬B,騎手B\n"),
     makeFile("202612_horselist.csv",
-      "競馬場,競走年月日,レース番号,馬番,馬名,騎手名\\n水沢,20261101,3,5,馬A,騎手C\\n水沢,20261102,3,5,馬A,騎手A\\n")
+      "競馬場,競走年月日,レース番号,馬番,馬名,騎手名\n水沢,20261101,3,5,馬A,騎手C\n水沢,20261102,3,5,馬A,騎手A\n")
   ]);
   assert.equal(result.horses.length, 3);
   assert.equal(result.conflicts.length, 1);
