@@ -121,3 +121,22 @@ test("overlapping CSV files flag conflicting horse data only for the affected ra
   assert.equal(blocked.has("水沢|20261102|3"), false);
   assert.equal(blocked.has("水沢|20261101|4"), false);
 });
+
+test("same venue and race number on different dates remain separate across monthly files", async () => {
+  const makeFile = (name, body) => ({
+    name,
+    arrayBuffer: async () => Buffer.from(body, "utf8")
+  });
+  const result = await csv.importFiles([
+    makeFile("202611_horselist.csv",
+      "競馬場,競走年月日,レース番号,馬番,馬名\\n水沢,20261101,3,5,馬A\\n"),
+    makeFile("202612_horselist.csv",
+      "競馬場,競走年月日,レース番号,馬番,馬名\\n水沢,20261201,3,5,馬A\\n")
+  ]);
+  assert.equal(result.horses.length, 2);
+  assert.deepEqual(
+    Array.from(result.horses, row => row["競走年月日"]).sort(),
+    ["20261101", "20261201"]
+  );
+  assert.equal(result.conflicts.length, 0);
+});
