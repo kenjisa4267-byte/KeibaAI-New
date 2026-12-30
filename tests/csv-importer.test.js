@@ -89,7 +89,7 @@ test("file reader decodes UTF-8 BOM and Shift_JIS CSV files", async () => {
     name,
     arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
   });
-  const utf8 = Buffer.from("\uFEFF競馬場,馬名\\n水沢,馬A\\n", "utf8");
+  const utf8 = Buffer.from("\uFEFF競馬場,馬名\n水沢,馬A\n", "utf8");
   const shiftJis = Uint8Array.from([
     0x8b,0xa3,0x94,0x6e,0x8f,0xea,0x2c,0x94,0x6e,0x96,0xbc,0x0d,0x0a,
     0x90,0x85,0x91,0xf2,0x2c,0x94,0x6e,0x42,0x0d,0x0a
