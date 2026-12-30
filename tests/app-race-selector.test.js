@@ -115,7 +115,7 @@ test("selecting a different race invalidates stale prediction state and saves th
   assert.equal(elements.race.value, "3");
   assert.equal(elements.raceDate.value, "20261101");
   assert.equal(context.raceContext, null);
-  assert.deepEqual(context.racePaybacks, []);
+  assert.equal(context.racePaybacks.length, 0);
   assert.match(context.invalidated, /レースが変更されました/);
   assert.equal(context.draftSaved, true);
 });
