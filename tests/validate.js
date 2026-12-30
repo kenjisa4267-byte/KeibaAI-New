@@ -273,7 +273,7 @@ assert.equal(api.mergeRecords([
   assert.equal(engine.predict([{name:"単独馬"}]).length, 0, "prediction requires at least two horses");
   console.log("PASS: prediction engine weights, popularity bounds, missing-data handling, and minimum field size.");
 
-  const snapshotStart = html.indexOf("function savePredictionSnapshot(");
+  const snapshotStart = html.indexOf("function canonicalRaceHistoryKey(");
   const snapshotEnd = html.indexOf("function renderPredictionHistory(", snapshotStart);
   assert.ok(snapshotStart >= 0 && snapshotEnd > snapshotStart, "prediction snapshot saver exists");
   const snapshotSource = html.slice(snapshotStart, snapshotEnd);
