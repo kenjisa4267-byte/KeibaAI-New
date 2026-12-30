@@ -273,6 +273,24 @@ assert.equal(api.mergeRecords([
   assert.equal(engine.predict([{name:"単独馬"}]).length, 0, "prediction requires at least two horses");
   console.log("PASS: prediction engine weights, popularity bounds, missing-data handling, and minimum field size.");
 
+  const snapshotStart = html.indexOf("function savePredictionSnapshot(");
+  const snapshotEnd = html.indexOf("function renderPredictionHistory(", snapshotStart);
+  assert.ok(snapshotStart >= 0 && snapshotEnd > snapshotStart, "prediction snapshot saver exists");
+  const snapshotSource = html.slice(snapshotStart, snapshotEnd);
+  const snapshotStore = { value: "[]" };
+  const snapshotContext = {
+    document: { getElementById: id => ({ value: id === "place" ? "名古屋" : id === "race" ? "1" : "20261225" }) },
+    localStorage: { getItem: () => snapshotStore.value, setItem: (_key, value) => { snapshotStore.value = value; } },
+    raceType: "地方", raceContext: {}, renderPredictionHistory: () => {}
+  };
+  vm.runInNewContext(snapshotSource, snapshotContext);
+  snapshotContext.savePredictionSnapshot([{name:"発走前の馬",number:1,score:9,predictedRank:1}]);
+  snapshotContext.savePredictionSnapshot([{name:"結果後に変わった馬",number:2,score:10,predictedRank:1}]);
+  const immutableSnapshot = JSON.parse(snapshotStore.value);
+  assert.equal(immutableSnapshot.length, 1, "same race keeps one prediction snapshot");
+  assert.equal(immutableSnapshot[0].horses[0].name, "発走前の馬", "later prediction cannot overwrite the original pre-race snapshot");
+  console.log("PASS: original pre-race prediction snapshots are immutable on repeat prediction.");
+
   const recordStart = html.indexOf("const recordScore=(record)=>{");
   const recordEnd = html.indexOf("const weightedRecord=(a,b)=>{", recordStart);
   assert.ok(recordStart >= 0 && recordEnd > recordStart, "pre-race record scorer exists");
