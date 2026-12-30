@@ -183,7 +183,7 @@ assert.equal(api.mergeRecords([
   assert.equal(finishContext.hasCompleteFinishData(fullField.filter(h => h.finish !== null)), true);
   assert.ok(html.includes("検証履歴には保存していません。"), "partial results are excluded from validation history");
 
-  const historyStart = html.indexOf("function saveRaceHistoryAndRender(");
+  const historyStart = html.indexOf("function canonicalRaceHistoryKey(");
   const historyEnd = html.indexOf("function renderRaceHistory(", historyStart);
   assert.ok(historyStart >= 0 && historyEnd > historyStart, "race history saver exists");
   const historySource = html.slice(historyStart, historyEnd);
