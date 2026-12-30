@@ -925,7 +925,7 @@ async function batchValidateCSVs(){
       if(!hasCompleteFinishData(horsesForRace)){skip('incompleteFinish');continue;}
       // Result validation must use the immutable pre-race snapshot, never recalculate after results arrive.
       const savedPredictions=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
-      const savedSnapshot=savedPredictions.find(item=>item?.key===raceKey);
+      const savedSnapshot=savedPredictions.find(item=>canonicalRaceHistoryKey(item?.key)===raceKey);
       if(!savedSnapshot||!Array.isArray(savedSnapshot.horses)||savedSnapshot.horses.length<2){skip('missingSavedPrediction');continue;}
       const savedRows=savedSnapshot.horses.map(saved=>{
         const current=horsesForRace.find(h=>
@@ -1235,6 +1235,14 @@ function importAppBackup(){
 }
 
 const KEIBA_PREDICTION_KEY = "keibaAI.predictionHistory.v1";
+function canonicalRaceHistoryKey(value){
+  const parts=String(value||"").split("|");
+  if(parts.length<3)return String(value||"");
+  const place=parts[parts.length-3];
+  const date=String(parts[parts.length-2]||"").replace(/\\D/g,"");
+  const race=String(parts[parts.length-1]||"").normalize("NFKC").trim().replace(/\\.0+$/,"").replace(/\\D/g,"").replace(/^0+(?=\\d)/,"");
+  return [place,date,race].join("|");
+}
 function savePredictionSnapshot(rows){
   try{
     const place=document.getElementById("place").value.trim();
@@ -1242,7 +1250,7 @@ function savePredictionSnapshot(rows){
     const date=(document.getElementById("raceDate")?.value||"").replace(/[^\d]/g,"");
     const savedAt=new Date().toISOString();
     // 日付未入力の手入力レースは、同じ競馬場・Rでも別開催の可能性があるため上書きしない。
-    const key=[place,date||savedAt,raceNo].join("|");
+    const key=canonicalRaceHistoryKey([place,date||savedAt,raceNo].join("|"));
     const snapshot={
       key,label:raceType+" "+place+" "+raceNo+"R ("+(date||"日付なし")+")",
       savedAt,raceContext,
@@ -1251,7 +1259,7 @@ function savePredictionSnapshot(rows){
     let history=JSON.parse(localStorage.getItem(KEIBA_PREDICTION_KEY)||"[]");
     // 発走前スナップショットは初回保存を正本として保護する。
     // 結果CSVの読込後や再予測で、後から予測順位を書き換えない。
-    const old=history.findIndex(x=>x.key===key);
+    const old=history.findIndex(x=>canonicalRaceHistoryKey(x.key)===key);
     if(old>=0){
       renderPredictionHistory();
       return true;
@@ -1305,7 +1313,7 @@ function saveRaceHistoryAndRender(predictionRows, actualRows, resultSource = "ho
     syncRaceTypeWithVenue();
     const savedAt = new Date().toISOString();
     // 日付不明の検証記録を別開催で上書きしない。
-    const key = [place, date || savedAt, raceNo].join("|");
+    const key = canonicalRaceHistoryKey([place, date || savedAt, raceNo].join("|"));
     const actualTop3 = actualRows.filter(h => Number(h.finish) <= 3);
     const predictedTop3 = predictionRows.filter(h => h.predictedRank <= 3);
     const actualWinners = actualRows.filter(h => Number(h.finish) === 1);
@@ -1325,7 +1333,7 @@ function saveRaceHistoryAndRender(predictionRows, actualRows, resultSource = "ho
     const deduped = new Map();
     history.forEach(x => {
       const parts = String(x.key || "").split("|");
-      const normalizedKey = parts.length >= 4 ? parts.slice(-3).join("|") : String(x.key || "");
+      const normalizedKey = canonicalRaceHistoryKey(parts.length >= 4 ? parts.slice(-3).join("|") : String(x.key || ""));
       if (normalizedKey) deduped.set(normalizedKey, {...x, key: normalizedKey});
     });
     history = Array.from(deduped.values());
