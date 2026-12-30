@@ -263,6 +263,7 @@ async function importCSV(){
 
   });
 
+  if(count)invalidatePredictionResult("CSVから出走馬を取り込みました。内容を確認して、もう一度AI予想順位を計算してください。");
   showHorses();
 
   alert(count+"頭登録しました。スキップ："+skip+"件");
