@@ -286,3 +286,22 @@ testRunner("backup payload rejects malformed records and preserves valid predict
   assert.throws(() => context.normalizeBackupPayload({ ...valid, predictions: [{ ...valid.predictions[0], horses: [{ name: "" }] }] }));
   assert.throws(() => context.normalizeBackupPayload({ ...valid, draft: { horses: [{ name: "馬A", ability: 11 }] } }));
 });
+
+
+testRunner("backup history merge canonicalizes legacy padded race keys before deduplication", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const start = html.indexOf("function sortBackupHistory(");
+  const end = html.indexOf("function mergeBackupDraft(", start);
+  const keyStart = html.indexOf("function canonicalRaceHistoryKey(");
+  const keyEnd = html.indexOf("function savePredictionSnapshot(", keyStart);
+  assert.ok(start >= 0 && end > start && keyStart >= 0 && keyEnd > keyStart);
+  const context = {};
+  vm.runInNewContext(html.slice(start, end) + html.slice(keyStart, keyEnd), context);
+  const merged = context.mergeBackupHistory(
+    [{ key: "水沢|20261101|03", savedAt: "2026-11-01T01:00:00Z", marker: "legacy" }],
+    [{ key: "水沢|20261101|3", savedAt: "2026-11-01T02:00:00Z", marker: "canonical" }]
+  );
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].key, "水沢|20261101|3");
+  assert.equal(merged[0].marker, "canonical");
+});
