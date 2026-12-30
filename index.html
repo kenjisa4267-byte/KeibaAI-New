@@ -1239,8 +1239,8 @@ function canonicalRaceHistoryKey(value){
   const parts=String(value||"").split("|");
   if(parts.length<3)return String(value||"");
   const place=parts[parts.length-3];
-  const date=String(parts[parts.length-2]||"").replace(/\\D/g,"");
-  const race=String(parts[parts.length-1]||"").normalize("NFKC").trim().replace(/\\.0+$/,"").replace(/\\D/g,"").replace(/^0+(?=\\d)/,"");
+  const date=String(parts[parts.length-2]||"").replace(/\D/g,"");
+  const race=String(parts[parts.length-1]||"").normalize("NFKC").trim().replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
   return [place,date,race].join("|");
 }
 function savePredictionSnapshot(rows){
