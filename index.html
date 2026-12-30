@@ -1137,10 +1137,12 @@ function mergeBackupHistory(current,incoming){
   const map=new Map();
   [...current,...incoming].forEach((item,index)=>{
     if(!item||typeof item.key!=="string"||!item.key)return;
-    const previous=map.get(item.key);
+    const key=typeof canonicalRaceHistoryKey==="function"?canonicalRaceHistoryKey(item.key):item.key;
+    const normalizedItem=key===item.key?item:{...item,key};
+    const previous=map.get(key);
     const currentTime=Date.parse(previous?.item?.savedAt)||0;
-    const nextTime=Date.parse(item.savedAt)||0;
-    if(!previous||nextTime>=currentTime)map.set(item.key,{item,index});
+    const nextTime=Date.parse(normalizedItem.savedAt)||0;
+    if(!previous||nextTime>=currentTime)map.set(key,{item:normalizedItem,index});
   });
   return sortBackupHistory(Array.from(map.values()).map(entry=>entry.item));
 }
