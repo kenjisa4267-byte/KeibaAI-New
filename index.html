@@ -404,8 +404,6 @@ function isKnownNonFinisher(value){
   return getFinishStatus(value)!=="unknown";
 }
 async function importNARCSV(){
-  racePaybacks=[];
-  raceContext=null;
   const horseFiles=Array.from(document.getElementById("horseFile").files||[]);
   const raceFiles=Array.from(document.getElementById("raceFile").files||[]);
   const resultFiles=Array.from(document.getElementById("resultFile").files||[]);
@@ -506,6 +504,11 @@ async function importNARCSV(){
       h=>digits(field(h,"馬番",6))||clean(field(h,"馬名",7))
     );
     if(!selectedHorses.length){ alert("レース情報は見つかりましたが、該当レースの出走馬が見つかりません。horselistまたはhorselist_resultを選択してください。"); return; }
+
+    // 取込対象が確定してから古いレース状態を破棄する。入力不足やCSV不一致では既存画面を壊さない。
+    racePaybacks=[];
+    raceContext=null;
+    invalidatePredictionResult("CSVデータを取り込みました。内容を確認して、AI予想順位を計算してください。");
 
     // CSVの成績欄は当該レースの発走前までの累積成績。現在の着順は差し引かない。
     const recordScore=(record)=>{
