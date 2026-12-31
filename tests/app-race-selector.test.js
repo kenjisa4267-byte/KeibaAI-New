@@ -227,3 +227,22 @@ test("saved prediction result is restored only when the current race and horses 
   assert.equal(context.restorePredictionResultSnapshot(),false,"a different race must reject the old result");
   assert.equal(result.innerHTML,"現在の画面","a mismatched snapshot must not replace current content");
 });
+
+
+test("manual CSV import uses the shared quote-aware CSV parser", () => {
+  const start = html.indexOf("async function importCSV()");
+  const end = html.indexOf("async function loadRaceChoices()", start);
+  assert.ok(start >= 0 && end > start);
+  const importer = html.slice(start, end);
+  assert.match(importer, /window\\.KeibaCSV\\.parseCSV\\(reader\\.result\\)/);
+  assert.doesNotMatch(importer, /row\\.split\\(","\\)/);
+});
+
+test("shared CSV parser handles quoted commas and embedded line breaks", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "keiba-csv.js"), "utf8");
+  const context = { window: {} };
+  vm.runInNewContext(source, context);
+  const rows = context.window.KeibaCSV.parseCSV('馬名,能力,コース,展開,騎手\\n"馬A,特別",8,7,6,9\\n"馬B\\n別名",7,8,6,8');
+  assert.deepEqual(Array.from(rows[1]), ["馬A,特別", "8", "7", "6", "9"]);
+  assert.deepEqual(Array.from(rows[2]), ["馬B\\n別名", "7", "8", "6", "8"]);
+});
