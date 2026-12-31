@@ -213,18 +213,24 @@ async function importCSV(){
 
  reader.onload=function(){
 
-  const rows=reader.result.replace(/^\uFEFF/,"").split(/\r?\n/);
+  let rows;
+  try{
+   if(!window.KeibaCSV||typeof window.KeibaCSV.parseCSV!=="function")throw new Error("CSV読み込み機能が見つかりません。ページを再読み込みしてください。");
+   rows=window.KeibaCSV.parseCSV(reader.result);
+  }catch(error){
+   alert("CSVを読み込めません："+error.message);
+   return;
+  }
 
   let count=0;
 
   let skip=0;
 
-  rows.forEach((row,i)=>{
+  rows.forEach((c,i)=>{
 
-   if(!row.trim())return;
+   if(!c||!c.length)return;
 
-   const c=row.split(",").map(v=>v.trim());
-
+   c=c.map(v=>String(v??"").trim());
    if(i===0&&c[0]==="馬名")return;
 
    if(c.length<5){skip++;return;}
