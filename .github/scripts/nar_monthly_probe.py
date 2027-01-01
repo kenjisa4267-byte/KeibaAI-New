@@ -73,7 +73,7 @@ horses = decoded["horselist"]
 banei = sum(1 for row in horses if "ばんえい" in (row.get("競馬場") or ""))
 dates = [((row.get("競走年月日") or "").strip()) for row in decoded["racelist"]]
 dates = [d for d in dates if d]
-print(f"HORSE_ROWS={len(horses)} BAN_EI_ROWS_TO_EXCLUDE={banei}")
+print(f"HORSE_ROWS={len(horses)} BAN_EI_ROWS_INCLUDED={banei}")
 print(f"RACE_DATE_MIN={min(dates) if dates else 'none'} RACE_DATE_MAX={max(dates) if dates else 'none'}")
 print("CHECK_PASSED=official monthly ZIP, CSV types, encoding, and app-required headers verified")
 print("PRIVACY=archive held in memory only; no CSV rows or source archive saved or published")
