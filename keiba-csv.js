@@ -12,15 +12,15 @@ function parseCSV(text){
    else cell+=c;
   }else if(afterQuote){
    if(c===","){row.push(cell.trim());cell="";afterQuote=false;}
-   else if(c==="\n"){row.push(cell.trim());rows.push(row);row=[];cell="";afterQuote=false;}
-   else if(c==="\r"||c===" "||c==="\t")continue;
+   else if(c==="\n"||c==="\r"){if(c==="\r"&&n==="\n")i++;row.push(cell.trim());rows.push(row);row=[];cell="";afterQuote=false;}
+   else if(c===" "||c==="\t")continue;
    else throw new Error("CSVの閉じ引用符の後に不正な文字があります。");
   }else if(c==='"'){
    if(cell.length)throw new Error("CSVの引用符の位置が正しくありません。");
    quoted=true;
   }else if(c===","){row.push(cell.trim());cell="";}
-  else if(c==="\n"){row.push(cell.trim());rows.push(row);row=[];cell="";}
-  else if(c!=="\r")cell+=c;
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&n==="\n")i++;row.push(cell.trim());rows.push(row);row=[];cell="";}
+  else cell+=c;
  }
  if(quoted)throw new Error("CSVの引用符が閉じられていません。");
  if(cell.length||row.length){row.push(cell.trim());rows.push(row);}
