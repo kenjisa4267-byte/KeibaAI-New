@@ -19,6 +19,17 @@ test("CSV parser handles commas, escaped quotes, and quoted newlines", () => {
   assert.equal(rows[2][2], "1行目\n2行目");
 });
 
+test("CSV parser supports CR-only and CRLF line endings, including quoted fields", () => {
+  const crOnly = csv.parseCSV('馬名,備考\\r"馬A","1行目\\r2行目"\\r"馬B",通常\\r');
+  assert.deepEqual(Array.from(crOnly, row => Array.from(row)), [
+    ["馬名", "備考"],
+    ["馬A", "1行目\\r2行目"],
+    ["馬B", "通常"]
+  ]);
+  const crlf = csv.parseCSV('馬名,備考\\r\\n"馬C",引用\\r\\n');
+  assert.deepEqual(Array.from(crlf, row => Array.from(row)), [["馬名", "備考"], ["馬C", "引用"]]);
+});
+
 test("file classifier distinguishes the four supported CSV types", () => {
   assert.equal(csv.classify("202611_horselist.csv"), "horselist");
   assert.equal(csv.classify("202611_racelist.csv"), "racelist");
