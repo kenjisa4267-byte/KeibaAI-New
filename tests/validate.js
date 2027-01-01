@@ -54,6 +54,26 @@ assert.equal(api.mergeRecords([
   assert.equal(imported.races.length, 1);
   assert.equal(imported.paybacks.length, 1);
 
+  // Empty payout files are valid before results are published; distinct payout rows for one race must survive.
+  const payoutHeader="競馬場,競走年月日,レース番号,馬複組番1,馬複払戻金（円）";
+  const payoutRows=[
+    "大井,20261101,1,1-2,350",
+    "大井,20261101,1,1-3,520",
+    "大井,20261101,1,1-2,350"
+  ].join("\\r\\n");
+  const payoutImport=await api.importFiles([
+    makeFile("202611_payback.csv",payoutHeader+"\\r\\n"+payoutRows+"\\r\\n"),
+    makeFile("202612_payback.csv",payoutHeader+"\\r\\n")
+  ]);
+  assert.equal(payoutImport.paybacks.length,2,"distinct payout combinations survive while exact duplicate payout rows collapse");
+  assert.equal(payoutImport.counts.payback,3,"source payout count includes duplicate rows before deduplication");
+  assert.equal(payoutImport.paybacks[0]["馬複払戻金（円）"],"350");
+  assert.equal(payoutImport.paybacks[1]["馬複払戻金（円）"],"520");
+  assert.equal(payoutImport.schemas.filter(x=>x.type==="payback").length,2,"header-only monthly payout CSV is accepted");
+  const emptyImport=await api.importFiles([makeFile("202701_payback.csv",payoutHeader+"\\r\\n")]);
+  assert.equal(emptyImport.paybacks.length,0,"header-only payout CSV produces an empty payout collection without throwing");
+  console.log("PASS: payout import preserves distinct combinations, removes exact duplicates, and accepts empty monthly files.");
+
   const html = fs.readFileSync("index.html", "utf8");
   const helperStart = html.indexOf("const LOCAL_FLAT_VENUES=");
   const helperEnd = html.indexOf("async function importCSV()", helperStart);
