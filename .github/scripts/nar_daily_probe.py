@@ -49,7 +49,7 @@ for kind in ("horselist","racelist","payback"):
     if kind in ("horselist","racelist"):
         blank=sum(1 for r in rows if not all((r.get(k) or "").strip() for k in ("競馬場","競走年月日","レース番号")))
         banei=sum(1 for r in rows if "ばんえい" in (r.get("競馬場") or ""))
-        print(f"{kind.upper()}_BLANK_RACE_KEYS={blank} BAN_EI_ROWS_TO_EXCLUDE={banei}")
+        print(f"{kind.upper()}_BLANK_RACE_KEYS={blank} BAN_EI_ROWS_INCLUDED={banei}")
         if blank: failed=True
 print("DAILY_CHECK_FAILED=validation" if failed else "DAILY_CHECK_PASSED=official daily ZIP, encoding, and app-required headers verified")
 print("PRIVACY=archive held in memory only; no CSV rows or source archive saved or published")
