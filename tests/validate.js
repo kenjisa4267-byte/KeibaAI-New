@@ -96,21 +96,21 @@ assert.equal(api.mergeRecords([
   const finishStart = html.indexOf("function parseFinishValue(value){");
   const finishEnd = html.indexOf("function isKnownNonFinisher(value){", finishStart);
   assert.ok(finishStart >= 0 && finishEnd > finishStart, "finish parser and status helpers exist");
-  const finishContext = {};
-  vm.runInNewContext(html.slice(finishStart, finishEnd), finishContext);
-  assert.equal(vm.runInNewContext('parseFinishValue("1")', finishContext), 1);
-  assert.equal(vm.runInNewContext('parseFinishValue("2着")', finishContext), 2);
-  assert.equal(vm.runInNewContext('parseFinishValue("3位")', finishContext), 3);
-  assert.equal(vm.runInNewContext('parseFinishValue("1.0")', finishContext), 1);
-  assert.equal(vm.runInNewContext('parseFinishValue("1（同着）")', finishContext), 1);
-  assert.equal(vm.runInNewContext('parseFinishValue("失格")', finishContext), null);
-  assert.equal(vm.runInNewContext('parseFinishValue("取消")', finishContext), null);
-  assert.equal(vm.runInNewContext('parseFinishValue("0")', finishContext), null);
-  assert.equal(vm.runInNewContext('parseFinishValue("1.5")', finishContext), null);
-  assert.equal(vm.runInNewContext('getFinishStatus("競走除外")', finishContext), "withdrawn");
-  assert.equal(vm.runInNewContext('getFinishStatus("競走中止")', finishContext), "non-finisher");
-  assert.equal(vm.runInNewContext('getFinishStatus("失格")', finishContext), "non-finisher");
-  assert.equal(vm.runInNewContext('getFinishStatus("同着")', finishContext), "unknown");
+  const finishParserContext = {};
+  vm.runInNewContext(html.slice(finishStart, finishEnd), finishParserContext);
+  assert.equal(vm.runInNewContext('parseFinishValue("1")', finishParserContext), 1);
+  assert.equal(vm.runInNewContext('parseFinishValue("2着")', finishParserContext), 2);
+  assert.equal(vm.runInNewContext('parseFinishValue("3位")', finishParserContext), 3);
+  assert.equal(vm.runInNewContext('parseFinishValue("1.0")', finishParserContext), 1);
+  assert.equal(vm.runInNewContext('parseFinishValue("1（同着）")', finishParserContext), 1);
+  assert.equal(vm.runInNewContext('parseFinishValue("失格")', finishParserContext), null);
+  assert.equal(vm.runInNewContext('parseFinishValue("取消")', finishParserContext), null);
+  assert.equal(vm.runInNewContext('parseFinishValue("0")', finishParserContext), null);
+  assert.equal(vm.runInNewContext('parseFinishValue("1.5")', finishParserContext), null);
+  assert.equal(vm.runInNewContext('getFinishStatus("競走除外")', finishParserContext), "withdrawn");
+  assert.equal(vm.runInNewContext('getFinishStatus("競走中止")', finishParserContext), "non-finisher");
+  assert.equal(vm.runInNewContext('getFinishStatus("失格")', finishParserContext), "non-finisher");
+  assert.equal(vm.runInNewContext('getFinishStatus("同着")', finishParserContext), "unknown");
   const row = (race, name) => ({race, name});
   const matchesRace = x => x.race === "today";
   const mergeStart = html.indexOf("function mergeRaceHorseRows(");
@@ -207,18 +207,18 @@ assert.equal(api.mergeRecords([
   const finishHelperStart = html.indexOf("function hasCompleteFinishData(");
   const finishHelperEnd = html.indexOf("function predict()", finishHelperStart);
   assert.ok(finishHelperStart >= 0 && finishHelperEnd > finishHelperStart, "full-field result validation helpers exist");
-  const finishContext = {};
-  vm.runInNewContext(html.slice(finishHelperStart, finishHelperEnd), finishContext);
+  const finishParserContext = {};
+  vm.runInNewContext(html.slice(finishHelperStart, finishHelperEnd), finishParserContext);
   const fullField = [
     {name:"馬A",predictedRank:1,finish:2},
     {name:"馬B",predictedRank:2,finish:1},
     {name:"馬C",predictedRank:3,finish:null},
     {name:"馬D",predictedRank:4,finish:3}
   ];
-  assert.equal(finishContext.hasCompleteFinishData(fullField), false, "partial finish data must not qualify as a complete race");
-  const finishedOnly = finishContext.getFinishedPredictionRows(fullField);
+  assert.equal(finishParserContext.hasCompleteFinishData(fullField), false, "partial finish data must not qualify as a complete race");
+  const finishedOnly = finishParserContext.getFinishedPredictionRows(fullField);
   assert.deepEqual(Array.from(finishedOnly, h => h.predictedRank), [1,2,4], "finished horses retain their original full-field AI ranks");
-  assert.equal(finishContext.hasCompleteFinishData(fullField.filter(h => h.finish !== null)), true);
+  assert.equal(finishParserContext.hasCompleteFinishData(fullField.filter(h => h.finish !== null)), true);
   assert.ok(html.includes("検証履歴には保存していません。"), "partial results are excluded from validation history");
 
   const historyStart = html.indexOf("function canonicalRaceHistoryKey(");
