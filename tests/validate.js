@@ -60,17 +60,17 @@ assert.equal(api.mergeRecords([
     "大井,20261101,1,1-2,350",
     "大井,20261101,1,1-3,520",
     "大井,20261101,1,1-2,350"
-  ].join("\\r\\n");
+  ].join("\r\n");
   const payoutImport=await api.importFiles([
-    makeFile("202611_payback.csv",payoutHeader+"\\r\\n"+payoutRows+"\\r\\n"),
-    makeFile("202612_payback.csv",payoutHeader+"\\r\\n")
+    makeFile("202611_payback.csv",payoutHeader+"\r\n"+payoutRows+"\r\n"),
+    makeFile("202612_payback.csv",payoutHeader+"\r\n")
   ]);
   assert.equal(payoutImport.paybacks.length,2,"distinct payout combinations survive while exact duplicate payout rows collapse");
   assert.equal(payoutImport.counts.payback,3,"source payout count includes duplicate rows before deduplication");
   assert.equal(payoutImport.paybacks[0]["馬複払戻金（円）"],"350");
   assert.equal(payoutImport.paybacks[1]["馬複払戻金（円）"],"520");
   assert.equal(payoutImport.schemas.filter(x=>x.type==="payback").length,2,"header-only monthly payout CSV is accepted");
-  const emptyImport=await api.importFiles([makeFile("202701_payback.csv",payoutHeader+"\\r\\n")]);
+  const emptyImport=await api.importFiles([makeFile("202701_payback.csv",payoutHeader+"\r\n")]);
   assert.equal(emptyImport.paybacks.length,0,"header-only payout CSV produces an empty payout collection without throwing");
   console.log("PASS: payout import preserves distinct combinations, removes exact duplicates, and accepts empty monthly files.");
 
