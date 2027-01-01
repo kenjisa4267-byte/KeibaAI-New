@@ -468,6 +468,46 @@ assert.equal(api.mergeRecords([
   assert.ok(html.includes("horselistまたはhorselist_result"));
   assert.ok(html.includes("buildPairReturnSummary"));
   assert.ok(html.includes('x.raceName||"","","","",h.gate'), "horse export rows must align with the CSV header columns");
+
+  // Execute the real validation CSV exporter and verify every emitted row has the header's 31 columns.
+  const exportStart = html.indexOf("function exportRaceHistory()");
+  const exportEnd = html.indexOf("function getCurrentRacePaybacks()", exportStart);
+  assert.ok(exportStart >= 0 && exportEnd > exportStart, "validation CSV exporter exists");
+  let exportedBlob = null;
+  const exportContext = {
+    KEIBA_HISTORY_KEY:"keibaAI.raceHistory.v1",
+    localStorage:{getItem:()=>JSON.stringify([{
+      key:"東京|20261128|11",label:"JRA 東京 11R",savedAt:"2026-11-28T10:00:00.000Z",
+      count:2,finishedCount:2,actualTop3Count:2,distance:"2400",weather:"晴",track:"良",
+      raceName:"テスト杯",winnerHit:true,top3Hits:2,rankError:0.5,resultSource:"horselist_full",
+      horseDetails:[{
+        gate:1,number:1,name:"馬A",jockeyName:"騎手A",carriedWeight:56,
+        predictedRank:1,actualFinish:1,rankDifference:0,score:9.1,
+        breakdown:{
+          "全成績・能力":{score:8.1},"競馬場成績":{score:7.2},
+          "距離成績":{score:8.3},"騎手評価":{score:7.4},
+          "距離・コース適性":{score:8.5},"人気度":{score:6.6}
+        },dataCoverage:5,startsUsed:4
+      }]
+    }])},
+    Blob:class {constructor(parts){this.parts=parts;exportedBlob=this;}},
+    URL:{createObjectURL:()=> "blob:test",revokeObjectURL:()=>{}},
+    document:{body:{appendChild:()=>{}},createElement:()=>({click:()=>{},remove:()=>{}})},
+    setTimeout:()=>{},alert:message=>{throw new Error(message)}
+  };
+  vm.runInNewContext(html.slice(exportStart,exportEnd),exportContext);
+  vm.runInNewContext("exportRaceHistory()",exportContext);
+  assert.ok(exportedBlob,"validation exporter creates a CSV blob");
+  const exportedText=exportedBlob.parts.join("");
+  const exportedRows=api.parseCSV(exportedText.replace(/^\\uFEFF/,""));
+  assert.equal(exportedRows.length,3,"CSV contains one header, one race summary, and one horse row");
+  assert.equal(exportedRows[0].length,31,"CSV header has 31 columns");
+  assert.ok(exportedRows.every(row=>row.length===31),"every validation CSV row has exactly 31 columns");
+  assert.equal(exportedRows[2][26],"8.5","distance/course aptitude score is exported in its dedicated column");
+  assert.equal(exportedRows[2][27],"6.6","popularity score is exported in its dedicated column");
+  assert.equal(exportedRows[2][28],"5","data coverage remains in its correct column");
+  console.log("PASS: validation CSV exporter emits consistent 31-column rows and all six factor values.");
+
   assert.ok(!html.includes("finish===1) w=Math.max(0,w-1)"), "current result must not be subtracted from pre-race records");
   console.log("PASS: CSV parsing/import, result-file classification, Ban'ei inclusion, venue classification, and JavaScript syntax.");
 })().catch(error => {
