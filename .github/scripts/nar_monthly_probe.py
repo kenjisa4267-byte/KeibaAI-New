@@ -53,8 +53,14 @@ for kind in ("horselist","racelist","payback"):
         except UnicodeDecodeError as exc:
             print(f"CHECK_FAILED={kind}_decode_error {exc}")
             sys.exit(1)
-    rows = list(csv.DictReader(io.StringIO(content)))
-    headers = list(rows[0].keys()) if rows else []
+    reader = csv.DictReader(io.StringIO(content))
+    headers = reader.fieldnames or []
+    rows = list(reader) if headers else []
+    # NAR may include a zero-byte payback file before any races/results exist in the month.
+    if kind == "payback" and not content.strip():
+        print(f"CSV={name} ENCODING={encoding} DATA_ROWS=0 HEADER_COUNT=0 EMPTY_NO_RESULTS=allowed")
+        decoded[kind] = []
+        continue
     missing = [h for h in required[kind] if h not in headers]
     print(f"CSV={name} ENCODING={encoding} DATA_ROWS={len(rows)} HEADER_COUNT={len(headers)}")
     print("ALL_HEADERS=" + "|".join(headers))
