@@ -40,7 +40,7 @@ assert.equal(api.mergeRecords([
 (async () => {
   const makeFile = (name, content) => ({
     name,
-    arrayBuffer: async () => Buffer.from(content, "utf8")
+    arrayBuffer: async () => new TextEncoder().encode(content).buffer
   });
   const imported = await api.importFiles([
     makeFile("202611_horselist.csv", "競馬場,競走年月日,レース番号,馬番,馬名,着順\n浦和,20261101,1,1,馬A,1"),
