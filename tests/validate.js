@@ -325,13 +325,16 @@ assert.equal(api.mergeRecords([
     raceType: "地方", raceContext: {}, KEIBA_PREDICTION_KEY: "keibaAI.predictionHistory.v1", renderPredictionHistory: () => {}
   };
   vm.runInNewContext(snapshotSource, snapshotContext);
-  snapshotContext.savePredictionSnapshot([{name:"発走前の馬",number:1,score:9,predictedRank:1}]);
+  snapshotContext.savePredictionSnapshot([{name:"発走前の馬",number:1,score:9,predictedRank:1,finish:1,actualFinish:1,finishStatus:"finished",time:"1:23.4",着順:1,着差:"クビ",上がり3F:"34.5",resultSource:"horselist_result"}]);
   snapshotContext.savePredictionSnapshot([{name:"結果後に変わった馬",number:2,score:10,predictedRank:1}]);
   let immutableSnapshot = JSON.parse(snapshotStore.value);
   assert.equal(immutableSnapshot.length, 1, "same race keeps one prediction snapshot");
   assert.equal(immutableSnapshot[0].horses[0].name, "発走前の馬", "later prediction cannot overwrite the original pre-race snapshot");
   assert.equal(Object.hasOwn(immutableSnapshot[0].horses[0], "finish"), false, "pre-race snapshots must not store confirmed finish positions");
   assert.equal(Object.hasOwn(immutableSnapshot[0].horses[0], "actualFinish"), false, "pre-race snapshots must not store post-race actual finish fields");
+  for (const field of ["finishStatus","time","着順","着差","上がり3F","resultSource"]) {
+    assert.equal(Object.hasOwn(immutableSnapshot[0].horses[0], field), false, "pre-race snapshots must exclude result field: " + field);
+  }
   snapshotInputs.date = "20261226";
   snapshotContext.savePredictionSnapshot([{name:"翌日の別レース",number:3,score:8,predictedRank:1}]);
   immutableSnapshot = JSON.parse(snapshotStore.value);
