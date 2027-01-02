@@ -775,6 +775,16 @@ async function importAllNARCSVForVenueDate(){
   }
 }
 
+function findSavedPredictionHorse(saved, currentHorses){
+  const savedNumber=Number(saved?.number);
+  if(Number.isFinite(savedNumber)&&savedNumber>0){
+    // 馬番が保存されている場合は馬番だけで照合し、同名馬への誤一致を防ぐ。
+    return currentHorses.find(h=>Number(h.number)===savedNumber)||null;
+  }
+  const savedName=String(saved?.name||"");
+  return savedName?currentHorses.find(h=>String(h.name||"")===savedName)||null:null;
+}
+
 async function batchValidateCSVs(){
   const statusEl=document.getElementById("batchValidateStatus");
   const setStatus=message=>{if(statusEl)statusEl.textContent=message;};
@@ -958,10 +968,7 @@ async function batchValidateCSVs(){
       const savedSnapshot=savedPredictions.find(item=>canonicalRaceHistoryKey(item?.key)===raceKey);
       if(!savedSnapshot||!Array.isArray(savedSnapshot.horses)||savedSnapshot.horses.length<2){skip('missingSavedPrediction');continue;}
       const savedRows=savedSnapshot.horses.map(saved=>{
-        const current=horsesForRace.find(h=>
-          (Number(saved.number)>0&&Number(h.number)===Number(saved.number))||
-          (String(saved.name||"")&&String(h.name||"")===String(saved.name))
-        );
+        const current=findSavedPredictionHorse(saved,horsesForRace);
         return current?{...current,...saved,finish:current.finish,finishStatus:current.finishStatus}:null;
       });
       if(savedRows.some(h=>!h)||savedRows.length!==savedSnapshot.horses.length){skip('savedPredictionMismatch');continue;}
