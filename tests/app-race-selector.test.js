@@ -69,6 +69,22 @@ test("selected normalized race fills date, venue, and race number", async () => 
   assert.equal(context.raceType, "地方");
 });
 
+test("saved prediction horse matching prioritizes horse number over duplicate names", () => {
+  const start = html.indexOf("function findSavedPredictionHorse(");
+  const end = html.indexOf("\\n}", start) + 2;
+  assert.ok(start >= 0 && end > start, "saved prediction matcher exists");
+  const context = {};
+  vm.runInNewContext(html.slice(start, end), context);
+  const horses = [
+    { number: 1, name: "同名馬" },
+    { number: 3, name: "同名馬" },
+    { number: 4, name: "別の馬" }
+  ];
+  assert.equal(context.findSavedPredictionHorse({ number: 3, name: "同名馬" }, horses).number, 3);
+  assert.equal(context.findSavedPredictionHorse({ number: 8, name: "同名馬" }, horses), null);
+  assert.equal(context.findSavedPredictionHorse({ name: "別の馬" }, horses).number, 4);
+});
+
 test("batch validation skip-reason counters include missing saved snapshots and mismatches", () => {
   const match = html.match(/const skipReasons=\{([^}]+)\};/);
   assert.ok(match, "batch validation skip counters exist");
