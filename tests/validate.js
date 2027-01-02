@@ -103,6 +103,8 @@ assert.equal(api.mergeRecords([
   assert.equal(vm.runInNewContext('parseFinishValue("3位")', finishParserOnlyContext), 3);
   assert.equal(vm.runInNewContext('parseFinishValue("1.0")', finishParserOnlyContext), 1);
   assert.equal(vm.runInNewContext('parseFinishValue("1（同着）")', finishParserOnlyContext), 1);
+  assert.equal(vm.runInNewContext('parseFinishValue("1（失格）")', finishParserOnlyContext), null);
+  assert.equal(vm.runInNewContext('parseFinishValue("2 (取消)")', finishParserOnlyContext), null);
   assert.equal(vm.runInNewContext('parseFinishValue("失格")', finishParserOnlyContext), null);
   assert.equal(vm.runInNewContext('parseFinishValue("取消")', finishParserOnlyContext), null);
   assert.equal(vm.runInNewContext('parseFinishValue("0")', finishParserOnlyContext), null);
