@@ -71,7 +71,7 @@ test("selected normalized race fills date, venue, and race number", async () => 
 
 test("saved prediction horse matching prioritizes horse number over duplicate names", () => {
   const start = html.indexOf("function findSavedPredictionHorse(");
-  const end = html.indexOf("\\n}", start) + 2;
+  const end = html.indexOf("\n}", start) + 2;
   assert.ok(start >= 0 && end > start, "saved prediction matcher exists");
   const context = {};
   vm.runInNewContext(html.slice(start, end), context);
