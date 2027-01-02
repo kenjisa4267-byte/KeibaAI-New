@@ -330,6 +330,8 @@ assert.equal(api.mergeRecords([
   let immutableSnapshot = JSON.parse(snapshotStore.value);
   assert.equal(immutableSnapshot.length, 1, "same race keeps one prediction snapshot");
   assert.equal(immutableSnapshot[0].horses[0].name, "発走前の馬", "later prediction cannot overwrite the original pre-race snapshot");
+  assert.equal(Object.hasOwn(immutableSnapshot[0].horses[0], "finish"), false, "pre-race snapshots must not store confirmed finish positions");
+  assert.equal(Object.hasOwn(immutableSnapshot[0].horses[0], "actualFinish"), false, "pre-race snapshots must not store post-race actual finish fields");
   snapshotInputs.date = "20261226";
   snapshotContext.savePredictionSnapshot([{name:"翌日の別レース",number:3,score:8,predictedRank:1}]);
   immutableSnapshot = JSON.parse(snapshotStore.value);
