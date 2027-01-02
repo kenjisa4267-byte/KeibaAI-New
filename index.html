@@ -396,6 +396,7 @@ function getAmbiguousRaceDates(matchingRaces, dateInput, getDate){
 }
 function parseFinishValue(value){
   const text=String(value??"").normalize("NFKC").trim();
+  if(/失格|取消|除外|中止|取止/.test(text)) return null;
   const match=text.match(/^([1-9]\d*)(?:\.0+)?(?:着|位)?(?:$|\s|[（(])/);
   if(!match) return null;
   const rank=Number(match[1]);
