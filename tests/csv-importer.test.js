@@ -133,6 +133,21 @@ test("overlapping CSV files flag conflicting horse data only for the affected ra
   assert.equal(blocked.has("水沢|20261101|4"), false);
 });
 
+test("conflicting duplicate result rows block only their own race", async () => {
+  const makeFile = (name, body) => ({
+    name,
+    arrayBuffer: async () => Buffer.from(body, "utf8")
+  });
+  const result = await csv.importFiles([
+    makeFile("202611_horselist_result.csv",
+      "競馬場,競走年月日,レース番号,馬番,馬名,着順\\n水沢,20261101,3,5,馬A,1\\n水沢,20261101,3,5,馬A,2\\n水沢,20261101,4,2,馬B,1\\n")
+  ]);
+  const blocked = csv.getConflictedRaceKeys(result.conflicts);
+  assert.equal(blocked.has("水沢|20261101|3"), true, "contradictory finish values for one horse must block that race");
+  assert.equal(blocked.has("水沢|20261101|4"), false, "an unrelated race must remain eligible");
+  assert.equal(result.conflicts.length, 1);
+  assert.equal(result.conflicts[0].field, "着順");
+});
 test("same venue and race number on different dates remain separate across monthly files", async () => {
   const makeFile = (name, body) => ({
     name,
