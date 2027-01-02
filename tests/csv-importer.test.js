@@ -140,7 +140,7 @@ test("conflicting duplicate result rows block only their own race", async () => 
   });
   const result = await csv.importFiles([
     makeFile("202611_horselist_result.csv",
-      "競馬場,競走年月日,レース番号,馬番,馬名,着順\\n水沢,20261101,3,5,馬A,1\\n水沢,20261101,3,5,馬A,2\\n水沢,20261101,4,2,馬B,1\\n")
+      "競馬場,競走年月日,レース番号,馬番,馬名,着順\n水沢,20261101,3,5,馬A,1\n水沢,20261101,3,5,馬A,2\n水沢,20261101,4,2,馬B,1\n")
   ]);
   const blocked = csv.getConflictedRaceKeys(result.conflicts);
   assert.equal(blocked.has("水沢|20261101|3"), true, "contradictory finish values for one horse must block that race");
