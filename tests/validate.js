@@ -376,6 +376,10 @@ assert.equal(api.mergeRecords([
   assert.ok(payoutHtml.includes("350.0%"), "wide return rate uses the two-ticket stake");
   payoutContext.document.getElementById = id => ({ value: id === "place" ? "浦和" : id === "race" ? "3" : "20261101" });
   assert.equal(vm.runInNewContext("getCurrentRacePaybacks()", payoutContext), null, "payout rows from another venue must not leak into the selected race");
+  payoutContext.document.getElementById = id => ({ value: id === "place" ? "水沢" : id === "race" ? "4" : "20261101" });
+  assert.equal(vm.runInNewContext("getCurrentRacePaybacks()", payoutContext), null, "payout rows from another race at the same venue and date must not leak");
+  payoutContext.document.getElementById = id => ({ value: id === "place" ? "水沢" : id === "race" ? "3" : "20261201" });
+  assert.equal(vm.runInNewContext("getCurrentRacePaybacks()", payoutContext), null, "payout rows from another date at the same venue and race number must not leak");
   const backupStart = html.indexOf("function normalizeBackupPayload(data){");
   const backupEnd = html.indexOf("function importAppBackup(){", backupStart);
   assert.ok(backupStart >= 0 && backupEnd > backupStart, "backup validator exists");
