@@ -147,6 +147,23 @@ assert.equal(api.mergeRecords([
     horseKey
   );
   assert.deepEqual(Array.from(mergedWithExtra, x => x.number), ["1","2"], "result-only horses must not be added to the starter population");
+  const staleBaseResults = mergeContext.mergeRaceHorseRows(
+    [],
+    [{race:"today",number:"1",name:"馬A",着順:"3",タイム:"1:24.0",着差:"1/2",上がり3F:"35.2"},{race:"today",number:"2",name:"馬B",finish:"2"}],
+    sameRace,
+    horseKey
+  );
+  for (const field of ["着順","タイム","着差","上がり3F","finish"]) {
+    assert.equal(staleBaseResults[0][field], "", "stale prior result field must be cleared: " + field);
+  }
+  const mismatchedResultMerge = mergeContext.mergeRaceHorseRows(
+    [{race:"today",number:"1",name:"別の馬",finish:"1",time:"1:22.0"}],
+    [{race:"today",number:"1",name:"馬A",finish:"",time:""}],
+    sameRace,
+    horseKey
+  );
+  assert.equal(mismatchedResultMerge[0].finish, "", "a result with a different horse name must not be merged by number alone");
+  assert.equal(mismatchedResultMerge[0].time, "", "mismatched result time must not leak into the starter");
 
   const identityStart = html.indexOf("function hasRaceHorseIdentityMismatch(");
   const identityEnd = html.indexOf("function getAmbiguousRaceDates(", identityStart);
