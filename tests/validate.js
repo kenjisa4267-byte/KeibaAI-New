@@ -153,9 +153,10 @@ assert.equal(api.mergeRecords([
     sameRace,
     horseKey
   );
-  for (const field of ["着順","タイム","着差","上がり3F","finish"]) {
+  for (const field of ["着順","タイム","着差","上がり3F"]) {
     assert.equal(staleBaseResults[0][field], "", "stale prior result field must be cleared: " + field);
   }
+  assert.equal(staleBaseResults[1].finish, "", "stale generic finish field must also be cleared");
   const mismatchedResultMerge = mergeContext.mergeRaceHorseRows(
     [{race:"today",number:"1",name:"別の馬",finish:"1",time:"1:22.0"}],
     [{race:"today",number:"1",name:"馬A",finish:"",time:""}],
